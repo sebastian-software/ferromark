@@ -44,6 +44,17 @@ ordinary code output. Combine diagrams with highlighting through
 The hook output is trusted application HTML: unlike the native integration
 below, this path does not apply Ferromark's SVG policy.
 
+Ferrigura 0.11 draws diagrams in its own style by default. Applications can
+forward `compat: true` from the caller-owned renderer to keep Mermaid geometry
+and styling.
+
+```js
+const renderer = new Renderer();
+const diagrams = createDiagramCodeRenderer({
+  render: (source, options) => renderer.render(source, { ...options, compat: true }),
+});
+```
+
 ## Node.js with a custom native bundle
 
 The native factory, with the SVG policy and deterministic IDs below, is

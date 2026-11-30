@@ -24,7 +24,7 @@ const { version: ferromarkVersion } = JSON.parse(
 const packages = {
   ferromark: ferromarkVersion,
   "@ferriki/core": "1.3.0",
-  "@ferrigura/core": "0.7.0",
+  "@ferrigura/core": "0.11.0",
 };
 
 const directory = await mkdtemp(join(tmpdir(), "ferromark-homepage-samples-"));
@@ -87,10 +87,14 @@ try {
 
   const theme = "github-light-default";
   const highlighter = await createHighlighter({ themes: [theme], langs: ["rust"] });
-  const hooks = fm.composeCodeHooks(
-    fm.createDiagramCodeRenderer(new Renderer(), { colorScheme: "light" }),
-    { highlightCodeBlock: fm.createLineHighlighter(highlighter, { theme }) },
+  const renderer = new Renderer();
+  const diagrams = fm.createDiagramCodeRenderer(
+    { render: (source, options) => renderer.render(source, { ...options, compat: true }) },
+    { colorScheme: "light" },
   );
+  const hooks = fm.composeCodeHooks(diagrams, {
+    highlightCodeBlock: fm.createLineHighlighter(highlighter, { theme }),
+  });
   const withHooks = (source) => {
     const result = fm.toHtmlWithCodeRenderer(source, hooks);
     return typeof result === "string" ? result : result.html;
