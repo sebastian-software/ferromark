@@ -6,6 +6,7 @@
 //! a four-times-larger input, linear work stays near x4 and quadratic work near
 //! x16.
 
+use std::fmt::{self, Display, Formatter};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -60,15 +61,28 @@ pub fn median_of_pairs(
         small: small_durations[middle],
         large: large_durations[middle],
         ratio: ratios[middle],
+        pairs: samples,
     }
 }
 
-/// Median timings for each input and the median ratio from paired samples.
-#[derive(Debug, Clone, Copy)]
+/// Median timings and the ordered samples that produced them.
+#[derive(Debug)]
 pub struct TimingEstimate {
     pub small: Duration,
     pub large: Duration,
     pub ratio: f64,
+    pairs: Vec<(Duration, Duration)>,
+}
+
+impl Display for TimingEstimate {
+    fn fmt(&self, output: &mut Formatter<'_>) -> fmt::Result {
+        write!(
+            output,
+            "median paired ratio x{:.1} (small {:?}, large {:?}); pairs (small, large), \
+             measured small first then alternating: {:?}",
+            self.ratio, self.small, self.large, self.pairs,
+        )
+    }
 }
 
 fn ratio(large: Duration, small: Duration) -> f64 {

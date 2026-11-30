@@ -103,12 +103,9 @@ fn assert_linear(label: &str, small: &str, large: &str, options: &ParserOptions)
         || time_once(small, options),
         || time_once(large, options),
     );
-    let small_time = estimate.small;
-    let large_time = estimate.large;
-    let ratio = estimate.ratio;
     assert!(
-        ratio < 8.0,
-        "{label}: {} bytes took {small_time:?}, {} bytes took {large_time:?} (x{ratio:.1})",
+        estimate.ratio < 8.0,
+        "{label}: {} bytes vs {} bytes. {estimate}",
         small.len(),
         large.len()
     );

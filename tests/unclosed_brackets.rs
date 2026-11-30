@@ -96,15 +96,11 @@ fn a_run_of_unclosed_brackets_costs_linear_time() {
     for unit in ["[ ", "[", "![ ", "[[ ", "[^ ", "[a "] {
         let estimate = small_and_large(unit, &ParserOptions::gfm());
 
-        let ratio = estimate.ratio;
         // 4x the input. Linear costs about 4x the time; quadratic costs
         // 16x, which is what every one of these measured before the fix.
         assert!(
-            ratio < 8.0,
-            "{unit:?}: median paired ratio was x{ratio:.1} (median timings: {:?} for 128 KiB, {:?} for 32 KiB); \
-             linear is about x4, quadratic about x16",
-            estimate.large,
-            estimate.small
+            estimate.ratio < 8.0,
+            "{unit:?}: {estimate}. Linear is about x4, quadratic about x16."
         );
     }
 }

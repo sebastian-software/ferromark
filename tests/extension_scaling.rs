@@ -153,16 +153,11 @@ fn assert_linear(name: &str, options: &ParserOptions, shape: impl Fn(usize) -> S
 
     assert!(
         estimate.large < SANITY,
-        "{name}: 128 KiB took {:?}, past the {SANITY:?} bound on its own",
-        estimate.large
+        "{name}: 128 KiB exceeded the {SANITY:?} bound. {estimate}"
     );
-    let ratio = estimate.ratio;
     assert!(
-        ratio < 8.0,
-        "{name}: median paired ratio was x{ratio:.1} (median timings: {:?} for 128 KiB, {:?} for 32 KiB); \
-         linear is about x4, quadratic about x16",
-        estimate.large,
-        estimate.small
+        estimate.ratio < 8.0,
+        "{name}: {estimate}. Linear is about x4, quadratic about x16."
     );
 }
 
