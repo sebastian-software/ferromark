@@ -1,6 +1,6 @@
 # Current Ferriki release checks
 
-Both CI lanes test the current Ferromark source with published Ferriki 1.3.0.
+Both CI lanes test the current Ferromark source with published Ferriki 1.4.1.
 The shared runner, authored cases, Rust example, and exact Rust/Node expectations
 come from the existing [1.1.2 reference contract](../ferriki-compatibility/README.md).
 Its source metadata, npm lock, cases, snapshots, and example contents remain unchanged.
@@ -30,7 +30,7 @@ makes all verified release assets available to both peers. It does not bypass
 asset verification or disable prepared loading.
 
 The evidence summary distinguishes `fixtureBaselineFerriki: 1.1.2` from the
-actually tested `ferriki: 1.3.0`, asset commit, and npm archive integrity.
+actually tested `ferriki: 1.4.1`, asset commit, and npm archive integrity.
 Current release selection cannot update the historical snapshots. Without
 `--release`, the original runner still selects the 1.1.2 reference and requires
 matching locked crates; it is not the current-product CI lane. No old Ferromark
