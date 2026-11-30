@@ -24,3 +24,14 @@ fn median_pairs_ignore_timing_outliers_and_keep_quadratic_regressions_visible() 
     assert!((quadratic.ratio - 16.0).abs() < f64::EPSILON);
     assert!(quadratic.ratio >= 8.0);
 }
+
+#[test]
+fn timing_diagnostic_keeps_pairs_in_measurement_order() {
+    let estimate = estimate([12, 10, 13, 11, 14], [48, 400, 52, 44, 56]);
+    let diagnostic = estimate.to_string();
+    assert!(diagnostic.contains("median paired ratio x4.0 (small 12µs, large 52µs)"));
+    assert!(
+        diagnostic
+            .contains("[(12µs, 48µs), (10µs, 400µs), (13µs, 52µs), (11µs, 44µs), (14µs, 56µs)]")
+    );
+}

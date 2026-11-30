@@ -205,13 +205,7 @@ fn nested_bracket_cost_grows_far_slower_than_it_doubles() {
     // therefore cost 65536x; anything under 100x proves the doubling is
     // gone without pinning an absolute time on a shared runner.
     let estimate = paired_within_budget(&nested_inline_links(32), &nested_inline_links(48));
-    assert!(
-        estimate.ratio < 100.0,
-        "depth 48 took {:?} against {:?} at depth 32 (x{:.1}); the doubling is back",
-        estimate.large,
-        estimate.small,
-        estimate.ratio
-    );
+    assert!(estimate.ratio < 100.0, "Depth 32 vs depth 48. {estimate}");
 }
 
 #[test]
@@ -316,13 +310,9 @@ fn nested_link_groups_cost_the_same_per_byte_at_any_depth() {
         &nested_link_groups(100, 32 * 1024),
     );
 
-    let ratio = estimate.ratio;
     assert!(
-        ratio < 3.0,
-        "median paired ratio was x{ratio:.1} for depth 100 vs depth 25 (median timings: {:?} and {:?}); \
-         the same cost per byte is about x1, the per-level probe about x6",
-        estimate.large,
-        estimate.small
+        estimate.ratio < 3.0,
+        "Depth 25 vs depth 100. {estimate}. Equal cost per byte is about x1, the per-level probe about x6."
     );
 }
 
@@ -348,13 +338,9 @@ fn a_run_of_openers_with_one_closer_costs_linear_time() {
         &("[".repeat(128 * 1024) + "a](u)"),
     );
 
-    let ratio = estimate.ratio;
     assert!(
-        ratio < 8.0,
-        "median paired ratio was x{ratio:.1} for 128 Ki vs 32 Ki (median timings: {:?} and {:?}); \
-         linear is about x4, quadratic about x16",
-        estimate.large,
-        estimate.small
+        estimate.ratio < 8.0,
+        "32 KiB vs 128 KiB. {estimate}. Linear is about x4, quadratic about x16."
     );
 }
 

@@ -168,11 +168,5 @@ fn many_footnotes_cost_linear_time() {
     let small_source = build(2_000);
     let large_source = build(8_000);
     let estimate = timing::median_of_pairs(5, || measure(&small_source), || measure(&large_source));
-    assert!(
-        estimate.ratio < 8.0,
-        "median paired ratio was x{:.1} (median timings: {:?} for 8,000 footnotes, {:?} for 2,000)",
-        estimate.ratio,
-        estimate.large,
-        estimate.small
-    );
+    assert!(estimate.ratio < 8.0, "2,000 vs 8,000 footnotes. {estimate}");
 }
