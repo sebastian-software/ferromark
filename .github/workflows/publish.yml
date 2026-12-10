@@ -1,3 +1,5 @@
+# Release Please runs on main. Registry jobs run on the release tag.
+
 name: publish
 
 # One product, one release signal. Every push to `main` runs Release Please,
@@ -16,32 +18,25 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Release tag to (re)publish, for example v2.0.0"
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: publish-${{ github.repository }}
+  group: publish-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   release-please:
     name: release please
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: write
       contents: write # push the release branch and create the release tag
       pull-requests: write # open and update the release pull request
       issues: write # create and move the `autorelease:` labels
-    outputs:
-      releases_created: ${{ steps.release.outputs.releases_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: release
         uses: googleapis/release-please-action@0dfd8538845b8e92600d271a895a5372865d4062 # v5
@@ -77,15 +72,32 @@ jobs:
             git commit -m "chore: preserve release dependency identities"
             git push origin "HEAD:refs/heads/$RELEASE_BRANCH"
           fi
+      - name: Start publication on the release tag
+        if: steps.release.outputs.tag_name != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"
+
+  verify-release:
+    if: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tag is a published release from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' | grep -Fx false
 
   validate-release:
     name: validate release source
-    needs: release-please
-    if: >-
-      ${{ !cancelled() && (
-        (github.event_name == 'push' && needs.release-please.outputs.releases_created == 'true') ||
-        github.event_name == 'workflow_dispatch'
-      ) }}
+    needs: verify-release
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -111,7 +123,7 @@ jobs:
       - id: source
         name: Resolve and validate the release tag
         env:
-          RELEASE_TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: node scripts/resolve-release-source.mjs
 
       - name: Require a published GitHub release for the tag
@@ -166,16 +178,10 @@ jobs:
 
   publish-crates:
     name: publish to crates.io
-    needs: [release-please, validate-release, validate-release-version]
-    # `!cancelled()` lets the job run when release-please was skipped by the
-    # manual path; a plain `needs` would skip it too.
-    if: >-
-      ${{ !cancelled() && needs.validate-release.result == 'success' && needs.validate-release-version.result == 'success' && (
-        (github.event_name == 'push' && needs.release-please.outputs.releases_created == 'true') ||
-        github.event_name == 'workflow_dispatch'
-      ) }}
+    needs: [verify-release, validate-release, validate-release-version]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: npm-release
     permissions:
       contents: read
       # crates.io Trusted Publishing exchanges this OIDC token for a
@@ -203,12 +209,7 @@ jobs:
 
   native-matrix:
     name: napi platform matrix
-    needs: [release-please, validate-release, validate-release-version]
-    if: >-
-      ${{ !cancelled() && needs.validate-release.result == 'success' && needs.validate-release-version.result == 'success' && (
-        (github.event_name == 'push' && needs.release-please.outputs.releases_created == 'true') ||
-        github.event_name == 'workflow_dispatch'
-      ) }}
+    needs: [verify-release, validate-release, validate-release-version]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -234,7 +235,7 @@ jobs:
 
   build-native:
     name: build ${{ matrix.id }}
-    needs: [release-please, validate-release, validate-release-version, native-matrix]
+    needs: [verify-release, validate-release, validate-release-version, native-matrix]
     if: ${{ !cancelled() && needs.validate-release.result == 'success' && needs.validate-release-version.result == 'success' && needs.native-matrix.result == 'success' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -307,10 +308,11 @@ jobs:
 
   publish-npm:
     name: publish to npm
-    needs: [release-please, validate-release, validate-release-version, native-matrix, build-native]
+    needs: [verify-release, validate-release, validate-release-version, native-matrix, build-native]
     if: ${{ !cancelled() && needs.validate-release.result == 'success' && needs.validate-release-version.result == 'success' && needs.build-native.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    environment: npm-release
     permissions:
       contents: read
       # npm Trusted Publishing and the provenance attestation both use this
@@ -363,7 +365,7 @@ jobs:
 
   verify-npm-publish:
     name: verify the npm release
-    needs: [release-please, validate-release, validate-release-version, native-matrix, publish-npm]
+    needs: [verify-release, validate-release, validate-release-version, native-matrix, publish-npm]
     if: ${{ always() && needs.validate-release.result == 'success' && needs.validate-release-version.result == 'success' && needs.native-matrix.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

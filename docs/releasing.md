@@ -321,7 +321,7 @@ configured.
 New releases must be retried from their exact tag ref, supplying the same tag:
 
 ```sh
-gh workflow run publish.yml --repo sebastian-software/ferromark --ref v<version> -f tag=v<version>
+gh workflow run publish.yml --repo sebastian-software/ferromark --ref v<version>
 ```
 
 The workflow validates the published, non-draft GitHub release, main ancestry
