@@ -1,6 +1,7 @@
 import type { ArdoMetaFunction } from "ardo/runtime";
 
 import { MonoActions, MonoProductPage } from "ferramenta-family/monografie";
+import { opening } from "ferramenta-family/photography/ferromark";
 
 import {
   AtWork,
@@ -54,8 +55,9 @@ export default function HomePage() {
     <MonoProductPage
       hero={{
         product: "ferromark",
+        photo: opening,
         instrumentLabel:
-          "A registration bridge aligns the Markdown source, rendered page and metadata index.",
+          "A typesetting press turns the Markdown line '# Field Notes' into the printed heading 'Field Notes'.",
         kicker: `Markdown renderer · ${releaseLine} · MIT`,
         title: "Ferromark",
         subtitle: "From plain text to published page.",
