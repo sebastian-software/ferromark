@@ -1,15 +1,6 @@
 import type { ArdoMetaFunction } from "ardo/runtime";
 
-import { Fragment } from "ardo/react";
-import { ArdoLink as Link } from "ardo/runtime";
-import {
-  MonoAction,
-  MonoClosing,
-  MonoColophon,
-  MonoEngraving,
-  MonoOpening,
-} from "ferramenta-family/monografie";
-import { WORKSHOP } from "ferramenta-family/registry";
+import { MonoActions, MonoProductPage } from "ferramenta-family/monografie";
 
 import {
   AtWork,
@@ -20,129 +11,83 @@ import {
   Trust,
   Typography,
 } from "../components/feature-sections";
-import { libraryCount, ownAgreement, suiteLabels } from "../components/homepage-data";
+import { libraryCount, measured } from "../components/homepage-data";
 import { Correctness, Explainer, Inside, Speed } from "../components/story-sections";
 import { nodeVersion, releaseLine, rustVersion } from "../version";
 
 export const handle = { layout: "bare" };
+const title = "Ferromark — Markdown for Rust and Node.js";
+const description =
+  "Render Markdown to HTML in Rust or Node.js. Compare measured performance, explore CommonMark and GFM support, and try optional typography and publishing extensions.";
 export const meta: ArdoMetaFunction = () => [
-  { title: "Ferromark — Markdown, rendered exactly" },
-  {
-    name: "description",
-    content:
-      "Ferromark turns Markdown into clean, safe HTML: a native Rust engine with Node.js bindings that agrees with every CommonMark example and led every library in our comparison.",
-  },
+  { title },
+  { name: "description", content: description },
+  { property: "og:title", content: title },
+  { property: "og:description", content: description },
+  { property: "og:url", content: "https://ferromark.dev/" },
+  { property: "og:type", content: "website" },
 ];
 
-function Actions() {
-  return (
-    <>
-      <MonoAction href="/rust/getting-started" primary detail="cargo add ferromark">
-        Start with Rust
-      </MonoAction>
-      <MonoAction href="/node/getting-started" detail="npm install ferromark">
-        Start with Node.js
-      </MonoAction>
-    </>
-  );
-}
-
-function Opening() {
-  const { commonmark, gfm } = ownAgreement;
-  return (
-    <MonoOpening
-      product="ferromark"
-      instrumentLabel="Ferromark's instrument: a steel registration bridge holding three thin leaves in alignment, an engraved source sheet, a ruled output sheet with a small table and a rust-brown metadata index."
-      kicker={`Ferromark ${releaseLine}, a Markdown renderer for Rust and Node.js`}
-      title="Markdown, rendered exactly."
-      subtitle="And faster than every engine we measured."
-      standfirst="Ferromark turns plain-text Markdown into clean, safe HTML for documentation sites, publishing tools and applications. A native Rust engine with bindings for Node.js, it agrees with every example in the CommonMark specification and led all twenty libraries in our comparison."
-      actions={<Actions />}
-      facts={[
-        {
-          value: (
-            <>
-              <em>{commonmark.passed}</em> of {commonmark.total}
-            </>
-          ),
-          label: `${suiteLabels.commonmark} examples`,
-        },
-        {
-          value: (
-            <>
-              <em>{gfm.passed}</em> of {gfm.total}
-            </>
-          ),
-          label: "GFM extension examples",
-        },
-        {
-          value: (
-            <>
-              <em>{libraryCount}</em> of {libraryCount}
-            </>
-          ),
-          label: "measured libraries it led",
-        },
-        { value: `Rust ${rustVersion}+`, label: `Node.js ${nodeVersion}+, MIT license` },
-      ]}
-    />
-  );
-}
-
-// Keys are written out: minified builds do not keep function names.
-const chapters = [
-  { key: "explainer", Chapter: Explainer },
-  { key: "speed", Chapter: Speed },
-  { key: "inside", Chapter: Inside },
-  { key: "correctness", Chapter: Correctness },
-  { key: "ffm", Chapter: Ffm },
-  { key: "typography", Chapter: Typography },
-  { key: "trust", Chapter: Trust },
-  { key: "code", Chapter: Code },
-  { key: "mdx", Chapter: Mdx },
-  { key: "runtimes", Chapter: Runtimes },
-  { key: "work", Chapter: AtWork },
-];
-
-function Origin() {
-  return (
-    <section aria-label="Origin">
-      <div className="mono-axis">
-        <MonoColophon>
-          Ferromark carries forward the features and experience of Ferromark v1 and builds on the
-          MIT-licensed OX-Content core. Its source provenance records the imported revision and
-          keeps the attribution. It is one of the Ferramenta engines, made by {WORKSHOP.name} in{" "}
-          {WORKSHOP.place}.
-        </MonoColophon>
-      </div>
-    </section>
-  );
-}
+const installation = {
+  tone: "graphite" as const,
+  label: "12 / Installation",
+  title: "Render your first page.",
+  lead: "Choose a runtime, install Ferromark and follow the guide for your language. Both paths use the same Rust engine.",
+  commands: [
+    {
+      value: "rust",
+      label: "Rust",
+      command: "cargo add ferromark",
+      note: `Requires Rust ${rustVersion} or newer.`,
+    },
+    {
+      value: "node",
+      label: "Node.js",
+      command: "npm install ferromark",
+      note: `Requires Node.js ${nodeVersion} or newer.`,
+    },
+  ],
+};
 
 export default function HomePage() {
   return (
-    <>
-      <Opening />
-      {chapters.map(({ key, Chapter }, index) => (
-        <Fragment key={key}>
-          <MonoEngraving seed={index + 1} />
-          <Chapter />
-        </Fragment>
-      ))}
-      <MonoEngraving seed={chapters.length + 1} />
-      <Origin />
-      <MonoClosing
-        title="Your next document deserves this."
-        standfirst="Choose your runtime and follow the getting-started guide. Rust gives you the parser and document tree directly, Node.js a typed JavaScript API on the same native engine."
-        actions={<Actions />}
-        links={
+    <MonoProductPage
+      hero={{
+        product: "ferromark",
+        instrumentLabel:
+          "A registration bridge aligns the Markdown source, rendered page and metadata index.",
+        kicker: `Markdown renderer · ${releaseLine} · MIT`,
+        title: "Ferromark",
+        subtitle: "From plain text to published page.",
+        pitch: (
           <>
-            <a href="https://github.com/sebastian-software/ferromark">GitHub repository</a>
-            <Link to="/guide/getting-started">Documentation</Link>
-            <a href={WORKSHOP.consulting}>Integration and support</a>
+            Render Markdown to HTML in Rust or Node.js. Keep the same engine for a single message, a
+            live preview and a whole documentation site. <a href="#speed">See how it performed</a>{" "}
+            against {libraryCount} libraries on {measured.documents} documents.
           </>
-        }
-      />
-    </>
+        ),
+      }}
+      guide="/guide/getting-started"
+      install={installation}
+      links={
+        <MonoActions>
+          <a href="/rust/getting-started">Start with Rust</a>
+          <a href="/node/getting-started">Start with Node.js</a>
+          <a href="/guide/getting-started">Documentation</a>
+        </MonoActions>
+      }
+    >
+      <Explainer />
+      <Speed />
+      <Inside />
+      <Correctness />
+      <Ffm />
+      <Typography />
+      <Trust />
+      <Code />
+      <Mdx />
+      <Runtimes />
+      <AtWork />
+    </MonoProductPage>
   );
 }
