@@ -190,6 +190,14 @@ const featuredLibraries = new Set([
   "remark",
 ]);
 const requiredFragments = [
+  'class="mono-magazine"',
+  'class="mono-install"',
+  'id="install"',
+  'href="#install"',
+  'class="mono-data-table mono-coverage"',
+  'data-filtered="ferromark"',
+  'aria-label="Portuguese"',
+  'aria-label="Ukrainian"',
   'class="mono-header"',
   'class="mono-footer"',
   'rel="icon"',

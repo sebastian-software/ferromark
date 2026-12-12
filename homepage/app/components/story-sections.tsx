@@ -1,5 +1,13 @@
-import { MonoPassage, MonoProofs, MonoSection, MonoTerms } from "ferramenta-family/monografie";
+import {
+  MonoChapter,
+  MonoDisclosure,
+  MonoMedia,
+  MonoProofs,
+  MonoSpread,
+  MonoTerms,
+} from "ferramenta-family/monografie";
 
+import emphasis from "../assets/ferromark-emphasis.webp?url";
 import { EngineDrawing } from "./engine-drawing";
 import { measured, ownAgreement, samples, suiteLabels } from "./homepage-data";
 import { AgreementTable, SpeedChart } from "./homepage-evidence";
@@ -30,156 +38,126 @@ const proofs = [
 
 export function Explainer() {
   return (
-    <MonoSection title="Plain text in. A finished page out.">
-      <MonoPassage
-        note={{
-          term: "Markdown",
-          children: "Plain text with a few marks for structure, readable as it is typed.",
-        }}
-      >
-        <p>
-          Markdown is how most technical writing is typed today. READMEs on GitHub, documentation
-          sites, release notes, chat messages, notes apps and the answers of AI assistants are
-          written as plain text with a few marks: a pound sign for a heading, asterisks for
-          emphasis, hyphens for a list. The marks stay readable for the person who writes them. A
-          browser cannot display them, though. Something has to translate the text into HTML, the
-          language of web pages.
-        </p>
-      </MonoPassage>
-      <MonoPassage
-        note={{
-          side: "right",
-          term: "Renderer",
-          children: "The program that reads the marks and writes the HTML. Ferromark is one.",
-        }}
-      >
-        <p>
-          That translator is a Markdown renderer. It reads every character and decides which marks
-          belong together. Is this asterisk emphasis, or a multiplication sign? Does this indented
-          line continue the list, or start a block of code? Then it writes the matching HTML. Most
-          people never see it. They notice it only when it gets something wrong: a list that falls
-          apart, a link that swallows a sentence, a page that takes too long to build.
-        </p>
-      </MonoPassage>
-      <p>
-        Ferromark is that translator, built to be unnoticeable: exact on the awkward document, fast
-        on the ten-thousandth one, and careful with text it did not write.
-      </p>
+    <MonoChapter
+      id="examples"
+      label="01 / Markdown to HTML"
+      title="One source, two views."
+      tone="sheet"
+      lead="A pair of asterisks gives a word emphasis. The same marks inside a code span stay literal. Ferromark reads the surrounding text to decide which HTML belongs on the page."
+    >
       <RenderedSheets
         markdown={samples.basic.markdown}
         html={samples.basic.html}
         file="release-notes.md"
         call="toHtml()"
-        caption="Point at a line of the source to see the element it became."
+        caption="Select a line of Markdown to see the block it produced."
       />
-    </MonoSection>
+      <MonoSpread layout="trailing">
+        <MonoMedia>
+          <img
+            src={emphasis}
+            width={1100}
+            height={820}
+            loading="lazy"
+            alt="Two metal type blocks bearing the asterisks used for emphasis"
+          />
+        </MonoMedia>
+        <div>
+          <h3>Where does a list end?</h3>
+          <p>
+            Indent a paragraph and it might belong to the last list item. Indent it further and it
+            might be code. A renderer has to remember the blocks it has already opened before it can
+            interpret the next line.
+          </p>
+          <a href="#correctness">Explore the specification tests ↓</a>
+        </div>
+      </MonoSpread>
+    </MonoChapter>
   );
 }
 
 export function Speed() {
   return (
-    <MonoSection
+    <MonoChapter
       id="speed"
-      title="Ahead of every library we measured."
-      standfirst={`Twenty Markdown libraries, ${measured.documents} real documents, two machines. Ferromark delivered the most throughput in every comparison, natively in Rust and through Node.js.`}
+      label="02 / Performance"
+      tone="graphite"
+      title="A faster rebuild, page by page."
+      lead={
+        <>
+          Each page in a documentation build pays the cost of parsing and rendering. Across{" "}
+          {measured.documents} documents, Ferromark took less time than all twenty alternatives in
+          our fresh-call measurements on both machines. Switch runtimes to include the cost of
+          calling Rust from Node.js.
+        </>
+      }
     >
-      <MonoPassage
-        note={{ figure: measured.documents, children: "real documents, every one of them counted" }}
-      >
-        <p>
-          Why speed matters for text: a documentation site with a few thousand pages renders all of
-          them on every build. A chat app renders each message as it arrives. A search index rereads
-          everything when the content changes. Each millisecond is paid thousands of times over: in
-          waiting developers, in CI minutes, in server costs, in battery.
-        </p>
-      </MonoPassage>
       <SpeedChart />
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
 export function Inside() {
   return (
-    <MonoSection
+    <MonoChapter
       id="inside"
-      title="Inside the engine."
-      standfirst="One crate, four modules. The speed comes from how the work is organized, not from work that was skipped."
+      label="03 / Inside the engine"
+      title="Give every page its own memory."
+      lead="A long article produces thousands of small pieces. Ferromark allocates the document tree in an arena, so it can release those pieces together when the page is done."
     >
       <EngineDrawing />
-      <MonoPassage
-        note={{
-          term: "Arena",
-          children: "One block of memory per document, released in one step.",
-        }}
-      >
-        <p>
-          One block of memory. Ferromark keeps a whole document in one arena, a single block of
-          memory that is filled, used and released at once instead of in thousands of small pieces.
-          It scans bytes with specialized routines and SIMD instructions where the processor offers
-          them, and it reuses buffers from one document to the next. None of this changes the
-          result.
-        </p>
-      </MonoPassage>
-      <p>
-        Between parsing and rendering, the tree is yours: inspect it, or, in Rust, run ordered
-        transform passes over it. The renderer then hands every code block to your hooks.
-      </p>
       <MonoTerms
-        className="mono-wide"
         items={[
-          { term: "allocator", description: "Arena allocation and buffers" },
-          { term: "ast", description: "Document nodes, source spans, visitors" },
-          { term: "parser", description: "Markdown to tree" },
-          { term: "renderer", description: "HTML output and hooks" },
+          { term: "allocator", description: "Allocates nodes and manages buffers." },
+          { term: "ast", description: "Keeps the document tree and source positions." },
+          { term: "parser", description: "Finds blocks and inline structure." },
+          { term: "renderer", description: "Writes HTML and calls your hooks." },
         ]}
       />
-    </MonoSection>
+      <MonoSpread layout="balanced">
+        <MonoDisclosure summary="How does the parser find the next marker?">
+          <p>
+            Most prose is ordinary text. Specialized byte scans skip ahead to characters that might
+            start Markdown syntax. On supported processors, SIMD instructions let one operation
+            inspect several bytes at once.
+          </p>
+        </MonoDisclosure>
+        <MonoDisclosure summary="What can a build reuse?">
+          <p>
+            Reuse buffers between documents to reduce allocation work. The benchmark table separates
+            fresh calls from reuse so you can compare the path that fits your application.
+          </p>
+        </MonoDisclosure>
+      </MonoSpread>
+    </MonoChapter>
   );
 }
 
 export function Correctness() {
   const { commonmark, gfm } = ownAgreement;
   return (
-    <MonoSection
+    <MonoChapter
       id="correctness"
-      title={`${commonmark.passed} of ${commonmark.total}. Not one shortcut.`}
-      standfirst="Speed is easy if you skip the hard cases. Every result here is backed by specification fixtures you can run yourself."
+      label="04 / Conformance"
+      tone="sheet"
+      title={`${commonmark.passed} out of ${commonmark.total} CommonMark examples.`}
+      lead={
+        <>
+          Each example pairs Markdown with its expected HTML. Ferromark’s specification profile
+          matches every one, plus all {gfm.total} tested GitHub Flavored Markdown extension
+          examples. The suite also checks how line endings affect the result.
+        </>
+      }
     >
-      <MonoPassage
-        note={{
-          term: "Specification",
-          children: "A document that says, example by example, what an input must produce.",
-        }}
-      >
-        <p>
-          In 2014, a group of developers set out to settle what Markdown actually means. The result,
-          CommonMark, is a specification with hundreds of worked examples: this input, exactly this
-          output. GitHub documented its own extensions, tables, strikethrough, task lists and
-          autolinks, the same way.
-        </p>
-      </MonoPassage>
-      <p>
-        Ferromark&rsquo;s specification profile agrees with all {commonmark.total} CommonMark
-        examples and all {gfm.total} GFM extension examples. It runs every example again with
-        Windows and classic Mac line endings, {lineEndingVariants} variants, and the output must not
-        change. It compares itself with cmark and cmark-gfm, the reference implementations, on their
-        own test corpus.
-      </p>
-      <MonoPassage
-        note={{
-          side: "right",
-          term: "Before the stopwatch",
-          children: "Structure, source positions and HTML are compared first.",
-        }}
-      >
-        <p>
-          When a faster version of a routine is proposed, the document structure, source positions
-          and HTML are compared before anything is timed. A change in behavior needs its own
-          explanation and its own tests. It cannot arrive quietly as the price of going faster.
-        </p>
-      </MonoPassage>
       <MonoProofs items={proofs} />
       <AgreementTable />
-    </MonoSection>
+      <MonoDisclosure summary="What has to stay the same when the engine gets faster?">
+        <p>
+          We compare document structure, source positions and HTML before timing a change. A
+          different result needs a separate explanation and tests. The reference corpus also checks
+          behavior against cmark and cmark-gfm.
+        </p>
+      </MonoDisclosure>
+    </MonoChapter>
   );
 }

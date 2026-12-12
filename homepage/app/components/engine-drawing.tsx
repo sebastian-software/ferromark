@@ -193,7 +193,7 @@ export function EngineDrawing() {
   const bracketEnd = 18 + 3 * STEP + W + DX;
   const bracketY = Y0 + T + 112;
   return (
-    <figure className="mono-full fm-drawing">
+    <figure className="fm-drawing" tabIndex={0} aria-label="Scrollable engine drawing">
       <svg viewBox="0 0 1240 290" role="img" aria-labelledby={`${ids.title} ${ids.description}`}>
         <title id={ids.title}>The stages inside Ferromark</title>
         <desc id={ids.description}>

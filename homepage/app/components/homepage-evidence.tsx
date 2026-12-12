@@ -3,12 +3,13 @@ import { ArdoLink as Link } from "ardo/runtime";
 import {
   MonoBarChart,
   type MonoBarRow,
+  MonoCoverage,
   MonoSegmented,
   MonoTableView,
+  MonoTableViewport,
 } from "ferramenta-family/monografie";
 
 import {
-  type Agreement,
   agreementRows,
   conformanceDate,
   featured,
@@ -54,45 +55,47 @@ function BenchmarkTable() {
   const [linux, mac] = ["linux-x86-64", "macos-arm64"];
   return (
     <MonoTableView>
-      <table className="mono-table">
-        <thead>
-          <tr>
-            <th scope="col">Library</th>
-            <th scope="col">Runtime</th>
-            <th scope="col" className="mono-num">
-              Linux fresh
-            </th>
-            <th scope="col" className="mono-num">
-              macOS fresh
-            </th>
-            <th scope="col" className="mono-num">
-              Linux reuse
-            </th>
-            <th scope="col" className="mono-num">
-              macOS reuse
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {tableIds.map((id) => {
-            const onLinux = libraryFigure(linux, id);
-            const onMac = libraryFigure(mac, id);
-            return (
-              <tr key={id}>
-                <td>
-                  {onLinux.label}
-                  {onLinux.differs ? "*" : ""}
-                </td>
-                <td>{onLinux.runtime}</td>
-                <td className="mono-num">{`${onLinux.fresh.toFixed(2)}×`}</td>
-                <td className="mono-num">{`${onMac.fresh.toFixed(2)}×`}</td>
-                <td className="mono-num">{`${onLinux.reuse.toFixed(2)}×`}</td>
-                <td className="mono-num">{`${onMac.reuse.toFixed(2)}×`}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <MonoTableViewport aria-label="All featured benchmark figures">
+        <table className="mono-table">
+          <thead>
+            <tr>
+              <th scope="col">Library</th>
+              <th scope="col">Runtime</th>
+              <th scope="col" className="mono-num">
+                Linux fresh
+              </th>
+              <th scope="col" className="mono-num">
+                macOS fresh
+              </th>
+              <th scope="col" className="mono-num">
+                Linux reuse
+              </th>
+              <th scope="col" className="mono-num">
+                macOS reuse
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {tableIds.map((id) => {
+              const onLinux = libraryFigure(linux, id);
+              const onMac = libraryFigure(mac, id);
+              return (
+                <tr key={id}>
+                  <td>
+                    {onLinux.label}
+                    {onLinux.differs ? "*" : ""}
+                  </td>
+                  <td>{onLinux.runtime}</td>
+                  <td className="mono-num">{`${onLinux.fresh.toFixed(2)}×`}</td>
+                  <td className="mono-num">{`${onMac.fresh.toFixed(2)}×`}</td>
+                  <td className="mono-num">{`${onLinux.reuse.toFixed(2)}×`}</td>
+                  <td className="mono-num">{`${onMac.reuse.toFixed(2)}×`}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </MonoTableViewport>
     </MonoTableView>
   );
 }
@@ -100,7 +103,7 @@ function BenchmarkTable() {
 const after = (
   <>
     <p>
-      Ferromark led all twenty measured libraries; the chart shows the best known.{" "}
+      For fresh calls, Ferromark led all twenty libraries in this campaign.{" "}
       <Link to="/guide/benchmarks">All twenty libraries, methods and raw data</Link>
     </p>
     <BenchmarkTable />
@@ -165,82 +168,42 @@ export function SpeedChart() {
     </>
   );
   return (
-    <div className="mono-wide">
-      <MonoBarChart
-        label={`Time for the same work, ${machine}, ${runtime}`}
-        title="Time for the same work"
-        description={`Ferromark = 1×. A bar of ${example}× means that library needed ${example} times as long.`}
-        toggles={toggles}
-        rows={rows(platform, runtime)}
-        scale={12}
-        ticks={[1, 2, 4, 6, 8, 10, 12]}
-        describe={describer(machine, runtime)}
-        after={after}
-        conditions={conditions}
-      />
-    </div>
+    <MonoBarChart
+      label={`Time for the same work, ${machine}, ${runtime}`}
+      title="Time for the same work"
+      description={`Ferromark = 1×. A bar of ${example}× means that library needed ${example} times as long.`}
+      toggles={toggles}
+      rows={rows(platform, runtime)}
+      scale={12}
+      ticks={[1, 2, 4, 6, 8, 10, 12]}
+      describe={describer(machine, runtime)}
+      after={after}
+      conditions={conditions}
+    />
   );
 }
 
-function Meter({ value }: { value: Agreement }) {
-  if (value === null) {
-    return (
-      <div className="fm-meter">
-        <span className="fm-meter-none">not offered</span>
-      </div>
-    );
-  }
-  return (
-    <div className="fm-meter">
-      <span className="fm-meter-track">
-        <i style={{ width: `${(value.passed / value.total) * 100}%` }} />
-      </span>
-      <b>{`${value.passed} / ${value.total}`}</b>
-    </div>
-  );
-}
-
-/** How the best-known libraries agree with the specifications, Ferromark first. */
 export function AgreementTable() {
-  const first = agreementRows[0];
   return (
-    <div className="mono-wide fm-agree">
-      <h3>How well-known libraries agree with the specification</h3>
-      <p className="fm-agree-sub">
-        Measured {conformanceDate} with each library&rsquo;s own specification settings.{" "}
-        <Link to="/guide/correctness">Conformance methodology</Link>
+    <>
+      <MonoCoverage
+        caption="Specification examples passed"
+        columns={[
+          { key: "commonmark", label: suiteLabels.commonmark },
+          { key: "gfm", label: "GFM extensions" },
+        ]}
+        rows={agreementRows.map((row) => ({
+          id: row.id,
+          label: row.label,
+          detail: row.runtime,
+          own: row.own,
+          scores: { commonmark: row.commonmark, gfm: row.gfm },
+        }))}
+      />
+      <p>
+        Measured {conformanceDate} with each library’s specification settings.{" "}
+        <Link to="/guide/correctness">Conformance methodology ↗</Link>
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" style={{ width: "26%" }}>
-              Library
-            </th>
-            <th scope="col" style={{ width: "37%" }}>
-              {suiteLabels.commonmark}, {first.commonmark?.total} examples
-            </th>
-            <th scope="col">
-              {suiteLabels.gfm}, {first.gfm?.total} examples
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {agreementRows.map((row) => (
-            <tr key={row.id} className={row.own ? "fm-own" : undefined}>
-              <td>
-                {row.label}
-                <small>{row.runtime}</small>
-              </td>
-              <td>
-                <Meter value={row.commonmark} />
-              </td>
-              <td>
-                <Meter value={row.gfm} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    </>
   );
 }
