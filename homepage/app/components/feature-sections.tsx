@@ -4,15 +4,13 @@ import {
   MonoChapter,
   MonoCredit,
   MonoDisclosure,
-  MonoMedia,
+  MonoPhotograph,
   MonoSpread,
   MonoTable,
 } from "ferramenta-family/monografie";
+import { index, revision, workshop } from "ferramenta-family/photography/ferromark";
 import { WORKSHOP } from "ferramenta-family/registry";
 
-import folio from "../assets/ferromark-folio.webp?url";
-import insert from "../assets/ferromark-insert.webp?url";
-import pencil from "../assets/ferromark-pencil.webp?url";
 import { nodeVersion, rustVersion } from "../version";
 import { AnalysisCards, CodeCards, FfmFeatures, RuntimeCards, TrustCards } from "./homepage-cards";
 import { samples } from "./homepage-data";
@@ -73,24 +71,20 @@ export function Ffm() {
         <div>
           <h3>Make an edit visible.</h3>
           <p>
-            Wrap an addition in <code>++</code> and the renderer writes an <code>&lt;ins&gt;</code>{" "}
-            element. A pair of double equals signs marks a highlight. Your stylesheet can
-            distinguish the revision from the words you want a reader to remember.
+            Write <code>First ++revised++ draft</code> and Ferromark wraps <em>revised</em> in an{" "}
+            <code>&lt;ins&gt;</code> element. A pair of double equals signs marks a highlight. Your
+            stylesheet can distinguish the revision from the words you want a reader to remember.
           </p>
           <p>
             Enable individual extensions or use the <code>ffm</code> preset. The extensions stay off
             by default.
           </p>
         </div>
-        <MonoMedia>
-          <img
-            src={insert}
-            loading="lazy"
-            width={1100}
-            height={820}
-            alt="Two metal plus signs for inserted text"
-          />
-        </MonoMedia>
+        <MonoPhotograph
+          {...revision}
+          placement="side"
+          alt="An editor inserts “revised” between “First” and “draft” on a printed proof."
+        />
       </MonoSpread>
       <MonoDisclosure summary="Explore the extension syntax">
         <FfmFeatures />
@@ -167,15 +161,11 @@ export function Mdx() {
       lead="A documentation build needs more than a page. It needs links to check, sections to index and components to render. Those views can share one parsed document."
     >
       <MonoSpread layout="trailing">
-        <MonoMedia>
-          <img
-            src={folio}
-            width={1400}
-            height={1050}
-            loading="lazy"
-            alt="Stacked source sheets and a narrow index strip"
-          />
-        </MonoMedia>
+        <MonoPhotograph
+          {...index}
+          placement="side"
+          alt="A fern illustration appears in a tabbed field guide and on its matching index card."
+        />
         <div>
           <h3>Keep the component in the article.</h3>
           <p>
@@ -236,15 +226,11 @@ export function AtWork() {
             <a href={WORKSHOP.consulting}>Integration and support ↗</a>
           </MonoActions>
         </div>
-        <MonoMedia>
-          <img
-            src={pencil}
-            width={1800}
-            height={390}
-            loading="lazy"
-            alt="A metal drafting pencil with an orange grip"
-          />
-        </MonoMedia>
+        <MonoPhotograph
+          {...workshop}
+          placement="side"
+          alt="A printer checks a fresh proof of Field Notes against the window light."
+        />
       </MonoSpread>
       <MonoApplications engine="ferromark" />
     </MonoChapter>

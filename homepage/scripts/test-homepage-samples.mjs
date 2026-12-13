@@ -58,6 +58,8 @@ test("actual homepage sections retain producer labels without claiming the curre
   const laterTarget = `${major}.${minor + 1}.0`;
   const server = await createServer({
     configFile: false,
+    // Resolve the shared photographs through Vite just as the site build does.
+    ssr: { noExternal: ["ferramenta-family"] },
     server: { middlewareMode: true, hmr: false, ws: false },
     oxc: { jsx: { runtime: "automatic" } },
   });
