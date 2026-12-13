@@ -22,7 +22,8 @@ minimumReleaseAgeExclude:
 
 overrides:
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f.
-  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  # 7.1.2 also restores PATH-based lookup for pnpm batch shims on Windows.
+  cross-spawn@>=7.0.0 <7.1.2: 7.1.2
   # GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr: prototype pollution in worker options.
   tinypool@<2.1.2: 2.1.2
   # GHSA-mrhx-c7xc-m3w5: bound constrained-collection validation work.
