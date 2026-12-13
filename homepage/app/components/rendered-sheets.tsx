@@ -46,21 +46,35 @@ type SourceProps = {
 function Source({ lines, map, active, onActive }: SourceProps) {
   return (
     <pre className="fm-source" aria-label="Markdown source">
-      {lines.map((line, index) => (
-        <span
-          // Source lines are fixed and never reorder.
-          key={index}
-          className={active !== undefined && map[index] === active ? "fm-line fm-on" : "fm-line"}
-          onMouseEnter={() => {
-            if (map[index] >= 0) onActive(map[index]);
-          }}
-          onMouseLeave={() => {
-            onActive();
-          }}
-        >
-          {line}
-        </span>
-      ))}
+      {lines.map((line, index) =>
+        map[index] < 0 ? (
+          <span key={index} className="fm-line" />
+        ) : (
+          <button
+            type="button"
+            // Source lines are fixed and never reorder.
+            key={index}
+            className={active !== undefined && map[index] === active ? "fm-line fm-on" : "fm-line"}
+            onClick={() => {
+              if (map[index] >= 0) onActive(map[index]);
+            }}
+            onFocus={() => {
+              onActive(map[index]);
+            }}
+            onBlur={() => {
+              onActive();
+            }}
+            onMouseEnter={() => {
+              if (map[index] >= 0) onActive(map[index]);
+            }}
+            onMouseLeave={() => {
+              onActive();
+            }}
+          >
+            {line}
+          </button>
+        ),
+      )}
     </pre>
   );
 }
@@ -86,7 +100,7 @@ export function RenderedSheets({
     });
   }, [active]);
   return (
-    <figure className="mono-wide">
+    <figure>
       <MonoFacing>
         <MonoSheet label="As typed" meta={file}>
           <Source lines={lines} map={map} active={active} onActive={setActive} />

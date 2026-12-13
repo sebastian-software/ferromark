@@ -1,13 +1,11 @@
-import ardoLogo from "ferramenta-family/icons/ardo.svg?url";
-import palamedesLogo from "ferramenta-family/icons/palamedes.svg?url";
 import {
   MonoCard,
   MonoCards,
   MonoCredit,
+  MonoTerms,
   MonoVerdict,
   MonoWide,
 } from "ferramenta-family/monografie";
-import { displayName, family, runsOnTools } from "ferramenta-family/registry";
 
 import { samples } from "./homepage-data";
 
@@ -37,14 +35,11 @@ const features = [
 
 export function FfmFeatures() {
   return (
-    <dl className="mono-wide fm-features">
-      {features.map(([name, syntax]) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd>{syntax}</dd>
-        </div>
-      ))}
-    </dl>
+    <MonoTerms
+      columns={4}
+      prose
+      items={features.map(([term, syntax]) => ({ term, description: <code>{syntax}</code> }))}
+    />
   );
 }
 
@@ -69,7 +64,7 @@ function Compared({ text, other }: { text: string; other: string }) {
 
 export function TrustCards() {
   return (
-    <MonoCards className="mono-wide fm-trust">
+    <MonoCards className="fm-trust">
       <MonoCard title="A comment someone typed" api="comment.md">
         <pre>{trimmed(samples.trust.markdown)}</pre>
       </MonoCard>
@@ -146,7 +141,7 @@ function OutList({ items }: { items: Array<[string, string]> }) {
 export function AnalysisCards() {
   const { analysis } = samples;
   return (
-    <MonoCards layout="two" className="mono-wide fm-code">
+    <MonoCards layout="two" className="fm-code">
       <MonoCard title="MDX in, JSX out" api={'compileJsx(source, { format: "mdx" })'}>
         <div className="fm-sub-head">Source</div>
         <pre>{trimmed(samples.mdx.markdown)}</pre>
@@ -192,7 +187,7 @@ export function RuntimeCards({ rust, node }: { rust: string; node: string }) {
   const input = JSON.stringify(hello.markdown);
   const output = trimmed(hello.html);
   return (
-    <MonoCards layout="two" className="mono-wide fm-code">
+    <MonoCards layout="two" className="fm-code">
       <MonoCard title="Rust crate" api={`Rust ${rust} or newer`}>
         <pre>{`$ cargo add ferromark\n\nlet html = ferromark::to_html(${input})?;\n// ${output}`}</pre>
       </MonoCard>
@@ -200,38 +195,5 @@ export function RuntimeCards({ rust, node }: { rust: string; node: string }) {
         <pre>{`$ npm install ferromark\n\nimport { toHtml } from "ferromark";\nconst html = toHtml(${input});\n// ${output}`}</pre>
       </MonoCard>
     </MonoCards>
-  );
-}
-
-/* ---------- At work ---------- */
-
-const logos: Record<string, string> = { ardo: ardoLogo, palamedes: palamedesLogo };
-const applications = [
-  { name: "ardo", text: "The React documentation framework renders its pages with Ferromark." },
-  { name: "palamedes", text: "Internationalization for TypeScript apps." },
-].map((application) => {
-  const tool = family.find((member) => member.name === application.name);
-  if (tool === undefined || !(tool.runsOn ?? []).includes("ferromark")) {
-    throw new Error(`The registry must say ${application.name} runs on Ferromark`);
-  }
-  const engines = runsOnTools(tool).map((engine) => displayName(engine));
-  const runs = `${engines.slice(0, -1).join(", ")} and ${engines.at(-1) ?? ""}`;
-  return { ...application, title: displayName(tool), runs };
-});
-
-export function Applications() {
-  return (
-    <div className="mono-wide fm-apps">
-      {applications.map((application) => (
-        <div className="fm-app" key={application.name}>
-          <img src={logos[application.name]} alt={`${application.title} logo`} />
-          <div>
-            <h3>{application.title}</h3>
-            <p>{application.text}</p>
-            <span className="fm-runs">runs on {application.runs}</span>
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }

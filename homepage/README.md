@@ -6,15 +6,16 @@ between the native engine, Node.js bindings, and website.
 
 ## Monografie homepage and guides
 
-The site consumes `ferramenta-family` from a pinned Git commit. Every page uses
-the Monografie page system (`ferramenta-family/monografie`, Ferramenta
-ADR-0012). The homepage takes `monografie.css`: the steel header, the
-instrument as the opening plate, one reading column with margin notes, facing
-sheets, cards, the comparison chart and the closing. The guides add the
-documentation pages (`monografie-docs.css`) and the Ardo adapter
-(`monografie-ardo.css`), which also carries the shell fixes: no padding for a
-fixed header, a document that scrolls as a whole, anchors that clear the sticky
-header and one menu button on a phone.
+The site consumes `ferramenta-family` from the exact Git revision in
+`package.json`. Keep the `&path:/packages/family` suffix and update the
+lockfile with pnpm when changing the revision. The family repository
+commits the build output, so this site can use it without a registry release.
+
+The homepage follows Ferramenta ADR-0013. `MonoProductPage` supplies the
+opening, guide and installation controls. `MonoChapter` and `MonoSpread`
+lay out the story. The shared [product example](https://ferramenta.dev/kit/product/)
+and [component gallery](https://ferramenta.dev/kit/components/) show the
+available patterns. Keep new reusable behavior in Ferramenta.
 
 `app/root.tsx` passes `MonoHeader` through Ardo's header slot on every page and
 renders `MonoFooter` outside Ardo's main landmark. On the guides the header also
@@ -26,7 +27,7 @@ build-time snapshot in `app/data/release.json`.
 
 Ferromark's own specimens live in `app/components/`: the rendered sheets with
 line linking (`rendered-sheets.tsx`), the engine drawing, the typography loupe,
-the speed chart and agreement table (`homepage-evidence.tsx`) and the cards.
+the benchmark data mapping (`homepage-evidence.tsx`) and the card contents. The shared chart, coverage table and application list live in Ferramenta.
 Their one stylesheet, `homepage-specimens.css`, uses the package's `--mono-*`
 tokens, and the build fails on any selector there that is not scoped to an
 `fm-` class. Shared patterns belong in the family package and its kit.

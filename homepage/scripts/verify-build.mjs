@@ -74,6 +74,17 @@ const expectedPages = [
 await Promise.all(expectedPages.map((page) => access(new URL(page, outputDirectory))));
 
 const homepage = await readFile(new URL("index.html", outputDirectory), "utf8");
+// Each photograph appears once, with both responsive sizes in the rendered page.
+const photos = homepage.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? [];
+const shots = ["opening", "indent", "motion", "revision", "index", "workshop"];
+if (photos.length !== shots.length) throw new Error("Incomplete Ferromark photo sequence");
+for (const [position, photo] of photos.entries()) {
+  const shot = shots.at(position);
+  if (!photo.includes(`/${shot}-960-`) || !photo.includes(`/${shot}-2160-`)) {
+    throw new Error(`Missing responsive image for ${shot}`);
+  }
+}
+
 const benchmarkPage = await readFile(
   new URL("guide/benchmarks/index.html", outputDirectory),
   "utf8",
@@ -190,6 +201,14 @@ const featuredLibraries = new Set([
   "remark",
 ]);
 const requiredFragments = [
+  'class="mono-magazine"',
+  'class="mono-install"',
+  'id="install"',
+  'href="#install"',
+  'class="mono-data-table mono-coverage"',
+  'data-filtered="ferromark"',
+  'aria-label="Portuguese"',
+  'aria-label="Ukrainian"',
   'class="mono-header"',
   'class="mono-footer"',
   'rel="icon"',
