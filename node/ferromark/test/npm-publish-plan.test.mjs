@@ -222,7 +222,7 @@ test("workflow uses the validated release source and pins retry helpers to the w
   assert.ok(publishNpmJob, "workflow defines publish-npm");
   assert.match(
     publishNpmJob,
-    /needs: \[release-please, validate-release, validate-release-version, native-matrix, build-native\]/,
+    /needs: \[verify-release, validate-release, validate-release-version, native-matrix, build-native\]/,
   );
   assert.match(publishNpmJob, /ref: \$\{\{ needs\.validate-release\.outputs\.source_sha \}\}/);
   assert.match(
@@ -236,7 +236,7 @@ test("workflow uses the validated release source and pins retry helpers to the w
   assert.ok(verifyNpmJob, "workflow defines verify-npm-publish");
   assert.match(
     verifyNpmJob,
-    /needs: \[release-please, validate-release, validate-release-version, native-matrix, publish-npm\]/,
+    /needs: \[verify-release, validate-release, validate-release-version, native-matrix, publish-npm\]/,
   );
   assert.match(verifyNpmJob, /ref: \$\{\{ needs\.validate-release\.outputs\.source_sha \}\}/);
   assert.match(verifyNpmJob, /NPM_PUBLISH_RESULT: \$\{\{ needs\.publish-npm\.result \}\}/);
