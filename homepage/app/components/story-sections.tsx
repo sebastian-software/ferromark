@@ -1,13 +1,13 @@
 import {
   MonoChapter,
   MonoDisclosure,
-  MonoMedia,
+  MonoPhotograph,
   MonoProofs,
   MonoSpread,
   MonoTerms,
 } from "ferramenta-family/monografie";
+import { indent, motion } from "ferramenta-family/photography/ferromark";
 
-import emphasis from "../assets/ferromark-emphasis.webp?url";
 import { EngineDrawing } from "./engine-drawing";
 import { measured, ownAgreement, samples, suiteLabels } from "./homepage-data";
 import { AgreementTable, SpeedChart } from "./homepage-evidence";
@@ -53,17 +53,17 @@ export function Explainer() {
         caption="Select a line of Markdown to see the block it produced."
       />
       <MonoSpread layout="trailing">
-        <MonoMedia>
-          <img
-            src={emphasis}
-            width={1100}
-            height={820}
-            loading="lazy"
-            alt="Two metal type blocks bearing the asterisks used for emphasis"
-          />
-        </MonoMedia>
+        <MonoPhotograph
+          {...indent}
+          placement="side"
+          alt="Moss and Ferns sit one indent under Plants. Birds returns to the outer margin."
+        />
         <div>
           <h3>Where does a list end?</h3>
+          <p>
+            Moss and Ferns belong to Plants. Move Birds back to the left margin and it starts a new
+            top-level item.
+          </p>
           <p>
             Indent a paragraph and it might belong to the last list item. Indent it further and it
             might be code. A renderer has to remember the blocks it has already opened before it can
@@ -92,6 +92,10 @@ export function Speed() {
         </>
       }
     >
+      <MonoPhotograph
+        {...motion}
+        alt="Printed sheets rush from the rotating type cylinder into the delivery tray."
+      />
       <SpeedChart />
     </MonoChapter>
   );

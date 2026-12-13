@@ -142,121 +142,82 @@
 
 /* ---------- Inside the engine ---------- */
 .fm-drawing {
-  margin: 64px 0 24px;
-  --fm-steel-1: #fbfaf8;
-  --fm-steel-2: #e4e2dd;
-  --fm-steel-3: #cfccc5;
-  --fm-oxide-1: #f6ece6;
-  --fm-oxide-2: #ead6cb;
-  --fm-oxide-3: #dcbfae;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 32px 18px;
+  margin: clamp(36px, 5vw, 64px) 0 24px;
+  list-style: none;
+  padding: 0;
+  font: 400 14px/1.45 var(--mono-sans);
+  color: var(--mono-ink-2);
 }
 .fm-drawing svg {
   display: block;
   width: 100%;
+  max-width: 192px;
   height: auto;
-  overflow: visible;
 }
-.fm-drawing .fm-iso-steel-1 {
-  stop-color: var(--fm-steel-1);
+.fm-drawing strong {
+  display: block;
+  margin: 12px 0 6px;
+  border-top: 1px solid var(--mono-hair-2);
+  padding-top: 10px;
+  font: 600 20px/1.15 var(--mono-serif);
+  color: var(--mono-ink);
 }
-.fm-drawing .fm-iso-steel-2 {
-  stop-color: var(--fm-steel-2);
+.fm-drawing li:nth-child(3) strong,
+.fm-drawing li:nth-child(4) strong {
+  border-color: var(--mono-oxide);
+  color: var(--mono-oxide);
 }
-.fm-drawing .fm-iso-steel-3 {
-  stop-color: var(--fm-steel-3);
+@media (max-width: 1080px) {
+  .fm-drawing {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
-.fm-drawing .fm-iso-oxide-1 {
-  stop-color: var(--fm-oxide-1);
-}
-.fm-drawing .fm-iso-oxide-2 {
-  stop-color: var(--fm-oxide-2);
-}
-.fm-drawing .fm-iso-oxide-3 {
-  stop-color: var(--fm-oxide-3);
-}
-.fm-drawing .fm-iso-side {
-  fill: #b6b2aa;
-}
-.fm-drawing .fm-iso-hot .fm-iso-side {
-  fill: #b98e79;
-}
-.fm-drawing .fm-iso-top {
-  stroke: var(--mono-steel-3);
-  stroke-width: 0.75;
-}
-.fm-drawing .fm-iso-hot .fm-iso-top {
-  stroke: var(--mono-oxide-2);
-}
-.fm-drawing .fm-iso-edge-light {
-  stroke: #fff;
-  stroke-width: 0.8;
-  opacity: 0.9;
-}
-.fm-drawing .fm-iso-code {
+.fm-drawing .fm-ink-code {
   font-family: var(--mono-mono);
   fill: var(--mono-ink-2);
 }
-.fm-drawing .fm-iso-cell {
+.fm-drawing .fm-ink-cell {
   fill: none;
   stroke: var(--mono-steel-3);
   stroke-width: 0.6;
 }
-.fm-drawing .fm-iso-hit {
+.fm-drawing .fm-ink-hit {
   fill: var(--mono-oxide-2);
   stroke: var(--mono-steel-3);
   stroke-width: 0.6;
 }
-.fm-drawing .fm-iso-filled {
+.fm-drawing .fm-ink-filled {
   fill: var(--mono-oxide-2);
   fill-opacity: 0.78;
   stroke: var(--mono-oxide-2);
   stroke-width: 0.55;
 }
-.fm-drawing .fm-iso-slot {
+.fm-drawing .fm-ink-slot {
   fill: none;
   stroke: var(--mono-oxide-2);
   stroke-width: 0.55;
 }
-.fm-drawing .fm-iso-edge {
+.fm-drawing .fm-ink-edge {
   stroke: var(--mono-oxide-2);
   stroke-width: 0.9;
 }
-.fm-drawing .fm-iso-root {
+.fm-drawing .fm-ink-root {
   fill: var(--mono-oxide-2);
   stroke: var(--mono-oxide);
   stroke-width: 0.9;
 }
-.fm-drawing .fm-iso-node {
-  fill: #fbf4ef;
+.fm-drawing .fm-ink-node {
+  fill: var(--mono-sheet);
   stroke: var(--mono-oxide);
   stroke-width: 0.9;
 }
-.fm-drawing .fm-iso-wire {
+.fm-drawing .fm-ink-wire {
   stroke: var(--mono-steel-3);
   stroke-width: 0.8;
 }
-.fm-drawing .fm-iso-label {
-  font: 600 19px var(--mono-serif);
-  fill: var(--mono-ink);
-  white-space: pre-wrap;
-}
-.fm-drawing .fm-iso-hot .fm-iso-label {
-  fill: var(--mono-oxide);
-}
-.fm-drawing .fm-iso-caption {
-  font: 400 13px/1.4 var(--mono-sans);
-  color: var(--mono-ink-2);
-}
-.fm-drawing .fm-iso-bracket {
-  fill: none;
-  stroke: var(--mono-oxide-2);
-  stroke-width: 0.8;
-}
-.fm-drawing .fm-iso-note {
-  font: 400 13.5px var(--mono-sans);
-  fill: var(--mono-oxide);
-}
-
 /* ---------- Typography loupe ---------- */
 .fm-typo {
   display: grid;
@@ -271,13 +232,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 38%, #fff 0%, #f7f6f3 55%, #ecebe6 100%);
-  box-shadow:
-    0 0 0 1px rgba(38, 35, 31, 0.14),
-    0 0 0 7px #f0eee9,
-    0 0 0 8px rgba(38, 35, 31, 0.12),
-    0 22px 40px -26px rgba(38, 35, 31, 0.55),
-    inset 0 2px 6px rgba(38, 35, 31, 0.08);
+  background: var(--mono-paper);
   position: relative;
 }
 .fm-loupe .fm-glyphs {
@@ -435,14 +390,8 @@
     overflow-x: auto;
     font-size: 14px;
   }
-  /* the drawing keeps its scale and scrolls sideways inside its own box */
   .fm-drawing {
-    margin: 44px 0 16px;
-    padding: 0 16px 8px;
-    overflow-x: auto;
-  }
-  .fm-drawing svg {
-    min-width: 820px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
