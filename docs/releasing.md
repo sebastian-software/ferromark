@@ -24,7 +24,8 @@ repository root package. Project-owned release configuration follows the shared
    the changelog section that becomes the release notes.
 3. Merge it. Release Please writes the version commit, creates the `v<version>`
    tag and the GitHub release, and sets `releases_created`.
-4. The workflow resolves the tag to one commit SHA, verifies its published
+4. Release Please dispatches `publish.yml` on the new tag. The tag workflow
+   resolves the tag to one commit SHA, verifies its published
    GitHub release and package versions, then starts the publisher jobs. The core
    crate goes to crates.io while the seven native addons are built, assembled,
    verified and published to npm, sidecars before the facade, and the published
@@ -304,7 +305,9 @@ publishing job gets one diagnostic observation. The npm publishing job allows
 Both registries authenticate through Trusted Publishing (OIDC): no crates.io or
 npm token exists in this repository. It is configured for the `ferromark` crate
 and for the eight npm packages, repository `sebastian-software/ferromark`,
-workflow `publish.yml`. The publishing jobs therefore need
+workflow `publish.yml`, environment `npm-release`. The environment allows
+`v*` tags and starts publishing without an environment reviewer after the
+release checks pass. The publishing jobs therefore need
 `permissions: id-token: write`, and npm publishing needs npm 11.5.1 or newer,
 which the workflow installs explicitly.
 
@@ -333,15 +336,10 @@ versions are reused only when provenance matches the repository, workflow,
 release commit and tarball digest. Missing versions publish sidecars first and
 the facade last. npm versions remain immutable.
 
-Releases through the legacy cutoff in `node/native-npm.config.mjs` retain their
-previous recovery contract: dispatch the current workflow from `main` and pass
-the old immutable tag, for example `--ref main -f tag=v3.1.0`. Tooling and
-configuration come from the immutable workflow commit; package paths point at
-the old release source. This compatibility path accepts only exact registry
-identities and retains the historical CI contract; older tags do not need job
-names introduced later. It cannot be enabled for subsequent versions. It preserves older
-retry behavior without claiming that historical npm provenance identifies a
-separately checked-out source commit.
+For a tag created before tag dispatch was enabled, inspect the workflow at
+that tag before retrying. Historical tags keep the workflow definition and
+provenance contract from their original release. The current workflow accepts
+only an exact tag dispatch.
 
 The crate publisher retains its existing sparse-index checks and skips already
 published versions. Neither registry retries by replacing an existing version.
@@ -353,8 +351,8 @@ a partial publish and a retry, causing the same version to refer to different
 source commits. Tag creation is not restricted. The Release Please job retains
 `contents: write`, so it can create the version tag.
 
-Before publishing, have a ruleset editor verify the active rule and empty
-bypass list through these read-only API calls:
+A ruleset editor can inspect the active rule and empty bypass list through
+these read-only API calls:
 
 ```sh
 gh api 'repos/sebastian-software/ferromark/rulesets?includes_parents=true'
@@ -365,11 +363,6 @@ Confirm that the rule still targets `refs/tags/v*` and blocks updates and
 deletion. The detail response includes `bypass_actors` only for users with
 write access to the ruleset. Do not update or delete a live release tag to test
 this control.
-
-Before publishing, the release owner must still review and record who can
-dispatch this workflow and any environment approvals. See [Registry
-authorization](#registry-authorization) for the crates.io and npm Trusted
-Publisher claims.
 
 ## Release notes and history
 

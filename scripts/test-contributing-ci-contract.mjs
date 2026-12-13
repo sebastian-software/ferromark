@@ -109,17 +109,25 @@ test("publication validates one immutable release source before publishing", () 
   const publisher = parse(read(".github/workflows/publish.yml"));
   assert.deepEqual(Object.keys(publisher.on), ["push", "workflow_dispatch"]);
   assert.deepEqual(publisher.on.push.branches, ["main"]);
-  assert.equal(publisher.jobs["release-please"].if, "${{ github.event_name == 'push' }}");
+  const gha = (body) => "$" + "{{ " + body + " }}";
+  const release = publisher.jobs["release-please"];
+  assert.equal(release.if, gha("github.event_name == 'push' && github.ref == 'refs/heads/main'"));
   assert.equal(publisher.on.workflow_dispatch.inputs.tag.required, true);
-  assert.equal(
-    publisher.jobs["release-please"].outputs.releases_created.includes("releases_created"),
-    true,
+  assert.deepEqual(publisher.concurrency, {
+    group: "publish-" + gha("github.repository"),
+    queue: "max",
+  });
+  const dispatcher = release.steps.find(
+    (step) => step.name === "Start publication on the release tag",
   );
-  assert.equal(publisher.jobs["release-please"].outputs.tag_name.includes("tag_name"), true);
-  const releaseBranchCheckout = publisher.jobs["release-please"].steps.find(
+  assert.equal(release.permissions.actions, "write");
+  assert.equal(dispatcher.if, "steps.release.outputs.releases_created == 'true'");
+  assert.equal(dispatcher.env.GH_TOKEN, gha("github.token"));
+  assert.equal(dispatcher.env.RELEASE_TAG, gha("steps.release.outputs.tag_name"));
+  assert.match(dispatcher.run, /--ref "\$RELEASE_TAG" -f tag="\$RELEASE_TAG"/);
+  const releaseBranchCheckout = release.steps.find(
     (step) => step.name === "Check out the Release Please branch",
   );
-  const gha = (body) => "$" + "{{ " + body + " }}";
   assert.equal(releaseBranchCheckout.if, gha("steps.release.outputs.prs_created == 'true'"));
   assert.equal(
     releaseBranchCheckout.with.ref,
@@ -134,9 +142,14 @@ test("publication validates one immutable release source before publishing", () 
   assert.match(pinStep.run, /git push origin/);
 
   const validation = publisher.jobs["validate-release"];
-  assert.equal(validation.needs, "release-please");
-  assert.match(validation.if, /releases_created == 'true'/);
-  assert.match(validation.if, /workflow_dispatch/);
+  const tagGate = publisher.jobs["verify-release"];
+  assert.equal(
+    tagGate.if,
+    gha("github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')"),
+  );
+  assert.equal(tagGate.steps[0].env.RELEASE_TAG, gha("inputs.tag"));
+  assert.match(tagGate.steps[0].run, /"\$GITHUB_REF" == "refs\/tags\/\$RELEASE_TAG"/);
+  assert.equal(validation.needs, "verify-release");
   assert.equal(validation.permissions.contents, "read");
   assert.equal(validation.permissions["id-token"], undefined);
   assert.equal(validation.outputs.tag_name, "${{ steps.source.outputs.tag_name }}");
@@ -151,7 +164,7 @@ test("publication validates one immutable release source before publishing", () 
     (step) => step.name === "Require a published GitHub release for the tag",
   );
   assert.match(source.run, /resolve-release-source\.mjs/);
-  assert.equal(source.env.RELEASE_TAG, gha("inputs.tag || needs.release-please.outputs.tag_name"));
+  assert.equal(source.env.RELEASE_TAG, gha("inputs.tag"));
   assert.match(releaseRecord.run, /verify-github-release\.mjs/);
   assert.ok(steps.indexOf(source) < steps.indexOf(releaseRecord));
   assert.match(read("scripts/resolve-release-source.mjs"), /resolveReleaseSource/);
@@ -223,6 +236,7 @@ test("publication validates one immutable release source before publishing", () 
   ]) {
     const needs = publisher.jobs[name].needs;
     const dependencies = Array.isArray(needs) ? needs : [needs];
+    assert.ok(dependencies.includes("verify-release"), name + ": waits for exact tag validation");
     assert.ok(dependencies.includes("validate-release"), name + ": waits for source validation");
     assert.ok(
       dependencies.includes("validate-release-version"),
@@ -236,6 +250,7 @@ test("publication validates one immutable release source before publishing", () 
     );
   }
   for (const name of ["publish-crates", "publish-npm"]) {
+    assert.equal(publisher.jobs[name].environment, "npm-release");
     assert.equal(publisher.jobs[name].permissions["id-token"], "write");
     assert.match(publisher.jobs[name].if, /needs\.validate-release\.result == 'success'/);
     assert.match(publisher.jobs[name].if, /needs\.validate-release-version\.result == 'success'/);
