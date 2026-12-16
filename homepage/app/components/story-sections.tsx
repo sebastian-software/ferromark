@@ -85,10 +85,10 @@ export function Speed() {
       title="A faster rebuild, page by page."
       lead={
         <>
-          Each page in a documentation build pays the cost of parsing and rendering. Across{" "}
-          {measured.documents} documents, Ferromark took less time than all twenty alternatives in
-          our fresh-call measurements on both machines. Switch runtimes to include the cost of
-          calling Rust from Node.js.
+          How much time could you save rebuilding your docs? We gave each renderer the same{" "}
+          {measured.documents} files, one at a time, starting fresh for each page. Ferromark
+          finished first on Linux and macOS. Choose Node.js to include the time JavaScript spends
+          calling Rust.
         </>
       }
     >

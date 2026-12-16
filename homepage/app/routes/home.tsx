@@ -58,14 +58,15 @@ export default function HomePage() {
         photo: opening,
         instrumentLabel:
           "A typesetting press turns the Markdown line '# Field Notes' into the printed heading 'Field Notes'.",
-        kicker: `Markdown renderer · ${releaseLine} · MIT`,
+        kicker: `Markdown · Rust & Node.js · ${releaseLine} · MIT`,
         title: "Ferromark",
-        subtitle: "From plain text to published page.",
+        subtitle: "A preview that keeps up with you.",
         pitch: (
           <>
-            Render Markdown to HTML in Rust or Node.js. Keep the same engine for a single message, a
-            live preview and a whole documentation site. <a href="#speed">See how it performed</a>{" "}
-            against {libraryCount} libraries on {measured.documents} documents.
+            See your Markdown take shape as you type, right down to the photo captions and curly
+            quotes. In our tests, Ferromark turned {measured.documents} Markdown files into HTML
+            faster than any of the {libraryCount} other renderers we tried.{" "}
+            <a href="#speed">See&nbsp;the&nbsp;benchmark&nbsp;↓</a>
           </>
         ),
       }}
