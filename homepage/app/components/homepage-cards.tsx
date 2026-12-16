@@ -8,6 +8,7 @@ import {
 } from "ferramenta-family/monografie";
 
 import { samples } from "./homepage-data";
+import { highlighted, SourceCode } from "./source";
 
 const trimmed = (text: string) => text.replace(/\n$/, "");
 const versions = samples.renderedWith;
@@ -49,12 +50,16 @@ export function FfmFeatures() {
 function Compared({ text, other }: { text: string; other: string }) {
   const otherLines = new Set(trimmed(other).split("\n"));
   const lines = trimmed(text).split("\n");
+  const tokens = highlighted(text).split("\n");
   return (
     <pre>
       {lines.map((line, index) => (
         // Output lines are fixed and never reorder.
         <span key={index}>
-          <span className={otherLines.has(line) ? undefined : "fm-hit"}>{line}</span>
+          <span
+            className={otherLines.has(line) ? undefined : "fm-hit"}
+            dangerouslySetInnerHTML={{ __html: tokens[index] }}
+          />
           {index < lines.length - 1 ? "\n" : ""}
         </span>
       ))}
@@ -66,7 +71,7 @@ export function TrustCards() {
   return (
     <MonoCards className="fm-trust">
       <MonoCard title="A comment someone typed" api="comment.md">
-        <pre>{trimmed(samples.trust.markdown)}</pre>
+        <SourceCode text={samples.trust.markdown} />
       </MonoCard>
       <MonoCard title="Untrusted, the Node.js default" api="renderPolicy: 'untrusted'">
         <Compared text={samples.trust.untrusted} other={samples.trust.trusted} />
@@ -87,7 +92,7 @@ export function CodeCards() {
     <MonoWide className="fm-code">
       <MonoCards layout="pair">
         <MonoCard title="A Rust fence" api="example.md">
-          <pre>{trimmed(samples.code.markdown)}</pre>
+          <SourceCode text={samples.code.markdown} />
         </MonoCard>
         <MonoCard
           title="Highlighted by Ferriki"
@@ -102,7 +107,7 @@ export function CodeCards() {
       </MonoCards>
       <MonoCards layout="pair">
         <MonoCard title="A Mermaid fence" api="flow.md">
-          <pre>{trimmed(samples.mermaid.markdown)}</pre>
+          <SourceCode text={samples.mermaid.markdown} />
         </MonoCard>
         <MonoCard
           title="Drawn by Ferrigura"
@@ -144,16 +149,16 @@ export function AnalysisCards() {
     <MonoCards layout="two" className="fm-code">
       <MonoCard title="MDX in, JSX out" api={'compileJsx(source, { format: "mdx" })'}>
         <div className="fm-sub-head">Source</div>
-        <pre>{trimmed(samples.mdx.markdown)}</pre>
+        <SourceCode text={samples.mdx.markdown} />
         <div className="fm-sub-head">JSX body</div>
-        <pre>{samples.mdx.jsx}</pre>
+        <SourceCode text={samples.mdx.jsx} />
       </MonoCard>
       <MonoCard
         title="One prepared document, three answers"
         api={'prepareDocument(source, { format: "mdx" })'}
       >
         <div className="fm-sub-head">Source</div>
-        <pre>{trimmed(analysis.markdown)}</pre>
+        <SourceCode text={analysis.markdown} />
         <div className="fm-sub-head">collectReferences()</div>
         <OutList
           items={analysis.references.map((reference) => [
@@ -183,16 +188,13 @@ export function AnalysisCards() {
 /* ---------- Runtimes ---------- */
 
 export function RuntimeCards({ rust, node }: { rust: string; node: string }) {
-  const { hello } = samples;
-  const input = JSON.stringify(hello.markdown);
-  const output = trimmed(hello.html);
   return (
     <MonoCards layout="two" className="fm-code">
       <MonoCard title="Rust crate" api={`Rust ${rust} or newer`}>
-        <pre>{`$ cargo add ferromark\n\nlet html = ferromark::to_html(${input})?;\n// ${output}`}</pre>
+        <SourceCode text="rust" />
       </MonoCard>
       <MonoCard title="Node.js package" api={`Node.js ${node} or newer`}>
-        <pre>{`$ npm install ferromark\n\nimport { toHtml } from "ferromark";\nconst html = toHtml(${input});\n// ${output}`}</pre>
+        <SourceCode text="node" />
       </MonoCard>
     </MonoCards>
   );

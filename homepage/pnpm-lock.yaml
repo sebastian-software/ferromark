@@ -672,53 +672,53 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@ferriki/core@1.3.0':
-    resolution: {integrity: sha512-XX/sK9lyOaW5ZaJf6H/EMCZGECg13mC0n/crIq2glXOG1H64QorAr0cjhD0yFHFQhSDUG09RwakU/B0bZHGBkg==}
+  '@ferriki/core@1.4.2':
+    resolution: {integrity: sha512-H7hGzv1yqn8nQIN0hY4tj+7voKEPSrFT4jrUQUdXXvYvYhWH3gmMtOSxLhPqQFMvXq/IsNUhx2eEo2cjmlljRw==}
     engines: {node: '>=22.13.0'}
     hasBin: true
 
-  '@ferriki/darwin-arm64@1.3.0':
-    resolution: {integrity: sha512-naOJK/I/dqrg+jFRRh0Lp1RM8eW7q+8znLuzyRN1t7hxDIAQP5fLjt4MwVM7MbUnxSL3jeA0Kr4mt9vViztbug==}
+  '@ferriki/darwin-arm64@1.4.2':
+    resolution: {integrity: sha512-TWW6Y/r8PO428p7gq1zHEo5uh1GLtNGvm/1OVDlQF/liAybU0mKa9JJ81pyhkxxwCIc9E+yzCh2i3w+ipFk8IA==}
     engines: {node: '>=22.13.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@ferriki/linux-arm64-gnu@1.3.0':
-    resolution: {integrity: sha512-4IleQS3YnEOT0pG6PmdWmlKYCD3ybV01sqeblzLmpRJ6ghTIAgYJ5t1rbHqAbDF5qTOtwP8456EUCd4oN6vWeQ==}
+  '@ferriki/linux-arm64-gnu@1.4.2':
+    resolution: {integrity: sha512-KUNe8/m5gEJyM6+/cykgyCz2mK5FfuEFhXLDR8Qb1SVlmUf0iFEfgaSVXmW0m1e419VOervQbtcyahC/xYU+EQ==}
     engines: {node: '>=22.13.0'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@ferriki/linux-arm64-musl@1.3.0':
-    resolution: {integrity: sha512-XsRqKCp0WsVaJR+32Cc6MDzRR9lgr3iaTdkSJffRKfSZX2HjXwR4FgTTuqiznkAdZMqOt48Hz6vMATRP8cCzag==}
+  '@ferriki/linux-arm64-musl@1.4.2':
+    resolution: {integrity: sha512-BSGWnPKqsV5SH/Zy6FHjfWIspgC8pJtNFZzwEsOpUHHKrsCpcpR4AXyVO3oNTFAsh4Zz0mycCkBRRihSkrMgTQ==}
     engines: {node: '>=22.13.0'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@ferriki/linux-x64-gnu@1.3.0':
-    resolution: {integrity: sha512-alDlNZSHg6qemjZ1WQin+YYejcojh1yshDY/dqU26Vs4WkB8iEjiAxWhpVVAzWZcj1vhnTZcZIGgNsSpTKx5lw==}
+  '@ferriki/linux-x64-gnu@1.4.2':
+    resolution: {integrity: sha512-D6yv5tL1Rjv6KiPm5yBSN2nbL3ZFFwBzfw2jzU82jXOGVxL4a8gfFtgezaXGKKQhgEFW/Fj9LJa9yUItvQubvw==}
     engines: {node: '>=22.13.0'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@ferriki/linux-x64-musl@1.3.0':
-    resolution: {integrity: sha512-/itTD/N6OnUhMGwHD0FKf8EjIHmwQOnoUGNSmwUX744uAlk7jvxbC3MwL70wxkI3efHfUu2xKVN6s0cWSRWNQA==}
+  '@ferriki/linux-x64-musl@1.4.2':
+    resolution: {integrity: sha512-HzEXdRKtnjCNNZySttQ5MWPXQNa+feY2c11fy4YrCReSWu51eWccmmYiqc88I/0ezyZI8V0PIeLtWE/b5iMeZg==}
     engines: {node: '>=22.13.0'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@ferriki/win32-arm64-msvc@1.3.0':
-    resolution: {integrity: sha512-K9wGVrNnOGZNbODqXYLef6y0kVgmhlIVvCJcJwnKJRtIT4CCfiForDZVEPgtoRVi53JzZUQISykHtEcDt/1zKQ==}
+  '@ferriki/win32-arm64-msvc@1.4.2':
+    resolution: {integrity: sha512-EeXmS8U8ViyKbC0pdUjYzEkTFmw2wHcdrF/UCm7ES4ti3mihvhC2juKC+SWxBtpc2nkLjqOrMy7+ODbv6Gf/AA==}
     engines: {node: '>=22.13.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@ferriki/win32-x64-msvc@1.3.0':
-    resolution: {integrity: sha512-52FefKGrMgG84Xjg4K5AYLWaHLgCtRDa5xg8GwCdHLLDVhMza0nF6XVItxzCuJT515XymCe52p0Alw+GSEx/Sg==}
+  '@ferriki/win32-x64-msvc@1.4.2':
+    resolution: {integrity: sha512-kP9qchu0eSiFoly5UJ4t2HF2uV5l3osSJxXfeRhAKPGcv40w1PxuHMrqeeAxEeRqZwGIrIwQe6up4m3zKlYBNw==}
     engines: {node: '>=22.13.0'}
     cpu: [x64]
     os: [win32]
@@ -4979,35 +4979,35 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@ferriki/core@1.3.0':
+  '@ferriki/core@1.4.2':
     optionalDependencies:
-      '@ferriki/darwin-arm64': 1.3.0
-      '@ferriki/linux-arm64-gnu': 1.3.0
-      '@ferriki/linux-arm64-musl': 1.3.0
-      '@ferriki/linux-x64-gnu': 1.3.0
-      '@ferriki/linux-x64-musl': 1.3.0
-      '@ferriki/win32-arm64-msvc': 1.3.0
-      '@ferriki/win32-x64-msvc': 1.3.0
+      '@ferriki/darwin-arm64': 1.4.2
+      '@ferriki/linux-arm64-gnu': 1.4.2
+      '@ferriki/linux-arm64-musl': 1.4.2
+      '@ferriki/linux-x64-gnu': 1.4.2
+      '@ferriki/linux-x64-musl': 1.4.2
+      '@ferriki/win32-arm64-msvc': 1.4.2
+      '@ferriki/win32-x64-msvc': 1.4.2
 
-  '@ferriki/darwin-arm64@1.3.0':
+  '@ferriki/darwin-arm64@1.4.2':
     optional: true
 
-  '@ferriki/linux-arm64-gnu@1.3.0':
+  '@ferriki/linux-arm64-gnu@1.4.2':
     optional: true
 
-  '@ferriki/linux-arm64-musl@1.3.0':
+  '@ferriki/linux-arm64-musl@1.4.2':
     optional: true
 
-  '@ferriki/linux-x64-gnu@1.3.0':
+  '@ferriki/linux-x64-gnu@1.4.2':
     optional: true
 
-  '@ferriki/linux-x64-musl@1.3.0':
+  '@ferriki/linux-x64-musl@1.4.2':
     optional: true
 
-  '@ferriki/win32-arm64-msvc@1.3.0':
+  '@ferriki/win32-arm64-msvc@1.4.2':
     optional: true
 
-  '@ferriki/win32-x64-msvc@1.3.0':
+  '@ferriki/win32-x64-msvc@1.4.2':
     optional: true
 
   '@ferrolink/darwin-arm64@0.2.2':
@@ -6003,7 +6003,7 @@ snapshots:
   ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0):
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@ferriki/core': 1.3.0
+      '@ferriki/core': 1.4.2
       '@resvg/resvg-js': 2.6.2
       '@sebastian-software/app-tracking': 0.7.1
       '@types/react': 19.3.0
