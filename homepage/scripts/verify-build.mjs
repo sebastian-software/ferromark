@@ -407,6 +407,14 @@ for (const file of cssAssets) {
 
 for (const path of expectedPages) {
   const html = await readFile(new URL(path, outputDirectory), "utf8");
+  // The typography input is prose. Only explicitly labeled text diagrams may skip Ferriki.
+  for (const [block] of html.matchAll(/<pre\b[^>]*>[\s\S]*?<\/pre>/gu)) {
+    if (block.includes('class="fm-typo-in"') || block.includes('class="language-text"')) continue;
+    if (!/<span [^>]*(?:color:|--shiki-light:)/u.test(block))
+      throw new Error(
+        `${path} contains an example without syntax highlighting: ${block.slice(0, 100)}`,
+      );
+  }
   const leftovers = ferraClasses(html);
   if (leftovers.length > 0) {
     throw new Error(`${path} still renders ${JSON.stringify([...new Set(leftovers)])}`);

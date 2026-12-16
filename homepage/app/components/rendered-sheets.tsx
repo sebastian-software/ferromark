@@ -3,6 +3,8 @@ import type { ReactNode } from "ardo/react";
 import { useEffect, useRef, useState } from "ardo/react";
 import { MonoFacing, MonoSheet } from "ferramenta-family/monografie";
 
+import { highlighted } from "./source";
+
 /**
  * Maps each source line to the top-level output block it became: blocks are
  * separated by blank lines in the source, in order. With `captions`, a line
@@ -70,9 +72,8 @@ function Source({ lines, map, active, onActive }: SourceProps) {
             onMouseLeave={() => {
               onActive();
             }}
-          >
-            {line}
-          </button>
+            dangerouslySetInnerHTML={{ __html: line }}
+          />
         ),
       )}
     </pre>
@@ -103,7 +104,12 @@ export function RenderedSheets({
     <figure>
       <MonoFacing>
         <MonoSheet label="As typed" meta={file}>
-          <Source lines={lines} map={map} active={active} onActive={setActive} />
+          <Source
+            lines={highlighted(markdown).split("\n")}
+            map={map}
+            active={active}
+            onActive={setActive}
+          />
         </MonoSheet>
         <MonoSheet label="As rendered by Ferromark" meta={call}>
           <div
