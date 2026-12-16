@@ -229,7 +229,7 @@ export function AtWork() {
         <MonoPhotograph
           {...workshop}
           placement="side"
-          alt="A printer checks a fresh proof of Field Notes against the window light."
+          alt="A printer inspects a Field Notes proof with a fern printed below the title."
         />
       </MonoSpread>
       <MonoApplications engine="ferromark" />
