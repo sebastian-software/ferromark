@@ -318,6 +318,10 @@
   color: var(--mono-oxide);
   border-radius: 2px;
 }
+/* The MDX card is shorter than the analysis card; let it end with its content. */
+.fm-analysis {
+  align-items: start;
+}
 .fm-code .mono-card pre {
   font-size: 12.5px;
 }

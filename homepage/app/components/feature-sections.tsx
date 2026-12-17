@@ -5,20 +5,20 @@ import {
   MonoCredit,
   MonoDisclosure,
   MonoPhotograph,
+  MonoQuestions,
   MonoSpread,
   MonoTable,
 } from "ferramenta-family/monografie";
 import { index, revision, workshop } from "ferramenta-family/photography/ferromark";
 import { WORKSHOP } from "ferramenta-family/registry";
 
-import { nodeVersion, rustVersion } from "../version";
-import { AnalysisCards, CodeCards, FfmFeatures, RuntimeCards, TrustCards } from "./homepage-cards";
+import { AnalysisCards, CodeCards, FfmFeatures, TrustCards } from "./homepage-cards";
 import { samples } from "./homepage-data";
 import { RenderedSheets } from "./rendered-sheets";
 import { TypographyLoupe } from "./typography-loupe";
 
 /* The homepage's later chapters: richer documents, typography, trust, code, MDX,
-   runtimes and the applications that run on Ferromark. */
+   the applications that run on Ferromark and the questions before installing. */
 
 /** Where each API starts, and what keeps untrusted Markdown safe. */
 function DefaultsTable() {
@@ -55,7 +55,8 @@ export function Ffm() {
   return (
     <MonoChapter
       id="ffm"
-      label="05 / Ferromark Flavored Markdown"
+      label="Ferromark Flavored Markdown"
+      bridge="The specification covers the common page. Some pages need more than CommonMark describes."
       title="Put the credit where it belongs."
       lead="A quotation needs a source. A price table needs a caption and sometimes a cell that spans two columns. Ferromark Flavored Markdown keeps those details beside the words they describe."
     >
@@ -97,8 +98,10 @@ export function Typography() {
   return (
     <MonoChapter
       id="typography"
-      label="06 / Text processing"
+      label="Text processing"
       tone="graphite"
+      align="end"
+      bridge="After the structure comes the punctuation."
       title="Quotation marks travel."
       lead="The author types the same straight quotes. A German edition opens low, an English one opens high, and French adds narrow spaces inside the guillemets. Choose a language to see the actual output."
     >
@@ -122,18 +125,13 @@ export function Trust() {
   return (
     <MonoChapter
       id="trust"
-      label="07 / Rendering policy"
+      label="Rendering policy"
+      bridge="So far the author has been you. Sometimes it is a stranger."
       title="Who wrote the comment?"
       lead="A documentation author might need an HTML tag. A public comment field needs a different policy. Compare what happens to the same tag and link under each setting."
     >
       <TrustCards />
       <DefaultsTable />
-      <MonoDisclosure summary="How does the engine handle deeply nested input?">
-        <p>
-          By default the parser stops at 100 levels of block nesting and returns an error. Choose a
-          limit that fits the documents your application accepts.
-        </p>
-      </MonoDisclosure>
     </MonoChapter>
   );
 }
@@ -142,8 +140,9 @@ export function Code() {
   return (
     <MonoChapter
       id="code"
-      label="08 / Code block hooks"
-      tone="sheet"
+      label="Code block hooks"
+      align="end"
+      bridge="Some blocks are not prose at all."
       title="One fence holds code. Another draws a diagram."
       lead="A fenced block tells the renderer what it contains. Send Rust to Ferriki for syntax highlighting and Mermaid to Ferrigura for a static SVG. Both integrations are optional, and the same hooks accept your own renderer."
     >
@@ -156,7 +155,8 @@ export function Mdx() {
   return (
     <MonoChapter
       id="mdx"
-      label="09 / MDX and document analysis"
+      label="MDX and document analysis"
+      bridge="Rendering is one job. A documentation build has several more."
       title="Read the document once."
       lead="A documentation build needs more than a page. It needs links to check, sections to index and components to render. Those views can share one parsed document."
     >
@@ -187,28 +187,13 @@ export function Mdx() {
   );
 }
 
-export function Runtimes() {
-  return (
-    <MonoChapter
-      id="runtimes"
-      label="10 / Rust and Node.js"
-      tone="sheet"
-      title="Two ways to render a line."
-      lead="In Rust you can walk the document tree and run ordered transforms before rendering. In Node.js you get a typed JavaScript API backed by the same native engine. Compare the smallest working calls."
-    >
-      <RuntimeCards rust={rustVersion} node={nodeVersion} />
-      <MonoActions>
-        <a href="#install">Choose an installation command ↓</a>
-      </MonoActions>
-    </MonoChapter>
-  );
-}
-
 export function AtWork() {
   return (
     <MonoChapter
       id="work"
-      label="11 / In production"
+      label="In production"
+      align="end"
+      bridge="Ferromark already renders real documentation."
       title="You’re reading an example."
       lead="Open any guide on this site and you’ll see a page that Ardo rendered with Ferromark. Palamedes uses the engine in its translation tooling."
     >
@@ -233,6 +218,51 @@ export function AtWork() {
         />
       </MonoSpread>
       <MonoApplications engine="ferromark" />
+    </MonoChapter>
+  );
+}
+
+export function Questions() {
+  return (
+    <MonoChapter
+      id="questions"
+      label="Questions"
+      title="Before you switch renderers."
+      lead="Three questions that come up when a team weighs a new Markdown engine against the one it already runs."
+    >
+      <MonoQuestions
+        items={[
+          {
+            question: "What has to stay the same when the engine gets faster?",
+            answer: (
+              <p>
+                We compare document structure, source positions and HTML before timing a change. A
+                different result needs a separate explanation and tests. The reference corpus also
+                checks behavior against cmark and cmark-gfm.
+              </p>
+            ),
+          },
+          {
+            question: "What can a build reuse between documents?",
+            answer: (
+              <p>
+                Reuse buffers between documents to reduce allocation work. The benchmark table
+                separates fresh calls from reuse so you can compare the path that fits your
+                application.
+              </p>
+            ),
+          },
+          {
+            question: "How does the engine handle deeply nested input?",
+            answer: (
+              <p>
+                By default the parser stops at 100 levels of block nesting and returns an error.
+                Choose a limit that fits the documents your application accepts.
+              </p>
+            ),
+          },
+        ]}
+      />
     </MonoChapter>
   );
 }

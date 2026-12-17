@@ -8,6 +8,12 @@ config.push({
   rules: { "import/no-extraneous-dependencies": "off" },
 });
 
+// Routes and homepage sections are content: their length follows the copy, not code complexity.
+config.push({
+  files: ["app/routes/**/*.{tsx,mdx}", "app/components/*-sections.tsx"],
+  rules: { "max-lines": "off" },
+});
+
 config.unshift({
   ignores: [
     "**/dist/**",

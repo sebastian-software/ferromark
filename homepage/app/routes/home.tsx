@@ -8,10 +8,11 @@ import {
   Code,
   Ffm,
   Mdx,
-  Runtimes,
+  Questions,
   Trust,
   Typography,
 } from "../components/feature-sections";
+import { RuntimeCards } from "../components/homepage-cards";
 import { libraryCount, measured } from "../components/homepage-data";
 import { Correctness, Explainer, Inside, Speed } from "../components/story-sections";
 import { nodeVersion, releaseLine, rustVersion } from "../version";
@@ -31,9 +32,11 @@ export const meta: ArdoMetaFunction = () => [
 
 const installation = {
   tone: "graphite" as const,
-  label: "12 / Installation",
+  label: "Installation",
+  bridge: "One command gets you from here to a rendered page.",
   title: "Render your first page.",
-  lead: "Choose a runtime, install Ferromark and follow the guide for your language. Both paths use the same Rust engine.",
+  lead: "In Rust you can walk the document tree and run ordered transforms before rendering. In Node.js you get a typed JavaScript API backed by the same native engine. Both start with one call.",
+  after: <RuntimeCards />,
   commands: [
     {
       value: "rust",
@@ -89,8 +92,8 @@ export default function HomePage() {
       <Trust />
       <Code />
       <Mdx />
-      <Runtimes />
       <AtWork />
+      <Questions />
     </MonoProductPage>
   );
 }

@@ -1,10 +1,11 @@
 import {
+  MonoAside,
+  MonoAsides,
   MonoChapter,
-  MonoDisclosure,
+  MonoFigures,
+  MonoInterlude,
   MonoPhotograph,
-  MonoProofs,
   MonoSpread,
-  MonoTerms,
 } from "ferramenta-family/monografie";
 import { indent, motion } from "ferramenta-family/photography/ferromark";
 
@@ -17,32 +18,39 @@ import { RenderedSheets } from "./rendered-sheets";
 
 /* From the correctness guide's own runs: every example again with CR and CRLF
    line endings, and the original cmark / cmark-gfm comparison corpus. */
-const lineEndingVariants = (ownAgreement.commonmark.total * 2).toLocaleString("en-US");
+const lineEndingVariants = ownAgreement.commonmark.total * 2;
 const cmarkCorpus = 106;
+const count = (value: number) => value.toLocaleString("en-US");
 
-const proofs = [
+const figures = [
   {
+    value: count(ownAgreement.commonmark.passed),
     label: `${suiteLabels.commonmark} examples`,
-    value: `${ownAgreement.commonmark.passed} / ${ownAgreement.commonmark.total}`,
+    description: `Out of ${count(ownAgreement.commonmark.total)} in the specification.`,
   },
   {
+    value: count(ownAgreement.gfm.passed),
     label: "GFM extension examples",
-    value: `${ownAgreement.gfm.passed} / ${ownAgreement.gfm.total}`,
+    description: `Out of ${count(ownAgreement.gfm.total)} tested in the GFM specification.`,
   },
   {
-    label: "Every example again with CR and CRLF line endings",
-    value: `${lineEndingVariants} / ${lineEndingVariants}`,
+    value: count(lineEndingVariants),
+    label: "Line-ending variants",
+    description: "Every CommonMark example again, once with CR and once with CRLF.",
   },
-  { label: "Original cmark and cmark-gfm corpus", value: `${cmarkCorpus} / ${cmarkCorpus}` },
+  {
+    value: count(cmarkCorpus),
+    label: "Reference corpus documents",
+    description: "The original cmark and cmark-gfm comparison set.",
+  },
 ];
 
 export function Explainer() {
   return (
     <MonoChapter
       id="examples"
-      label="01 / Markdown to HTML"
+      label="Markdown to HTML"
       title="One source, two views."
-      tone="sheet"
       lead="A pair of asterisks gives a word emphasis. The same marks inside a code span stay literal. Ferromark reads the surrounding text to decide which HTML belongs on the page."
     >
       <RenderedSheets
@@ -78,26 +86,30 @@ export function Explainer() {
 
 export function Speed() {
   return (
-    <MonoChapter
-      id="speed"
-      label="02 / Performance"
-      tone="graphite"
-      title="A faster rebuild, page by page."
-      lead={
-        <>
-          How much time could you save rebuilding your docs? We gave each renderer the same{" "}
-          {measured.documents} files, one at a time, starting fresh for each page. Ferromark
-          finished first on Linux and macOS. Choose Node.js to include the time JavaScript spends
-          calling Rust.
-        </>
-      }
-    >
-      <MonoPhotograph
+    <>
+      <MonoChapter
+        id="speed"
+        label="Performance"
+        tone="graphite"
+        align="end"
+        bridge="Every one of those decisions costs time, and a documentation site makes them for every page it builds."
+        title="A faster rebuild, page by page."
+        lead={
+          <>
+            How much time could you save rebuilding your docs? We gave each renderer the same{" "}
+            {measured.documents} files, one at a time, starting fresh for each page. Ferromark
+            finished first on Linux and macOS. Choose Node.js to include the time JavaScript spends
+            calling Rust.
+          </>
+        }
+      >
+        <SpeedChart />
+      </MonoChapter>
+      <MonoInterlude
         {...motion}
         alt="Printed sheets rush from the rotating type cylinder into the delivery tray."
       />
-      <SpeedChart />
-    </MonoChapter>
+    </>
   );
 }
 
@@ -105,34 +117,36 @@ export function Inside() {
   return (
     <MonoChapter
       id="inside"
-      label="03 / Inside the engine"
+      label="Inside the engine"
+      bridge="What happens inside one of those calls?"
       title="Give every page its own memory."
       lead="A long article produces thousands of small pieces. Ferromark allocates the document tree in an arena, so it can release those pieces together when the page is done."
     >
       <EngineDrawing />
-      <MonoTerms
-        items={[
-          { term: "allocator", description: "Allocates nodes and manages buffers." },
-          { term: "ast", description: "Keeps the document tree and source positions." },
-          { term: "parser", description: "Finds blocks and inline structure." },
-          { term: "renderer", description: "Writes HTML and calls your hooks." },
-        ]}
-      />
-      <MonoSpread layout="balanced">
-        <MonoDisclosure summary="How does the parser find the next marker?">
+      <MonoAsides>
+        <MonoAside label="Skip the ordinary text">
           <p>
             Most prose is ordinary text. Specialized byte scans skip ahead to characters that might
             start Markdown syntax. On supported processors, SIMD instructions let one operation
             inspect several bytes at once.
           </p>
-        </MonoDisclosure>
-        <MonoDisclosure summary="What can a build reuse?">
+        </MonoAside>
+        <MonoAside
+          label="Keep the source positions"
+          links={<a href="#mdx">See them in document analysis ↓</a>}
+        >
           <p>
-            Reuse buffers between documents to reduce allocation work. The benchmark table separates
-            fresh calls from reuse so you can compare the path that fits your application.
+            The document tree keeps the source position of its nodes. A link checker or an editor
+            can point at the exact bytes in the file instead of a guess.
           </p>
-        </MonoDisclosure>
-      </MonoSpread>
+        </MonoAside>
+        <MonoAside label="Hand off what you own" links={<a href="#code">See the code hooks ↓</a>}>
+          <p>
+            The renderer writes HTML and calls your hooks along the way. A fenced block can go to a
+            syntax highlighter, a diagram renderer or your own code.
+          </p>
+        </MonoAside>
+      </MonoAsides>
     </MonoChapter>
   );
 }
@@ -142,8 +156,9 @@ export function Correctness() {
   return (
     <MonoChapter
       id="correctness"
-      label="04 / Conformance"
-      tone="sheet"
+      label="Conformance"
+      align="end"
+      bridge="Speed only counts if the page comes out right."
       title={`${commonmark.passed} out of ${commonmark.total} CommonMark examples.`}
       lead={
         <>
@@ -153,15 +168,8 @@ export function Correctness() {
         </>
       }
     >
-      <MonoProofs items={proofs} />
+      <MonoFigures label="Ferromark’s specification results" items={figures} />
       <AgreementTable />
-      <MonoDisclosure summary="What has to stay the same when the engine gets faster?">
-        <p>
-          We compare document structure, source positions and HTML before timing a change. A
-          different result needs a separate explanation and tests. The reference corpus also checks
-          behavior against cmark and cmark-gfm.
-        </p>
-      </MonoDisclosure>
     </MonoChapter>
   );
 }

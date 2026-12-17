@@ -146,7 +146,7 @@ function OutList({ items }: { items: Array<[string, string]> }) {
 export function AnalysisCards() {
   const { analysis } = samples;
   return (
-    <MonoCards layout="two" className="fm-code">
+    <MonoCards layout="two" className="fm-code fm-analysis">
       <MonoCard title="MDX in, JSX out" api={'compileJsx(source, { format: "mdx" })'}>
         <div className="fm-sub-head">Source</div>
         <SourceCode text={samples.mdx.markdown} />
@@ -187,13 +187,13 @@ export function AnalysisCards() {
 
 /* ---------- Runtimes ---------- */
 
-export function RuntimeCards({ rust, node }: { rust: string; node: string }) {
+export function RuntimeCards() {
   return (
     <MonoCards layout="two" className="fm-code">
-      <MonoCard title="Rust crate" api={`Rust ${rust} or newer`}>
+      <MonoCard title="First call in Rust" api="ferromark::to_html">
         <SourceCode text="rust" />
       </MonoCard>
-      <MonoCard title="Node.js package" api={`Node.js ${node} or newer`}>
+      <MonoCard title="First call in Node.js" api="toHtml">
         <SourceCode text="node" />
       </MonoCard>
     </MonoCards>
