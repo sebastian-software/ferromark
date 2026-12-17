@@ -75,7 +75,11 @@ await Promise.all(expectedPages.map((page) => access(new URL(page, outputDirecto
 
 const homepage = await readFile(new URL("index.html", outputDirectory), "utf8");
 // Each photograph appears once, with both responsive sizes in the rendered page.
-const photos = homepage.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? [];
+// The speed photograph runs as a full-width interlude between two chapters.
+const photos =
+  homepage.match(
+    /<img [^>]*class="mono-photograph"[^>]*>|<figure class="mono-interlude"><img [^>]*>/g,
+  ) ?? [];
 const shots = ["opening", "indent", "motion", "revision", "index", "workshop"];
 if (photos.length !== shots.length) throw new Error("Incomplete Ferromark photo sequence");
 for (const [position, photo] of photos.entries()) {
@@ -225,8 +229,8 @@ const requiredFragments = [
     "trust",
     "code",
     "mdx",
-    "runtimes",
     "work",
+    "questions",
   ].map((id) => `id="${id}"`),
   'href="/guide/benchmarks"',
   'href="/guide/correctness"',

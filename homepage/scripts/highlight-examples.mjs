@@ -58,17 +58,9 @@ for (const html of [trust.trusted, trust.untrusted])
   examples[html] = await highlight(html.trimEnd(), "html");
 examples[mdx.jsx] = await highlight(mdx.jsx, "jsx");
 
-// Keep the shell prompt out of the Rust and JavaScript grammars.
-async function runtime(command, source, language) {
-  return `$ ${await highlight(command, "shellscript")}\n\n${await highlight(source, language)}`;
-}
-examples.rust = await runtime(
-  "cargo add ferromark",
-  `let html = ferromark::to_html(${input})?;\n// ${output}`,
-  "rust",
-);
-examples.node = await runtime(
-  "npm install ferromark",
+// The installation command sits above these cards; they show the first call.
+examples.rust = await highlight(`let html = ferromark::to_html(${input})?;\n// ${output}`, "rust");
+examples.node = await highlight(
   `import { toHtml } from "ferromark";\nconst html = toHtml(${input});\n// ${output}`,
   "javascript",
 );

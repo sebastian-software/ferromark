@@ -3,6 +3,7 @@ import { ArdoLink as Link } from "ardo/runtime";
 import {
   MonoBarChart,
   type MonoBarRow,
+  MonoCaption,
   MonoCoverage,
   MonoSegmented,
   MonoTableView,
@@ -200,10 +201,10 @@ export function AgreementTable() {
           scores: { commonmark: row.commonmark, gfm: row.gfm },
         }))}
       />
-      <p>
+      <MonoCaption>
         Measured {conformanceDate} with each library’s specification settings.{" "}
         <Link to="/guide/correctness">Conformance methodology ↗</Link>
-      </p>
+      </MonoCaption>
     </>
   );
 }
