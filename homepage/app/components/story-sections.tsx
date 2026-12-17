@@ -10,7 +10,7 @@ import {
 import { indent, motion } from "ferramenta-family/photography/ferromark";
 
 import { EngineDrawing } from "./engine-drawing";
-import { measured, ownAgreement, samples, suiteLabels } from "./homepage-data";
+import { libraryCount, measured, ownAgreement, samples, suiteLabels } from "./homepage-data";
 import { AgreementTable, SpeedChart } from "./homepage-evidence";
 import { RenderedSheets } from "./rendered-sheets";
 
@@ -51,14 +51,27 @@ export function Explainer() {
       id="examples"
       label="Markdown to HTML"
       title="One source, two views."
-      lead="A pair of asterisks gives a word emphasis. The same marks inside a code span stay literal. Ferromark reads the surrounding text to decide which HTML belongs on the page."
+      lead={
+        <>
+          <p>
+            Markdown looks simple because the hard part is hidden. A pair of asterisks gives a word
+            emphasis, but the same marks inside a code span stay literal. A line indented by four
+            spaces might be code, or it might continue the list above it.
+          </p>
+          <p>
+            Ferromark makes these decisions the way the CommonMark specification describes them, so
+            the page your readers see is the page the author meant. Select a line of Markdown in the
+            example to see the block it produced.
+          </p>
+        </>
+      }
     >
       <RenderedSheets
         markdown={samples.basic.markdown}
         html={samples.basic.html}
         file="release-notes.md"
         call="toHtml()"
-        caption="Select a line of Markdown to see the block it produced."
+        caption="Real output of Ferromark’s toHtml()."
       />
       <MonoSpread layout="trailing">
         <MonoPhotograph
@@ -96,10 +109,17 @@ export function Speed() {
         title="A faster rebuild, page by page."
         lead={
           <>
-            How much time could you save rebuilding your docs? We gave each renderer the same{" "}
-            {measured.documents} files, one at a time, starting fresh for each page. Ferromark
-            finished first on Linux and macOS. Choose Node.js to include the time JavaScript spends
-            calling Rust.
+            <p>
+              Every preview refresh and every documentation build waits for the renderer. With a few
+              pages nobody notices. With hundreds of pages, or a preview that renders again on every
+              keystroke, the renderer’s share of the wait starts to show.
+            </p>
+            <p>
+              We gave each renderer the same {measured.documents} files, one at a time, starting
+              fresh for each page. Ferromark finished first against all {libraryCount} libraries, on
+              Linux and on macOS. Choose Node.js to include the time JavaScript spends calling Rust.
+              The notes beside the chart say exactly what was measured.
+            </p>
           </>
         }
       >
@@ -120,7 +140,20 @@ export function Inside() {
       label="Inside the engine"
       bridge="What happens inside one of those calls?"
       title="Give every page its own memory."
-      lead="A long article produces thousands of small pieces. Ferromark allocates the document tree in an arena, so it can release those pieces together when the page is done."
+      lead={
+        <>
+          <p>
+            A long article produces thousands of small pieces: paragraphs, links, list items, every
+            stretch of emphasis. Allocating and releasing each piece on its own adds up, page after
+            page.
+          </p>
+          <p>
+            Ferromark allocates the whole document tree in an arena, one region of memory per
+            document, and releases it in a single step when the page is done. The drawing follows a
+            document through all six stages, from source bytes to HTML.
+          </p>
+        </>
+      }
     >
       <EngineDrawing />
       <MonoAsides>
@@ -162,9 +195,18 @@ export function Correctness() {
       title={`${commonmark.passed} out of ${commonmark.total} CommonMark examples.`}
       lead={
         <>
-          Each example pairs Markdown with its expected HTML. Ferromark’s specification profile
-          matches every one, plus all {gfm.total} tested GitHub Flavored Markdown extension
-          examples. The suite also checks how line endings affect the result.
+          <p>
+            Each example in the CommonMark specification pairs a piece of Markdown with the HTML it
+            must produce. Ferromark’s specification profile matches every one, plus all {gfm.total}{" "}
+            tested GitHub Flavored Markdown extension examples, and runs them all again with Windows
+            and classic Mac line endings.
+          </p>
+          <p>
+            This matters most when you switch. If your current renderer departs from the
+            specification, your authors may rely on its quirks without knowing it. The table shows
+            how closely each library follows the specification, so you can see where a switch could
+            change a page.
+          </p>
         </>
       }
     >
