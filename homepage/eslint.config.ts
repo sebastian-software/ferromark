@@ -11,7 +11,7 @@ config.push({
 // Routes and homepage sections are content: their length follows the copy, not code complexity.
 config.push({
   files: ["app/routes/**/*.{tsx,mdx}", "app/components/*-sections.tsx"],
-  rules: { "max-lines": "off" },
+  rules: { "max-lines": "off", "max-lines-per-function": "off" },
 });
 
 config.unshift({
