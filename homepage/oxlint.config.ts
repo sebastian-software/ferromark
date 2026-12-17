@@ -13,4 +13,13 @@ config.ignorePatterns = [
   "node_modules/**",
 ];
 
+// Same content exemption as eslint.config.ts: copy length is not code complexity.
+config.overrides = [
+  ...(config.overrides ?? []),
+  {
+    files: ["app/routes/**/*.tsx", "app/routes/**/*.mdx", "app/components/*-sections.tsx"],
+    rules: { "max-lines": "off", "max-lines-per-function": "off" },
+  },
+];
+
 export default defineConfig(config);
