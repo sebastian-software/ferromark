@@ -35,7 +35,18 @@ const installation = {
   label: "Installation",
   bridge: "One command gets you from here to a rendered page.",
   title: "Render your first page.",
-  lead: "In Rust you can walk the document tree and run ordered transforms before rendering. In Node.js you get a typed JavaScript API backed by the same native engine. Both start with one call.",
+  lead: (
+    <>
+      <p>
+        In Rust you can walk the document tree and run ordered transforms before rendering. In
+        Node.js you get a typed JavaScript API backed by the same native engine.
+      </p>
+      <p>
+        Both start with one call. The guides take it from there: configuration, trust policies,
+        highlighting and MDX.
+      </p>
+    </>
+  ),
   after: <RuntimeCards />,
   commands: [
     {
