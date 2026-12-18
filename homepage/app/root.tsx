@@ -67,6 +67,7 @@ export default function Root() {
       release={version}
       links={links}
       repository="https://github.com/sebastian-software/ferromark"
+      start={{ href: "#install" }}
       sections={sections}
       groups={groups}
       components={{ h2: DocumentHeading }}

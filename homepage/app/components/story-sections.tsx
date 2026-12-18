@@ -103,7 +103,7 @@ export function Speed() {
       <MonoChapter
         id="speed"
         label="Performance"
-        tone="graphite"
+        tone="steel"
         align="end"
         bridge="Every one of those decisions costs time, and a documentation site makes them for every page it builds."
         title="A faster rebuild, page by page."
