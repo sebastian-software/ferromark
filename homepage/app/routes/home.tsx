@@ -1,7 +1,7 @@
 import type { ArdoMetaFunction } from "ardo/runtime";
 
 import { MonoActions, MonoProductPage } from "ferramenta-family/monografie";
-import { opening } from "ferramenta-family/photography/ferromark";
+import { banner, opening } from "ferramenta-family/photography/ferromark";
 
 import {
   AtWork,
@@ -13,7 +13,7 @@ import {
   Typography,
 } from "../components/feature-sections";
 import { RuntimeCards } from "../components/homepage-cards";
-import { libraryCount, measured } from "../components/homepage-data";
+import { libraryCount, measured, ownAgreement } from "../components/homepage-data";
 import { Correctness, Explainer, Inside, Speed } from "../components/story-sections";
 import { nodeVersion, releaseLine, rustVersion } from "../version";
 
@@ -31,7 +31,6 @@ export const meta: ArdoMetaFunction = () => [
 ];
 
 const installation = {
-  tone: "graphite" as const,
   label: "Installation",
   bridge: "One command gets you from here to a rendered page.",
   title: "Render your first page.",
@@ -70,6 +69,7 @@ export default function HomePage() {
       hero={{
         product: "ferromark",
         photo: opening,
+        banner,
         instrumentLabel:
           "A typesetting press turns the Markdown line '# Field Notes' into the printed heading 'Field Notes'.",
         kicker: `Markdown · Rust & Node.js · ${releaseLine} · MIT`,
@@ -83,6 +83,28 @@ export default function HomePage() {
             <a href="#speed">See&nbsp;the&nbsp;benchmark&nbsp;↓</a>
           </>
         ),
+        figures: [
+          {
+            value: measured.documents,
+            label: `Markdown files, rendered faster than by any of ${libraryCount} other renderers`,
+            href: "#speed",
+          },
+          {
+            value: `${ownAgreement.commonmark.passed} / ${ownAgreement.commonmark.total}`,
+            label: `CommonMark examples matched, plus all ${ownAgreement.gfm.total} GFM extension examples`,
+            href: "#correctness",
+          },
+          {
+            value: 15,
+            label: "languages with their own quotation marks and dashes",
+            href: "#typography",
+          },
+          { value: 2, label: "runtimes, Rust and Node.js, on one native engine", href: "#install" },
+        ],
+      }}
+      close={{
+        line: "Write Markdown. Ship the page the author meant.",
+        text: "One call in Rust or Node.js renders the page. The guides cover the rest: configuration, trust policies, highlighting and MDX.",
       }}
       guide="/guide/getting-started"
       install={installation}

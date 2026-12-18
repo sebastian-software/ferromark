@@ -74,13 +74,22 @@ const expectedPages = [
 await Promise.all(expectedPages.map((page) => access(new URL(page, outputDirectory))));
 
 const homepage = await readFile(new URL("index.html", outputDirectory), "utf8");
-// Each photograph appears once, with both responsive sizes in the rendered page.
+// The page opens on the banner master at both of its widths.
+const banners = homepage.match(/<img [^>]*class="mono-banner-photo"[^>]*>/g) ?? [];
+if (
+  banners.length !== 1 ||
+  !banners[0].includes("/banner-1280-") ||
+  !banners[0].includes("/banner-2880-")
+) {
+  throw new Error("Missing the Ferromark banner opening");
+}
+// Each chapter photograph appears once, with both responsive sizes in the rendered page.
 // The speed photograph runs as a full-width interlude between two chapters.
 const photos =
   homepage.match(
     /<img [^>]*class="mono-photograph"[^>]*>|<figure class="mono-interlude"><img [^>]*>/g,
   ) ?? [];
-const shots = ["opening", "indent", "motion", "revision", "index", "workshop"];
+const shots = ["indent", "motion", "revision", "index", "workshop"];
 if (photos.length !== shots.length) throw new Error("Incomplete Ferromark photo sequence");
 for (const [position, photo] of photos.entries()) {
   const shot = shots.at(position);

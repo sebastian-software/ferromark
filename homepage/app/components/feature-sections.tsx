@@ -113,7 +113,7 @@ export function Typography() {
     <MonoChapter
       id="typography"
       label="Text processing"
-      tone="graphite"
+      tone="steel"
       align="end"
       bridge="After the structure comes the punctuation."
       title="Quotation marks travel."
