@@ -383,8 +383,8 @@ because a release pull request touches no file under `homepage/` at all.
 
 Homepage samples retain their own published-package versions in
 `homepage/app/data/homepage-samples.json`. Release preparation keeps that output
-and its recorded provenance intact; captions name those versions even when the
-product badge advances. The build validates the sample metadata and all three
+and its recorded provenance intact; the sheet labels and card headers name those
+versions even when the product badge advances. The build validates the sample metadata and all three
 package attributions independently from the target-version badge. After npm
 publication, run `pnpm samples` in `homepage` against the actual release and
 review its generated output. When adopting an updated rendering engine, update

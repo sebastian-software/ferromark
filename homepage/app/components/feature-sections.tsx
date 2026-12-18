@@ -2,7 +2,6 @@ import {
   MonoActions,
   MonoApplications,
   MonoChapter,
-  MonoCredit,
   MonoDisclosure,
   MonoPhotograph,
   MonoQuestions,
@@ -80,7 +79,7 @@ export function Ffm() {
         file="pricing.md"
         call={`toHtml(source, ${samples.ffm.options})`}
         captions
-        caption={`Real output of ferromark ${samples.renderedWith.ferromark}. Compare the final price row, the caption below it and the inline note.`}
+        caption="Compare the final price row, the caption below it and the inline note."
       />
       <MonoSpread>
         <div>
@@ -128,7 +127,7 @@ export function Typography() {
           <p>
             Ferromark’s optional typography pass sets punctuation for 15 languages. You choose the
             language; Ferromark never guesses it. Code and link destinations stay untouched, and so
-            does the source file. Choose a language to see the actual output.
+            does the source file. Choose a language to see its output.
           </p>
         </>
       }
@@ -245,9 +244,6 @@ export function Mdx() {
         </div>
       </MonoSpread>
       <AnalysisCards />
-      <MonoCredit>
-        Both cards show real output of ferromark {samples.renderedWith.ferromark}.
-      </MonoCredit>
     </MonoChapter>
   );
 }
