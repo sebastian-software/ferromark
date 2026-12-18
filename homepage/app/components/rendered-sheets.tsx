@@ -102,7 +102,7 @@ export function RenderedSheets({
   }, [active]);
   return (
     <figure>
-      <MonoFacing>
+      <MonoFacing flow>
         <MonoSheet label="As typed" meta={file}>
           <Source
             lines={highlighted(markdown).split("\n")}
