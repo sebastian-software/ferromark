@@ -3,6 +3,7 @@ import type { ReactNode } from "ardo/react";
 import { useEffect, useRef, useState } from "ardo/react";
 import { MonoFacing, MonoSheet } from "ferramenta-family/monografie";
 
+import { samples } from "./homepage-data";
 import { highlighted } from "./source";
 
 /**
@@ -35,7 +36,8 @@ export type RenderedSheetsProps = {
   file: string;
   call: ReactNode;
   captions?: boolean;
-  caption: ReactNode;
+  /** What to look at; the sheets already name the file, the call and the release. */
+  caption?: ReactNode;
 };
 
 type SourceProps = {
@@ -111,7 +113,10 @@ export function RenderedSheets({
             onActive={setActive}
           />
         </MonoSheet>
-        <MonoSheet label="As rendered by Ferromark" meta={call}>
+        <MonoSheet
+          label={`As rendered by Ferromark\u00a0${samples.renderedWith.ferromark}`}
+          meta={call}
+        >
           <div
             className="fm-rendered"
             ref={output}
@@ -120,7 +125,7 @@ export function RenderedSheets({
           />
         </MonoSheet>
       </MonoFacing>
-      <figcaption className="mono-caption">{caption}</figcaption>
+      {caption != null && <figcaption className="mono-caption">{caption}</figcaption>}
     </figure>
   );
 }

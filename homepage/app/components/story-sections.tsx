@@ -71,7 +71,6 @@ export function Explainer() {
         html={samples.basic.html}
         file="release-notes.md"
         call="toHtml()"
-        caption="Real output of Ferromark’s toHtml()."
       />
       <MonoSpread layout="trailing">
         <MonoPhotograph

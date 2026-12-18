@@ -13,7 +13,7 @@ const retained = {
   code: { theme: "github-light-default" },
 };
 const attribution = (samples) =>
-  `Real output of ferromark ${samples.renderedWith.ferromark}. ` +
+  `As rendered by Ferromark\u00a0${samples.renderedWith.ferromark}. ` +
   `@ferriki/core ${samples.renderedWith["@ferriki/core"]}, theme ${samples.code.theme} ` +
   `@ferrigura/core ${samples.renderedWith["@ferrigura/core"]}, static SVG`;
 

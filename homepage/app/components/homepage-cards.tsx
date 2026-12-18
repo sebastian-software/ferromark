@@ -121,8 +121,8 @@ export function CodeCards() {
         </MonoCard>
       </MonoCards>
       <MonoCredit>
-        Both outputs are real: ferromark {versions.ferromark} handed each fence to its hook
-        (createLineHighlighter, createDiagramCodeRenderer).
+        Ferromark {versions.ferromark} hands each fence to its hook: createLineHighlighter for code,
+        createDiagramCodeRenderer for diagrams.
       </MonoCredit>
     </MonoWide>
   );

@@ -38,7 +38,6 @@ const LANGUAGES: Record<Language, string> = {
   uk: "Ukrainian",
 };
 const outputs: Record<string, string> = samples.typography.outputs;
-const supported = Object.keys(outputs).sort().join(", ");
 
 /** The opening and closing quotation marks in a language's real output. */
 function quotes(html: string): [string, string] {
@@ -193,9 +192,6 @@ export function TypographyLoupe() {
             setSelected(code);
           }}
         />
-        <p className="mono-caption">
-          Real output of each language&rsquo;s pass. Supported: {supported}.
-        </p>
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ export function verifyHomepageSamples(samples, homepage) {
     }
   }
   for (const label of [
-    `Real output of ferromark ${versions.ferromark}`,
+    `As rendered by Ferromark\u00a0${versions.ferromark}`,
     `@ferriki/core ${versions["@ferriki/core"]}, theme ${samples.code.theme}`,
     `@ferrigura/core ${versions["@ferrigura/core"]}, static SVG`,
   ]) {
