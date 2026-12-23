@@ -119,9 +119,10 @@ export function Inside() {
           links={<a href="#code">See the code hooks ↓</a>}
         >
           <p>
-            Published Node.js binaries are built with Profile-Guided Optimization, delivering a
-            measured 20–28% speedup on unseen documents out of the box—plus a 100-level nesting
-            guard against hostile input.
+            Published addons for macOS arm64, glibc Linux, and Windows x64 use Profile-Guided
+            Optimization, which measured 20–28% faster on unseen documents. Windows arm64 and musl
+            builds do not benefit from it. Every target keeps the 100-level nesting guard against
+            hostile input.
           </p>
         </MonoAside>
       </MonoAsides>

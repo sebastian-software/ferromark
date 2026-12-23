@@ -143,8 +143,8 @@ const stages = [
   ],
   [
     "HTML / JSX",
-    "Reusable output buffers, PGO-compiled binaries",
-    "Output writes into reusable buffers and returns owned HTML or framework-agnostic JSX. Published Node.js addons are compiled with Profile-Guided Optimization for 20–28% extra speed on unseen documents.",
+    "Reusable output buffers, PGO on primary targets",
+    "Output writes into reusable buffers and returns owned HTML or framework-agnostic JSX. Published Node.js addons for macOS arm64, glibc Linux, and Windows x64 use Profile-Guided Optimization for 20–28% extra speed on unseen documents; Windows arm64 and musl builds do not benefit from it.",
     HtmlDrawing,
   ],
 ] as const;
