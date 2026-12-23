@@ -1,4 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- The fixture URL points to checked-in homepage samples. */
+import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import { createElement, Fragment } from "ardo/react";
 import { renderToStaticMarkup } from "ardo/react-dom/server";
 import assert from "node:assert/strict";
@@ -58,7 +59,8 @@ test("actual homepage sections retain producer labels without claiming the curre
   const laterTarget = `${major}.${minor + 1}.0`;
   const server = await createServer({
     configFile: false,
-    // Resolve the shared photographs through Vite just as the site build does.
+    plugins: [vanillaExtractPlugin({ identifiers: "short" })],
+    // Resolve the shared photographs and Vanilla Extract components through Vite just as the site build does.
     ssr: { noExternal: ["ferramenta-family"] },
     server: { middlewareMode: true, hmr: false, ws: false },
     oxc: { jsx: { runtime: "automatic" } },

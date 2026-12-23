@@ -15,6 +15,19 @@ export { samples };
 export const featured = {
   native: ["pulldown-cmark", "comrak", "cmark"],
   node: ["marked", "markdown-it", "remark"],
+  chartNative: ["pulldown-cmark", "md4c", "bun", "ox-content", "cmark", "comrak", "goldmark"],
+  chartNode: [
+    "md4x-napi",
+    "ox-content-napi",
+    "satteri",
+    "commonmark",
+    "tanstack-markdown",
+    "marked",
+    "markdown-it",
+    "showdown",
+    "micromark",
+    "remark",
+  ],
   conformance: [
     "ferromark-native",
     "ferromark-node",

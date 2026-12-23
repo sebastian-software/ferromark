@@ -1,4 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- Fixture URLs point to fixed checked-in benchmark data. */
+import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import { createElement } from "ardo/react";
 import { renderToStaticMarkup } from "ardo/react-dom/server";
 import assert from "node:assert/strict";
@@ -16,9 +17,11 @@ const projects = JSON.parse(
 async function renderComparison(figures, { claim = false, conformance = false, rangeId } = {}) {
   const server = await createServer({
     configFile: false,
+    ssr: { noExternal: ["ferramenta-family"] },
     server: { middlewareMode: true, hmr: false, ws: false },
     oxc: { jsx: { runtime: "automatic" } },
     plugins: [
+      vanillaExtractPlugin({ identifiers: "short" }),
       {
         name: "comparison-test-data",
         load(id) {

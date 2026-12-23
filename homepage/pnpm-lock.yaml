@@ -32,9 +32,12 @@ importers:
         specifier: ^6.6.0
         version: 6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)
       ferramenta-family:
-        specifier: github:sebastian-software/ferramenta#59cc39691939d5e65675ccf400b3c6d5a2da3b50&path:/packages/family
-        version: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/59cc39691939d5e65675ccf400b3c6d5a2da3b50#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1)
+        specifier: github:sebastian-software/ferramenta#fda269ea0d1c904b9a7c1914774b4a411ff2d5a3&path:/packages/family
+        version: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1)
     devDependencies:
+      '@vanilla-extract/vite-plugin':
+        specifier: ^5.2.6
+        version: 5.2.6(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)(vite@8.3.7(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3))(yaml@2.8.3)
       eslint:
         specifier: 10.4.0
         version: 10.4.0(jiti@2.7.0)(supports-color@9.4.0)
@@ -2825,9 +2828,9 @@ packages:
       picomatch:
         optional: true
 
-  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/59cc39691939d5e65675ccf400b3c6d5a2da3b50#path:/packages/family:
-    resolution: {gitHosted: true, integrity: sha512-24V+ALak4NkgCx7V/ZkQ9fqg7tSeJDQ0HMbqzdHSVwE33xoaoELcxr6Q05difl9Lg9Yphc/EwIzcPsCe1XbQvw==, path: /packages/family, tarball: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/59cc39691939d5e65675ccf400b3c6d5a2da3b50}
-    version: 3.0.0
+  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3#path:/packages/family:
+    resolution: {gitHosted: true, integrity: sha512-vjtHuEDbpouLOyq8VtCMmsHtp8TNdHmy/EoJ4PSUttd8A50JbXYPVPaU4rSSOqtVU30bcyfZtaeCEdSu3M/WxA==, path: /packages/family, tarball: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3}
+    version: 4.0.0
     engines: {node: '>=22.22.0'}
     peerDependencies:
       ardo: ^6.4.1
@@ -5921,6 +5924,29 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@vanilla-extract/compiler@0.7.2(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)(yaml@2.8.3)':
+    dependencies:
+      '@vanilla-extract/css': 1.21.3
+      '@vanilla-extract/integration': 8.0.10(supports-color@9.4.0)
+      vite: 7.3.8(@types/node@26.5.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.8.3)
+      vite-node: 6.0.0(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3)
+    transitivePeerDependencies:
+      - '@types/node'
+      - '@vitejs/devtools'
+      - babel-plugin-macros
+      - esbuild
+      - jiti
+      - less
+      - lightningcss
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+
   '@vanilla-extract/compiler@0.7.2(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)(yaml@2.9.1)':
     dependencies:
       '@vanilla-extract/css': 1.21.3
@@ -5990,6 +6016,28 @@ snapshots:
   '@vanilla-extract/recipes@0.5.7(@vanilla-extract/css@1.21.3)':
     dependencies:
       '@vanilla-extract/css': 1.21.3
+
+  '@vanilla-extract/vite-plugin@5.2.6(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)(vite@8.3.7(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3))(yaml@2.8.3)':
+    dependencies:
+      '@vanilla-extract/compiler': 0.7.2(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)(yaml@2.8.3)
+      '@vanilla-extract/integration': 8.0.10(supports-color@9.4.0)
+      vite: 8.3.7(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3)
+    transitivePeerDependencies:
+      - '@types/node'
+      - '@vitejs/devtools'
+      - babel-plugin-macros
+      - esbuild
+      - jiti
+      - less
+      - lightningcss
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
 
   '@vanilla-extract/vite-plugin@5.2.6(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)(vite@8.3.7(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3))(yaml@2.9.1)':
     dependencies:
@@ -7108,10 +7156,13 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/59cc39691939d5e65675ccf400b3c6d5a2da3b50#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1):
+  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1):
     dependencies:
+      '@vanilla-extract/css': 1.21.3
       ardo: 6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)
       react: 19.3.1
+    transitivePeerDependencies:
+      - babel-plugin-macros
 
   ferrolink@0.2.2(vite@8.3.7(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3)):
     optionalDependencies:
@@ -8881,6 +8932,27 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
+  vite-node@6.0.0(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3):
+    dependencies:
+      cac: 7.0.0
+      es-module-lexer: 2.3.1
+      obug: 2.1.4
+      pathe: 2.0.3
+      vite: 8.3.7(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3)
+    transitivePeerDependencies:
+      - '@types/node'
+      - '@vitejs/devtools'
+      - esbuild
+      - jiti
+      - less
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - terser
+      - tsx
+      - yaml
+
   vite-node@6.0.0(@types/node@26.5.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       cac: 7.0.0
@@ -8901,6 +8973,21 @@ snapshots:
       - terser
       - tsx
       - yaml
+
+  vite@7.3.8(@types/node@26.5.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.8.3):
+    dependencies:
+      esbuild: 0.28.1
+      fdir: 6.5.0(picomatch@4.0.5)
+      picomatch: 4.0.5
+      postcss: 8.5.23
+      rollup: 4.59.0
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 26.5.1
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      lightningcss: 1.33.0
+      yaml: 2.8.3
 
   vite@7.3.8(@types/node@26.5.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1):
     dependencies:
