@@ -129,6 +129,32 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use napi::bindgen_prelude::{Error, FromNapiValue, Result, Status};
 use napi::sys;
 
+/// Give the conversion verifier a Node-owned copy. Its synchronous loops
+/// otherwise queue hundreds of thousands of external buffer finalizers that
+/// can race with libuv shutdown on Windows.
+#[cfg(feature = "boundary-bench")]
+pub fn copy_input_bytes<'env>(
+    env: &'env napi::Env,
+    bytes: &[u8],
+) -> Result<napi::bindgen_prelude::BufferSlice<'env>> {
+    let mut buffer = ptr::null_mut();
+    // SAFETY: N-API copies the live slice synchronously into a fresh Buffer
+    // in the current call. We only need its handle, not the data pointer.
+    napi::check_status!(unsafe {
+        sys::napi_create_buffer_copy(
+            env.raw(),
+            bytes.len(),
+            bytes.as_ptr().cast(),
+            ptr::null_mut(),
+            &raw mut buffer,
+        )
+    })?;
+    // SAFETY: The new Buffer is unaliased and valid for this call. Unlike
+    // BufferSlice::copy_from in napi 3.11.0, from_napi_value gets the data
+    // pointer from the Buffer instead of treating its handle as the data.
+    unsafe { napi::bindgen_prelude::BufferSlice::from_napi_value(env.raw(), buffer) }
+}
+
 /// UTF-8 bytes per UTF-16 code unit, at most. See the module documentation.
 const MAX_UTF8_PER_UNIT: usize = 3;
 

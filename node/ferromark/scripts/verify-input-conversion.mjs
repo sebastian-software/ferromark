@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { serialize } from "node:v8";
+import { isMarkedAsUntransferable } from "node:worker_threads";
 
 async function buildAndCompare() {
   const buildScript = join(import.meta.dirname, "build-native.mjs");
@@ -392,6 +393,17 @@ function compareErrors(addon) {
 }
 
 function compare(addon) {
+  // Node marks external buffers with finalizers as untransferable. Catch
+  // a regression even when their cleanup happens to finish before shutdown.
+  for (const name of ["boundaryInputBytes", "boundaryNapiStringBytes"]) {
+    const bytes = addon[name]("x");
+    assert.ok(Buffer.isBuffer(bytes), `${name} must return a Buffer`);
+    assert.equal(
+      isMarkedAsUntransferable(bytes.buffer),
+      false,
+      `${name} must use Node-owned bytes`,
+    );
+  }
   const stored = compareStrings(addon);
   const byteStringCount = compareBytes(addon);
   const originCount = compareOrigins(addon);

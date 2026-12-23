@@ -26,7 +26,7 @@ use napi::bindgen_prelude::{Buffer, BufferSlice, Error, Result, Status};
 use napi::{Env, JsString, JsStringLatin1};
 use napi_derive::napi;
 
-use crate::input::Utf8Input;
+use crate::input::{Utf8Input, copy_input_bytes};
 use crate::packed::unpack;
 use crate::{Options, Renderer, core_options, parse_error, render_fresh, render_one_shot};
 
@@ -54,10 +54,11 @@ pub fn len_napi_string(markdown: String) -> u32 {
 
 /// The UTF-8 text the public exports convert a string or bytes to.
 #[napi(catch_unwind, js_name = "boundaryInputBytes")]
-pub fn input_bytes(
+pub fn input_bytes<'env>(
+    env: &'env Env,
     #[napi(ts_arg_type = "string | Uint8Array")] markdown: Utf8Input,
-) -> Result<Buffer> {
-    Ok(markdown.try_into_string()?.into_bytes().into())
+) -> Result<BufferSlice<'env>> {
+    copy_input_bytes(env, markdown.try_into_string()?.as_bytes())
 }
 
 /// How the public exports obtain the text.
@@ -75,8 +76,8 @@ pub fn input_origin(
 /// The UTF-8 bytes napi-rs's `String` conversion produces, to compare with
 /// `boundaryInputBytes`.
 #[napi(catch_unwind, js_name = "boundaryNapiStringBytes")]
-pub fn napi_string_bytes(markdown: String) -> Buffer {
-    markdown.into_bytes().into()
+pub fn napi_string_bytes<'env>(env: &'env Env, markdown: String) -> Result<BufferSlice<'env>> {
+    copy_input_bytes(env, markdown.as_bytes())
 }
 
 /// Input and output conversion of the same string, without the core.
