@@ -32,8 +32,8 @@ importers:
         specifier: ^6.6.0
         version: 6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)
       ferramenta-family:
-        specifier: github:sebastian-software/ferramenta#fda269ea0d1c904b9a7c1914774b4a411ff2d5a3&path:/packages/family
-        version: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1)
+        specifier: github:sebastian-software/ferramenta#ddf9da4e56e718fcb0f444c401c884c2b6c1d56d&path:/packages/family
+        version: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/ddf9da4e56e718fcb0f444c401c884c2b6c1d56d#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1)
     devDependencies:
       '@vanilla-extract/vite-plugin':
         specifier: ^5.2.6
@@ -2828,8 +2828,8 @@ packages:
       picomatch:
         optional: true
 
-  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3#path:/packages/family:
-    resolution: {gitHosted: true, integrity: sha512-vjtHuEDbpouLOyq8VtCMmsHtp8TNdHmy/EoJ4PSUttd8A50JbXYPVPaU4rSSOqtVU30bcyfZtaeCEdSu3M/WxA==, path: /packages/family, tarball: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3}
+  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/ddf9da4e56e718fcb0f444c401c884c2b6c1d56d#path:/packages/family:
+    resolution: {gitHosted: true, integrity: sha512-fLpr9XyTh7c2nN2MMo1aQSq4dOHtwShCYbOieJfFXbaiVbMXPD6VHw+0C70VmH1hLre1N+hzWpM98o7WwxxE+Q==, path: /packages/family, tarball: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/ddf9da4e56e718fcb0f444c401c884c2b6c1d56d}
     version: 4.0.0
     engines: {node: '>=22.22.0'}
     peerDependencies:
@@ -7156,7 +7156,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/fda269ea0d1c904b9a7c1914774b4a411ff2d5a3#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1):
+  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/ddf9da4e56e718fcb0f444c401c884c2b6c1d56d#path:/packages/family(ardo@6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0))(react@19.3.1):
     dependencies:
       '@vanilla-extract/css': 1.21.3
       ardo: 6.6.0(@types/node@26.5.1)(@typescript/typescript6@6.0.2)(esbuild@0.28.1)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@9.4.0)
