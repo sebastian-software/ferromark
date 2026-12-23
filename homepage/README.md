@@ -9,13 +9,18 @@ between the native engine, Node.js bindings, and website.
 The site consumes `ferramenta-family` from the exact Git revision in
 `package.json`. Keep the `&path:/packages/family` suffix and update the
 lockfile with pnpm when changing the revision. The family repository
-commits the build output, so this site can use it without a registry release.
+ships its TypeScript and Vanilla Extract source, which Ardo compiles with the site,
+so no registry release or build output is needed. The SSR tests under `scripts/`
+run Vite without Ardo and therefore load `@vanilla-extract/vite-plugin` themselves.
 
 The homepage follows Ferramenta ADR-0013. `MonoProductPage` supplies the
 opening, guide and installation controls. `MonoChapter` and `MonoSpread`
 lay out the story. The shared [product example](https://ferramenta.dev/kit/product/)
 and [component gallery](https://ferramenta.dev/kit/components/) show the
 available patterns. Keep new reusable behavior in Ferramenta.
+
+The homepage uses the Foundry Edition theme (`homeTheme="foundry"` in
+`app/root.tsx`); the guides keep the light Monografie theme.
 
 `app/root.tsx` passes `MonoHeader` through Ardo's header slot on every page and
 renders `MonoFooter` outside Ardo's main landmark. On the guides the header also
@@ -26,8 +31,10 @@ original kit, or when a source imports their stylesheets. The release tag in the
 build-time snapshot in `app/data/release.json`.
 
 Ferromark's own specimens live in `app/components/`: the rendered sheets with
-line linking (`rendered-sheets.tsx`), the engine drawing, the typography loupe,
-the benchmark data mapping (`homepage-evidence.tsx`) and the card contents. The shared chart, coverage table and application list live in Ferramenta.
+line linking (`rendered-sheets.tsx`), the engine drawing, the workbench panels
+(`feature-sections.tsx`), the overview, specification layers and benchmark tables (`ecosystem-sections.tsx`), the chart
+data mapping (`homepage-evidence.tsx`) and the card contents. The shared race
+chart, layer stack, workbench, modal, coverage table and finale live in Ferramenta.
 Their one stylesheet, `homepage-specimens.css`, uses the package's `--mono-*`
 tokens, and the build fails on any selector there that is not scoped to an
 `fm-` class. Shared patterns belong in the family package and its kit.
@@ -51,7 +58,7 @@ version against the canonical manifest.
 
 ## Homepage data
 
-Every sample on the homepage is real output of the published packages.
+Samples imported from `homepage-samples.json` are real output of the published packages.
 `pnpm samples` (`scripts/render-homepage-samples.mjs`) installs the released
 `ferromark` (the version in `node/ferromark/package.json`) and the pinned
 `@ferriki/core` and `@ferrigura/core` into a temporary directory, renders each
@@ -64,6 +71,10 @@ or malformed package versions and mismatched attributions. These
 checks validate the recorded metadata and displayed labels; the generator's
 published-package execution establishes the sample output. Regenerate only
 after the target version is available on npm.
+
+The FFM, GitHub reference, emoji, abbreviation and MDX panels in the workbench
+are hand-written. When their text changes, or after a release, compare each one
+with the published package using the options the panel displays.
 
 The chart, its table and the agreement table read the repository's own
 benchmark and conformance data (`benchmark-platform-values.json`,

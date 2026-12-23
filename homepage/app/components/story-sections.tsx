@@ -2,68 +2,33 @@ import {
   MonoAside,
   MonoAsides,
   MonoChapter,
-  MonoFigures,
   MonoInterlude,
   MonoPhotograph,
   MonoSpread,
 } from "ferramenta-family/monografie";
 import { indent, motion } from "ferramenta-family/photography/ferromark";
 
+import { FeatureOverviewGrid, SpecModules } from "./ecosystem-sections";
 import { EngineDrawing } from "./engine-drawing";
-import { libraryCount, measured, ownAgreement, samples, suiteLabels } from "./homepage-data";
-import { AgreementTable, SpeedChart } from "./homepage-evidence";
+import { libraryCount, measured, samples } from "./homepage-data";
+import { SpeedChart } from "./homepage-evidence";
 import { RenderedSheets } from "./rendered-sheets";
 
-/* The homepage's first chapters: what a renderer is, speed, the engine and correctness. */
-
-/* From the correctness guide's own runs: every example again with CR and CRLF
-   line endings, and the original cmark / cmark-gfm comparison corpus. */
-const lineEndingVariants = ownAgreement.commonmark.total * 2;
-const cmarkCorpus = 106;
-const count = (value: number) => value.toLocaleString("en-US");
-
-const figures = [
-  {
-    value: count(ownAgreement.commonmark.passed),
-    label: `${suiteLabels.commonmark} examples`,
-    description: `Out of ${count(ownAgreement.commonmark.total)} in the specification.`,
-  },
-  {
-    value: count(ownAgreement.gfm.passed),
-    label: "GFM extension examples",
-    description: `Out of ${count(ownAgreement.gfm.total)} tested in the GFM specification.`,
-  },
-  {
-    value: count(lineEndingVariants),
-    label: "Line-ending variants",
-    description: "Every CommonMark example again, once with CR and once with CRLF.",
-  },
-  {
-    value: count(cmarkCorpus),
-    label: "Reference corpus documents",
-    description: "The original cmark and cmark-gfm comparison set.",
-  },
-];
+/* The homepage's opening chapters: complete capability overview at a glance,
+   measured performance race, inside the engine, and modular spec foundation. */
 
 export function Explainer() {
   return (
     <MonoChapter
       id="examples"
-      label="Markdown to HTML"
-      title="One source, two views."
+      label="Overview"
+      title="Everything a Markdown pipeline needs, in one engine."
       lead={
-        <>
-          <p>
-            Markdown looks simple because the hard part is hidden. A pair of asterisks gives a word
-            emphasis, but the same marks inside a code span stay literal. A line indented by four
-            spaces might be code, or it might continue the list above it.
-          </p>
-          <p>
-            Ferromark makes these decisions the way the CommonMark specification describes them, so
-            the page your readers see is the page the author meant. Select a line of Markdown in the
-            example to see the block it produced.
-          </p>
-        </>
+        <p>
+          Start with one call in Rust or Node.js. CommonMark and GFM work out of the box; richer
+          publishing syntax, compiled transforms, syntax highlighting, Mermaid SVGs, and MDX snap in
+          only when you turn them on.
+        </p>
       }
     >
       <RenderedSheets
@@ -71,6 +36,7 @@ export function Explainer() {
         html={samples.basic.html}
         file="release-notes.md"
         call="toHtml()"
+        caption="Hover or click any source line to trace it straight to its rendered output."
       />
       <MonoSpread layout="trailing">
         <MonoPhotograph
@@ -79,19 +45,16 @@ export function Explainer() {
           alt="Moss and Ferns sit one indent under Plants. Birds returns to the outer margin."
         />
         <div>
-          <h3>Where does a list end?</h3>
+          <h3>Predictable structure on real documents.</h3>
           <p>
-            Moss and Ferns belong to Plants. Move Birds back to the left margin and it starts a new
-            top-level item.
+            Lists inside block quotes, indented code blocks, reference links, and tables with inline
+            code resolve strictly by the CommonMark specification—so your team never fights parser
+            quirks as documentation grows.
           </p>
-          <p>
-            Indent a paragraph and it might belong to the last list item. Indent it further and it
-            might be code. A renderer has to remember the blocks it has already opened before it can
-            interpret the next line.
-          </p>
-          <a href="#correctness">Explore the specification tests ↓</a>
+          <a href="#correctness">Inspect the specification layers ↓</a>
         </div>
       </MonoSpread>
+      <FeatureOverviewGrid />
     </MonoChapter>
   );
 }
@@ -101,25 +64,15 @@ export function Speed() {
     <>
       <MonoChapter
         id="speed"
-        label="Performance"
+        label="Measured performance"
         tone="steel"
-        align="end"
-        bridge="Every one of those decisions costs time, and a documentation site makes them for every page it builds."
-        title="A faster rebuild, page by page."
+        title="Faster than every library we tested."
         lead={
-          <>
-            <p>
-              Every preview refresh and every documentation build waits for the renderer. With a few
-              pages nobody notices. With hundreds of pages, or a preview that renders again on every
-              keystroke, the renderer’s share of the wait starts to show.
-            </p>
-            <p>
-              We gave each renderer the same {measured.documents} files, one at a time, starting
-              fresh for each page. Ferromark finished first against all {libraryCount} libraries, on
-              Linux and on macOS. Choose Node.js to include the time JavaScript spends calling Rust.
-              The notes beside the chart say exactly what was measured.
-            </p>
-          </>
+          <p>
+            Timed across {measured.documents} frozen documents against {libraryCount} Rust, C, Go,
+            and JavaScript parsers on Apple Silicon and Linux x86-64. Switch between Native and
+            Node.js below—the scale adjusts automatically with no truncated bars.
+          </p>
         }
       >
         <SpeedChart />
@@ -136,46 +89,39 @@ export function Inside() {
   return (
     <MonoChapter
       id="inside"
-      label="Inside the engine"
-      bridge="What happens inside one of those calls?"
-      title="Give every page its own memory."
+      label="Under the hood"
+      title="Why it is this fast—and why it stays fast."
       lead={
-        <>
-          <p>
-            A long article produces thousands of small pieces: paragraphs, links, list items, every
-            stretch of emphasis. Allocating and releasing each piece on its own adds up, page after
-            page.
-          </p>
-          <p>
-            Ferromark allocates the whole document tree in an arena, one region of memory per
-            document, and releases it in a single step when the page is done. The drawing follows a
-            document through all six stages, from source bytes to HTML.
-          </p>
-        </>
+        <p>
+          Contiguous arena memory, hardware SIMD byte scanning, linear-time guards, and six measured
+          optimization rounds where bit-identical output was verified before timing. Select any
+          stage below to trace a document through the engine.
+        </p>
       }
     >
       <EngineDrawing />
       <MonoAsides>
-        <MonoAside label="Skip the ordinary text">
+        <MonoAside label="Arena memory & SIMD scans">
           <p>
-            Most prose is ordinary text. Specialized byte scans skip ahead to characters that might
-            start Markdown syntax. On supported processors, SIMD instructions let one operation
-            inspect several bytes at once.
+            One contiguous arena holds every AST node for a page and frees in a single step. AArch64
+            NEON and x86-64 SSE2/SSSE3/AVX2 byte scans skip ordinary prose—with exact portable
+            scalar fallbacks everywhere else.
+          </p>
+        </MonoAside>
+        <MonoAside label="Six measured rounds, zero guessing">
+          <p>
+            Every optimization had to prove bit-identical AST structure, UTF-8 byte spans, and HTML
+            before timing. Losing ideas were reverted and archived instead of shipped on intuition.
           </p>
         </MonoAside>
         <MonoAside
-          label="Keep the source positions"
-          links={<a href="#mdx">See them in document analysis ↓</a>}
+          label="PGO-compiled Node.js addons"
+          links={<a href="#code">See the code hooks ↓</a>}
         >
           <p>
-            The document tree keeps the source position of its nodes. A link checker or an editor
-            can point at the exact bytes in the file instead of a guess.
-          </p>
-        </MonoAside>
-        <MonoAside label="Hand off what you own" links={<a href="#code">See the code hooks ↓</a>}>
-          <p>
-            The renderer writes HTML and calls your hooks along the way. A fenced block can go to a
-            syntax highlighter, a diagram renderer or your own code.
+            Published Node.js binaries are built with Profile-Guided Optimization, delivering a
+            measured 20–28% speedup on unseen documents out of the box—plus a 100-level nesting
+            guard against hostile input.
           </p>
         </MonoAside>
       </MonoAsides>
@@ -184,33 +130,20 @@ export function Inside() {
 }
 
 export function Correctness() {
-  const { commonmark, gfm } = ownAgreement;
   return (
     <MonoChapter
       id="correctness"
-      label="Conformance"
-      align="end"
-      bridge="Speed only counts if the page comes out right."
-      title={`${commonmark.passed} out of ${commonmark.total} CommonMark examples.`}
+      label="Modular foundations"
+      title="100% CommonMark & GFM, with opt-in layers."
       lead={
-        <>
-          <p>
-            Each example in the CommonMark specification pairs a piece of Markdown with the HTML it
-            must produce. Ferromark’s specification profile matches every one, plus all {gfm.total}{" "}
-            tested GitHub Flavored Markdown extension examples, and runs them all again with Windows
-            and classic Mac line endings.
-          </p>
-          <p>
-            This matters most when you switch. If your current renderer departs from the
-            specification, your authors may rely on its quirks without knowing it. The table shows
-            how closely each library follows the specification, so you can see where a switch could
-            change a page.
-          </p>
-        </>
+        <p>
+          Every layer builds cleanly on the last: full CommonMark 0.31.2 and GFM extension parity
+          first, then optional publishing syntax, compiled Rust transforms, and ecosystem hooks that
+          cost nothing until enabled.
+        </p>
       }
     >
-      <MonoFigures label="Ferromark’s specification results" items={figures} />
-      <AgreementTable />
+      <SpecModules />
     </MonoChapter>
   );
 }

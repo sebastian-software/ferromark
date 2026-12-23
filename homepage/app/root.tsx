@@ -71,6 +71,7 @@ export default function Root() {
       sections={sections}
       groups={groups}
       components={{ h2: DocumentHeading }}
+      homeTheme="foundry"
       homeClassName="fm-site"
       docsClassName="fm-docs"
       footer={

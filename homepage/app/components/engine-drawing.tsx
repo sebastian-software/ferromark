@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "ardo/react";
+
 import { samples } from "./homepage-data";
 
 const lines = (text: string) => text.split("\n").filter((line) => line.trim() !== "");
@@ -22,6 +24,9 @@ const treeEdges = [
   [1, 4],
   [2, 5],
 ] as const;
+
+const reducedMotion = () =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function SourceDrawing() {
   return sourceLines.map((line, index) => (
@@ -106,28 +111,135 @@ function HtmlDrawing() {
 }
 
 const stages = [
-  ["Source bytes", "The Markdown text as written", SourceDrawing],
-  ["Parser", "Specialized byte scans, SIMD where offered", ParserDrawing],
-  ["Arena", "One block of memory for every node", ArenaDrawing],
-  ["Tree", "Nodes keep byte offsets into the source", TreeDrawing],
-  ["Renderer", "HTML output with hooks for code and diagrams", RendererDrawing],
-  ["HTML", "An owned string, or appended to yours", HtmlDrawing],
+  [
+    "Source bytes",
+    "Zero-copy UTF-8 slices; original spans stay intact",
+    "Ferromark reads your Markdown straight from UTF-8 bytes without copying every line up front. A segmented pre-pass scans only root segments that actually contain reference-definition candidates.",
+    SourceDrawing,
+  ],
+  [
+    "SIMD scan",
+    "NEON, SSE2, SSSE3 & AVX2 skip ordinary prose",
+    "Most Markdown is plain text. Vectorized byte scanners jump across ordinary characters and pause only on syntax triggers, with exact portable scalar fallbacks on every target.",
+    ParserDrawing,
+  ],
+  [
+    "Arena",
+    "One contiguous block of memory per page",
+    "Every paragraph, link, list item, and emphasis node lives inside one contiguous arena slab—freed in a single step when the document finishes, or reset and reused across a full site build.",
+    ArenaDrawing,
+  ],
+  [
+    "AST + spans",
+    "Exact byte offsets for transforms and analysis",
+    "Nodes keep exact UTF-8 source positions. Native transforms (typography, GitHub refs, emoji) and document analysis (link checking, search sections, Markdown projection) all run on this same tree.",
+    TreeDrawing,
+  ],
+  [
+    "Code hooks",
+    "Ferriki highlighting and Ferrigura static SVGs",
+    "Fenced blocks pass through an explicit two-stage hook contract: whole-block replacement first (such as static SVG Mermaid diagrams), then line-by-line syntax highlighting.",
+    RendererDrawing,
+  ],
+  [
+    "HTML / JSX",
+    "Reusable output buffers, PGO-compiled binaries",
+    "Output writes into reusable buffers and returns owned HTML or framework-agnostic JSX. Published Node.js addons are compiled with Profile-Guided Optimization for 20–28% extra speed on unseen documents.",
+    HtmlDrawing,
+  ],
 ] as const;
 
-export function EngineDrawing() {
+const nextStage = (current: number) => (current + 1) % stages.length;
+
+function useStageInView(rootRef: { current: HTMLDivElement | null }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const element = rootRef.current;
+    if (element === null || typeof IntersectionObserver !== "function") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setVisible(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [rootRef]);
+  return visible;
+}
+
+function StageItem({
+  index,
+  active,
+  onSelect,
+}: {
+  index: number;
+  active: boolean;
+  onSelect: (index: number) => void;
+}) {
+  const [name, detail, , Drawing] = stages[index];
   return (
-    <ol className="fm-drawing" aria-label="The stages inside Ferromark">
-      {stages.map(([name, detail, Drawing], index) => (
-        <li key={name}>
-          <svg viewBox="0 0 148 96" aria-hidden="true">
-            <Drawing />
-          </svg>
-          <strong>
-            {index + 1}. {name}
-          </strong>
-          {detail}
-        </li>
-      ))}
-    </ol>
+    <li className={active ? "fm-stage-on" : undefined}>
+      <button
+        type="button"
+        className="fm-stage-btn"
+        aria-pressed={active}
+        onClick={() => {
+          onSelect(index);
+        }}
+        onMouseEnter={() => {
+          onSelect(index);
+        }}
+      >
+        <svg viewBox="0 0 148 96" aria-hidden="true">
+          <Drawing />
+        </svg>
+        <strong>
+          {index + 1}. {name}
+        </strong>
+        <span>{detail}</span>
+      </button>
+    </li>
+  );
+}
+
+export function EngineDrawing() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(1);
+  const [manual, setManual] = useState(false);
+  const visible = useStageInView(rootRef);
+
+  useEffect(() => {
+    if (manual || !visible || reducedMotion()) return;
+    const timer = setInterval(() => {
+      setActive(nextStage);
+    }, 2800);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [manual, visible]);
+
+  const select = (index: number) => {
+    setManual(true);
+    setActive(index);
+  };
+  const [activeName, , activeNote] = stages[active];
+
+  return (
+    <div className="fm-engine" ref={rootRef}>
+      <ol className="fm-drawing" aria-label="The six stages inside Ferromark">
+        {stages.map(([name], index) => (
+          <StageItem key={name} index={index} active={index === active} onSelect={select} />
+        ))}
+      </ol>
+      <p className="fm-stage-detail" aria-live="polite">
+        <strong>
+          Stage {active + 1} · {activeName}:
+        </strong>{" "}
+        {activeNote}
+      </p>
+    </div>
   );
 }
