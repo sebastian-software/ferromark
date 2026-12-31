@@ -1406,6 +1406,37 @@ fn first_context_char(
     }
 }
 
+/// ASCII characters no typography rule starts at.
+///
+/// Non-ASCII characters are missing because they include authored quotes, and
+/// a space because it depends on its neighbors.
+const PLAIN: [bool; 256] = {
+    let mut plain = [false; 256];
+    let mut byte = 0u8;
+    while byte < 0x80 {
+        plain[byte as usize] = !matches!(byte, b' ' | b'"' | b'\'' | b'-' | b'.');
+        byte += 1;
+    }
+    plain
+};
+
+/// Length of the prefix of `text` that [`transform_text`] would copy without
+/// a decision.
+///
+/// With `spaces`, that includes a space whose predecessor in the run is not a
+/// digit. A leading space never counts: its predecessor is in `QuoteState`.
+fn plain_run_len(text: &[u8], spaces: bool) -> usize {
+    let mut previous = b'0';
+    text.iter()
+        .take_while(|&&byte| {
+            let plain =
+                PLAIN[usize::from(byte)] || (byte == b' ' && spaces && !previous.is_ascii_digit());
+            previous = byte;
+            plain
+        })
+        .count()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn transform_text<const GUILLEMET_DIGRAPHS: bool>(
     value: &str,
@@ -1424,6 +1455,10 @@ fn transform_text<const GUILLEMET_DIGRAPHS: bool>(
     let mut protected_index = 0usize;
     let mut escaped_index = 0usize;
     let mut guillemet_index = 0usize;
+    // Only the French and the double hyphen rules look at a space that does
+    // not follow a digit.
+    let plain_spaces = options.language() != TypographyLanguage::French
+        && !(options.dashes() && options.language().converts_double_hyphens());
 
     let emit_edit = |result: &mut Option<String>,
                      copied: &mut usize,
@@ -1456,6 +1491,27 @@ fn transform_text<const GUILLEMET_DIGRAPHS: bool>(
             state.reset();
             offset = end;
             continue;
+        }
+
+        // No rule reads plain text, so a whole run only leaves its last
+        // character as context. The run stops in front of the next range or
+        // token, which the code around this handles.
+        if PLAIN[usize::from(value.as_bytes()[offset])] {
+            let mut limit = value.len();
+            for next in [protected.get(protected_index), escaped.get(escaped_index)] {
+                limit = next.map_or(limit, |range| limit.min(range.start));
+            }
+            if GUILLEMET_DIGRAPHS && let Some(token) = guillemet_tokens.get(guillemet_index) {
+                limit = limit.min(token.offset);
+            }
+            if let Some(text) = value.as_bytes().get(offset..limit) {
+                let run = plain_run_len(text, plain_spaces);
+                if run > 0 {
+                    state.previous = Some(char::from(text[run - 1]));
+                    offset += run;
+                    continue;
+                }
+            }
         }
 
         let Some(character) = value[offset..].chars().next() else {
@@ -1662,10 +1718,9 @@ fn transform_text<const GUILLEMET_DIGRAPHS: bool>(
             continue;
         }
 
-        // Authored Unicode quotes across all supported languages are non-ASCII,
-        // so ASCII letters/digits/punctuation skip `observe_authored_quote` and
-        // `next_context_char` completely.
-        if !character.is_ascii() {
+        // Letters of any script are far more common than authored quotes and
+        // need neither `next_context_char` nor `observe_authored_quote`.
+        if is_unicode_quote(character) {
             let next = next_context_char(
                 value,
                 character_end,
@@ -1901,6 +1956,11 @@ fn quote_marks(language: TypographyLanguage, primary: bool) -> QuoteMarks {
     }
 }
 
+/// Whether `character` is a quotation mark of any supported language.
+const fn is_unicode_quote(character: char) -> bool {
+    matches!(character, '«' | '»' | '‹' | '›' | '‘'..='‟')
+}
+
 fn symmetric_quote_level(character: char, language: TypographyLanguage) -> Option<bool> {
     for primary in [true, false] {
         let marks = quote_marks(language, primary);
@@ -2080,7 +2140,10 @@ fn entity_at(value: &str, start: usize) -> Option<(char, usize)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{TypographyLanguage, TypographyOptions, UnsupportedTypographyLanguage};
+    use super::{
+        TypographyLanguage, TypographyOptions, UnsupportedTypographyLanguage, is_unicode_quote,
+        quote_marks,
+    };
 
     #[test]
     fn parses_only_the_fifteen_reviewed_language_codes() {
@@ -2101,6 +2164,35 @@ mod tests {
                 language: "en-US".to_owned(),
             })
         );
+    }
+
+    #[test]
+    fn every_language_uses_known_quotation_marks() {
+        for language in [
+            TypographyLanguage::English,
+            TypographyLanguage::Spanish,
+            TypographyLanguage::French,
+            TypographyLanguage::Portuguese,
+            TypographyLanguage::German,
+            TypographyLanguage::Italian,
+            TypographyLanguage::Dutch,
+            TypographyLanguage::Polish,
+            TypographyLanguage::Russian,
+            TypographyLanguage::Ukrainian,
+            TypographyLanguage::Czech,
+            TypographyLanguage::Danish,
+            TypographyLanguage::Finnish,
+            TypographyLanguage::NorwegianBokmal,
+            TypographyLanguage::Swedish,
+        ] {
+            for primary in [true, false] {
+                let marks = quote_marks(language, primary);
+                // The marks `observe_authored_quote` compares with.
+                for mark in [marks.open.chars().next(), marks.close.chars().last()] {
+                    assert!(mark.is_some_and(is_unicode_quote), "{language:?}: {mark:?}");
+                }
+            }
+        }
     }
 
     #[test]
