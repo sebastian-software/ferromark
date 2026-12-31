@@ -16,10 +16,17 @@ use napi::{Env, JsString};
 /// The largest lead byte of a character up to U+00FF.
 const LAST_LATIN1_LEAD: u8 = 0xC3;
 
+/// HTML above this many bytes is left to V8's decoder. That bounds the
+/// encoded copy, and keeps V8's limit for strings, which it applies to the
+/// UTF-8 length.
+const MAX_ENCODED_LEN: usize = 16 * 1024 * 1024;
+
 /// Copies HTML into a JavaScript string.
 pub fn js_string<'env>(env: &'env Env, html: &str) -> Result<JsString<'env>> {
     let result = if html.is_ascii() {
         env.create_string_latin1(html.as_bytes())
+    } else if html.len() > MAX_ENCODED_LEN {
+        env.create_string(html)
     } else if html.bytes().fold(0, u8::max) <= LAST_LATIN1_LEAD {
         env.create_string_latin1(latin1(html))
     } else {

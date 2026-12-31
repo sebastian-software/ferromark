@@ -271,3 +271,14 @@ test("a string holds the characters of the HTML whatever their width", () => {
     }
   }
 });
+
+// Above 16 MiB of HTML the addon leaves the decoding to V8.
+test("a string holds the same characters on both sides of the encoding limit", () => {
+  const paragraph = `${"x".repeat(1000)} ü “日本” 🧪\n\n`;
+  for (const copies of [16_000, 17_000]) {
+    const markdown = paragraph.repeat(copies);
+    const html = toHtmlBuffer(markdown);
+    assert.equal(html.length > 16 * 1024 * 1024, copies === 17_000);
+    assert.ok(toHtml(markdown) === html.toString("utf8"));
+  }
+});
