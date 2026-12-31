@@ -452,3 +452,21 @@ fn representative_technical_markdown_documents_false_positives_and_exclusions() 
     assert!(html.contains("const API_TOKEN = process.env.API_TOKEN;"));
     assert!(html.contains("alt=\"API flow\""));
 }
+
+#[test]
+fn terms_starting_with_any_character_are_found_between_multibyte_text() {
+    let overrides = BTreeMap::from([
+        ("Ärzte".to_string(), Some("Mediziner".to_string())),
+        ("日本".to_string(), Some("Japan".to_string())),
+        ("iOS".to_string(), Some(String::new())),
+    ]);
+    let allocator = Allocator::new();
+    let source = "über Ärzte, Äpfel 日本 日 iOS éHTML 🙂 HTML ünd";
+    let document = Parser::new(&allocator, source).parse().unwrap();
+    assert_eq!(
+        renderer(overrides).render(&document),
+        "<p>über <abbr title=\"Mediziner\">Ärzte</abbr>, Äpfel \
+         <abbr title=\"Japan\">日本</abbr> 日 <abbr>iOS</abbr> éHTML 🙂 \
+         <abbr title=\"Hypertext Markup Language\">HTML</abbr> ünd</p>\n"
+    );
+}
