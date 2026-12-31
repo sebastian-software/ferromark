@@ -11,7 +11,9 @@ splits each call into four parts:
   [`node/native/src/input.rs`](../../native/src/input.rs)). V8 transcodes its
   Latin-1 or UTF-16 storage on the way. Before that, napi-rs's `String`
   conversion called it twice: a UTF-8 length pass, then a copy into a
-  zero-filled buffer. Markdown passed as UTF-8 bytes (a `Buffer` or other
+  zero-filled buffer. A string from 2,048 units on that is mostly but not
+  entirely ASCII is copied as UTF-16 and encoded in Rust instead, because V8
+  encodes such strings a character at a time. Markdown passed as UTF-8 bytes (a `Buffer` or other
   `Uint8Array`) skips the transcoding: the exports copy the bytes into memory
   of their own and validate the copy. The [bytes lanes](#bytes-input) time
   `toHtml`, `Renderer.toHtml` and `toHtmlBuffer` that way next to the string
