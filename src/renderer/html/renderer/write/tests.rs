@@ -118,3 +118,40 @@ fn controls_remain_rejected_anywhere_in_the_url() {
         }
     }
 }
+
+#[test]
+fn only_controls_and_ascii_whitespace_are_trimmed() {
+    const EDGES: [&str; 9] = [
+        "", " ", "\t", "\u{b}", "\r\n", "\u{1f}", "\u{7f}", "\u{a0}", "\u{85}",
+    ];
+    for core in [
+        "",
+        "x",
+        "/path",
+        "https://example.com",
+        "javascript:x",
+        "日本",
+    ] {
+        for left in EDGES {
+            for right in EDGES {
+                let url = format!("{left}{core}{right}");
+                let trimmed =
+                    url.trim_matches(|ch: char| ch.is_ascii_control() || ch.is_ascii_whitespace());
+                let expected = if previous_url_policy(trimmed) {
+                    trimmed
+                } else {
+                    "#"
+                };
+                assert_eq!(
+                    HtmlRenderer::sanitized_url_with_policy(&url, true, "#"),
+                    expected,
+                    "{url:?}"
+                );
+                assert_eq!(
+                    HtmlRenderer::sanitized_url_with_policy(&url, false, "#"),
+                    url
+                );
+            }
+        }
+    }
+}
