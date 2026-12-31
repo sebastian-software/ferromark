@@ -252,3 +252,33 @@ test("worker threads render with renderers of their own", async () => {
   assert.equal(await busy.terminate(), 1);
   assertEveryDefault();
 });
+
+// The addon encodes HTML itself, as Latin-1 or UTF-16 depending on its widest
+// character. Decoding the UTF-8 `Buffer` is the independent reference.
+test("a string holds the characters of the HTML whatever their width", () => {
+  const renderer = new Renderer();
+  const characters = ["a", "\u0080", "ü", "ÿ", "\u0100", "“", "日本", "\uFFFF", "🧪"];
+  for (const first of characters) {
+    for (const second of characters) {
+      for (const length of [0, 1, 14, 15, 16, 17, 4000]) {
+        const markdown = `${"x".repeat(length)}${first}y ${second}${"z".repeat(length)}`;
+        const expected = `<p>${markdown}</p>\n`;
+        assert.equal(toHtmlBuffer(markdown).toString("utf8"), expected);
+        assert.equal(toHtml(markdown), expected);
+        assert.equal(toHtml(markdown, { tables: true }), expected);
+        assert.equal(renderer.toHtml(markdown), expected);
+      }
+    }
+  }
+});
+
+// Above 16 MiB of HTML the addon leaves the decoding to V8.
+test("a string holds the same characters on both sides of the encoding limit", () => {
+  const paragraph = `${"x".repeat(1000)} ü “日本” 🧪\n\n`;
+  for (const copies of [16_000, 17_000]) {
+    const markdown = paragraph.repeat(copies);
+    const html = toHtmlBuffer(markdown);
+    assert.equal(html.length > 16 * 1024 * 1024, copies === 17_000);
+    assert.ok(toHtml(markdown) === html.toString("utf8"));
+  }
+});

@@ -17,7 +17,10 @@ splits each call into four parts:
   `toHtml`, `Renderer.toHtml` and `toHtmlBuffer` that way next to the string
   calls.
 - **core**: arena, parse and render in Rust.
-- **output**: `napi_create_string_utf8` decodes the HTML into a V8 string.
+- **output**: the HTML becomes a V8 string. The addon encodes it as Latin-1 or
+  UTF-16, whichever V8 stores it as, and N-API copies the units
+  ([`node/native/src/output.rs`](../../native/src/output.rs)). Before that,
+  `napi_create_string_utf8` decoded any HTML that was not ASCII.
   `toHtmlBuffer` copies the HTML into a `Vec` and wraps it in an external
   `Buffer`.
 - **fixed**: the bare N-API call. Without options, a one-shot call renders
