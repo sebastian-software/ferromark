@@ -7,6 +7,7 @@ pub mod input;
 pub mod jsx;
 pub mod jsx_compiler;
 mod options;
+mod output;
 pub mod packed;
 pub mod plugins;
 pub mod projection;
@@ -16,6 +17,7 @@ use std::collections::HashMap;
 
 use crate::input::Utf8Input;
 use crate::options::{CoreOptions, addon_defaults};
+use crate::output::js_string;
 use ferromark::{
     AbbreviationOptions, Allocator, HeadingIdPlanner, HtmlRenderHooks, HtmlRenderer, Parser,
     ParserOptions,
@@ -398,22 +400,6 @@ fn render_fresh<T>(
     emit(renderer.render_reused(markdown)?)
 }
 
-/// Copies HTML into a JavaScript string, using the Latin-1 fast path when the
-/// rendered HTML is pure ASCII so V8 copies bytes directly without UTF-8 decoding.
-fn js_string<'env>(env: &'env Env, html: &str) -> Result<JsString<'env>> {
-    let result = if html.is_ascii() {
-        env.create_string_latin1(html.as_bytes())
-    } else {
-        env.create_string(html)
-    };
-    result.map_err(|error| {
-        Error::new(
-            error.status,
-            "Failed to convert rust `&str` into napi `string`",
-        )
-    })
-}
-
 /// Copies HTML into a Node `Buffer`.
 ///
 /// Uses `Buffer` (backed by an owned `Vec<u8>`) rather than `BufferSlice::copy_from`
@@ -487,7 +473,7 @@ impl Renderer {
     }
 
     // Returns a JavaScript string copied from the renderer's warm output
-    // buffer, using the Latin-1 fast path for ASCII HTML.
+    // buffer.
     #[napi(catch_unwind, js_name = "toHtml")]
     pub fn to_html<'env>(
         &mut self,
