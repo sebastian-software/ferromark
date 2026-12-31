@@ -41,7 +41,11 @@ class WorkerOptions(unittest.TestCase):
             ROOT.parent / "simd-round/allocation_worker.rs",
         ):
             for name, source in core.items():
-                fields = set(re.findall(r"^    pub (\w+):", source.read_text(), re.MULTILINE))
+                # The file declares other option structs as well.
+                body = re.search(rf"^pub struct {name} \{{\n(.*?)^\}}", source.read_text(),
+                                 re.MULTILINE | re.DOTALL)
+                self.assertIsNotNone(body, f"no struct {name} in {source}")
+                fields = set(re.findall(r"^    pub (\w+):", body[1], re.MULTILINE))
                 literals = re.findall(rf"\b{name} \{{\n(.*?)\n\s*\.\.", worker.read_text(), re.DOTALL)
                 self.assertTrue(literals, f"no {name} literal in {worker}")
                 used = {
@@ -186,6 +190,7 @@ class RunnerGuards(unittest.TestCase):
         broad = {case["name"]: case["input"] for case in cases if case["suite"] == "broad"}
         replays = [case for case in cases if case["suite"] == "node-default-broad"]
         self.assertEqual(len(broad), 57)
+        self.assertEqual(len(replays), 57)
         self.assertEqual({case["profile"] for case in replays}, {"node-default"})
         self.assertEqual(
             {case["name"].removeprefix("node-default-broad--"): case["input"] for case in replays},
