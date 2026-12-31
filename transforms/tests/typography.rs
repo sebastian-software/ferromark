@@ -692,3 +692,47 @@ fn typography_reaches_definition_list_descriptions() {
 
     assert!(html.contains("<dd>“definition”…</dd>"), "{html}");
 }
+
+#[test]
+fn plain_text_runs_stop_at_every_character_a_rule_reads() {
+    let text = |source: &str, language| {
+        render(source, language)
+            .replace("<p>", "")
+            .replace("</p>\n", "")
+    };
+    // The digit in front of the space is the last character of a run, then
+    // the only one, and then sits in front of a run that starts with a space.
+    for (source, expected) in [
+        ("about 5 km away", "about 5\u{a0}km away"),
+        ("5 km", "5\u{a0}km"),
+        ("x5 y 6 km", "x5 y 6\u{a0}km"),
+        ("a  b 7 kg", "a  b 7\u{a0}kg"),
+    ] {
+        for language in [TypographyLanguage::German, TypographyLanguage::English] {
+            assert_eq!(text(source, language), expected, "{source:?}");
+        }
+    }
+    // A run gives the quote after it the right context, on both sides.
+    assert_eq!(
+        text(
+            "plain \"quoted words\" don't (\"x\")",
+            TypographyLanguage::German
+        ),
+        "plain „quoted words“ don’t („x“)"
+    );
+    // The space in front of French punctuation and of an English dash is a
+    // rule of its own, so runs end at spaces there.
+    assert_eq!(
+        text("quoi donc ?", TypographyLanguage::French),
+        "quoi donc\u{a0}?"
+    );
+    assert_eq!(
+        text("some words -- more", TypographyLanguage::English),
+        "some words\u{a0}— more"
+    );
+    // Runs end where escaped text begins.
+    assert_eq!(
+        text("some words \\\"raw\\\"", TypographyLanguage::German),
+        "some words &quot;raw&quot;"
+    );
+}
