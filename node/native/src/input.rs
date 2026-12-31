@@ -3,7 +3,8 @@
 //! Every export that takes Markdown accepts a string or a `Uint8Array`, which
 //! includes a Node.js `Buffer`, holding UTF-8:
 //!
-//! - A **string** converts in one N-API pass (see [Strings](#strings)).
+//! - A **string** converts in one N-API pass, or is encoded here if it is mostly
+//!   but not entirely ASCII (see [Strings](#strings)).
 //! - **Bytes** become the text `Buffer#toString('utf8')` makes of them (see
 //!   [Bytes](#bytes)). Valid UTF-8 stays as it is, a leading byte order mark
 //!   stays U+FEFF, and each maximal invalid subpart becomes one U+FFFD.
@@ -51,6 +52,22 @@
 //! therefore written the whole string. One that does not, which the bound rules
 //! out for V8, is redone with napi-rs's exact two-pass conversion, so nothing is
 //! truncated even on an N-API implementation that broke the bound.
+//!
+//! ## Mostly ASCII strings
+//!
+//! V8 copies an ASCII string stored as Latin-1 almost for free, but encodes one
+//! stored as UTF-16 a character at a time. A single curly quote in an English
+//! document is enough for that. Copying the UTF-16 units and encoding them here
+//! in ASCII runs is several times faster. For an ASCII string it is slower, and
+//! for text in other scripts it depends on the Node.js version.
+//!
+//! N-API does not tell how a string is stored. So from 2,048 units on, the
+//! conversion looks at a prefix, then at a longer one, up to half of the string,
+//! until it finds a non-ASCII character. For an ASCII string that repeats a small part of a cheap
+//! copy. If the prefix with the first such character is still mostly ASCII, the
+//! string takes the UTF-16 path. Any other string stays on the single pass.
+//!
+//! Both paths produce the same bytes, with U+FFFD for each lone surrogate.
 //!
 //! # Bytes
 //!
@@ -164,6 +181,16 @@ const MAX_UTF8_CHAR: usize = 4;
 /// The largest buffer the single pass hands N-API. Node.js 22 passes
 /// `bufsize - 1` to V8 as an `int`, and a larger size could wrap.
 const MAX_CAPACITY: usize = i32::MAX as usize;
+
+/// The shortest string worth the N-API call that looks at a prefix.
+const MIN_PREFIXED_UNITS: usize = 2048;
+
+/// The UTF-8 bytes of the first prefix, and the factor to the next one.
+const FIRST_PREFIX: usize = 256;
+const PREFIX_GROWTH: usize = 8;
+
+/// The longest string whose UTF-16 units are copied, which takes 16 MiB.
+const MAX_COPIED_UNITS: usize = 8 * 1024 * 1024;
 
 /// The most Markdown bytes an export accepts: the parser stores source offsets
 /// as `u32`.
@@ -418,6 +445,18 @@ unsafe fn convert_string(
         return unsafe { exact(env, value) };
     }
 
+    if units >= MIN_PREFIXED_UNITS
+        // SAFETY: the same handles, still within the call.
+        && unsafe { is_mostly_ascii(env, value, units, &mut bytes) }
+        // SAFETY: the same handles, and `value` has `units` units.
+        && let Some(copy) = unsafe { copy_units(env, value, units) }
+    {
+        encode_utf8(&copy, &mut bytes);
+        // SAFETY: `encode_utf8` replaced the contents with whole characters in
+        // UTF-8.
+        return Ok(unsafe { String::from_utf8_unchecked(bytes) });
+    }
+
     let mut written = 0usize;
     // SAFETY: `bytes` owns at least `capacity` writable bytes, the size passed
     // as `bufsize`. N-API writes at most `bufsize - 1` UTF-8 bytes, then a NUL
@@ -446,6 +485,140 @@ unsafe fn convert_string(
         bytes.set_len(written);
         Ok(String::from_utf8_unchecked(bytes))
     }
+}
+
+/// Whether a string is mostly but not entirely ASCII, as far as growing
+/// prefixes of its first half show it. `buffer` provides the room for them and
+/// ends up empty.
+///
+/// # Safety
+///
+/// `env` and `value` must be the valid handles of the current N-API call.
+unsafe fn is_mostly_ascii(
+    env: sys::napi_env,
+    value: sys::napi_value,
+    units: usize,
+    buffer: &mut Vec<u8>,
+) -> bool {
+    let mut prefix = FIRST_PREFIX;
+    while prefix <= units / 2 && prefix < buffer.capacity() {
+        buffer.clear();
+        let mut written = 0usize;
+        // SAFETY: the caller passes the handles of the current call. `buffer`
+        // has room for the `prefix` bytes and the NUL terminator N-API writes
+        // at most.
+        let status = unsafe {
+            sys::napi_get_value_string_utf8(
+                env,
+                value,
+                buffer.as_mut_ptr().cast(),
+                prefix + 1,
+                &raw mut written,
+            )
+        };
+        if status != sys::Status::napi_ok || written > prefix {
+            return false;
+        }
+        // SAFETY: N-API initialized the `written` bytes it reports, which are
+        // within the capacity.
+        unsafe { buffer.set_len(written) };
+        // N-API stops early if the next character does not fit.
+        if written < prefix || !buffer.is_ascii() {
+            let ascii = buffer.iter().filter(|byte| byte.is_ascii()).count();
+            buffer.clear();
+            return ascii >= prefix / 4 * 3;
+        }
+        buffer.clear();
+        prefix *= PREFIX_GROWTH;
+    }
+    false
+}
+
+/// Copies the UTF-16 units of a string, or returns `None` if it is too long or
+/// N-API does not deliver all of them.
+///
+/// # Safety
+///
+/// `env` and `value` must be the valid handles of the current N-API call.
+unsafe fn copy_units(env: sys::napi_env, value: sys::napi_value, units: usize) -> Option<Vec<u16>> {
+    if units > MAX_COPIED_UNITS {
+        return None;
+    }
+    let mut copy = Vec::new();
+    copy.try_reserve_exact(units + 1).ok()?;
+    let mut written = 0usize;
+    // SAFETY: the caller passes the handles of the current call, and `copy` has
+    // room for `units` units and the NUL terminator, the size passed as
+    // `bufsize`. N-API initializes the `written` units it reports.
+    unsafe {
+        let status = sys::napi_get_value_string_utf16(
+            env,
+            value,
+            copy.as_mut_ptr(),
+            units + 1,
+            &raw mut written,
+        );
+        if status != sys::Status::napi_ok || written != units {
+            return None;
+        }
+        copy.set_len(written);
+    }
+    Some(copy)
+}
+
+/// Encodes UTF-16 as UTF-8 with U+FFFD for each lone surrogate, like
+/// `String::from_utf16_lossy`, and copies ASCII runs in one go.
+fn encode_utf8(units: &[u16], text: &mut Vec<u8>) {
+    text.clear();
+    text.reserve(units.len());
+    let mut rest = units;
+    loop {
+        let (ascii, after) = rest.split_at(ascii_run_len(rest));
+        text.extend(ascii.iter().map(|&unit| unit as u8));
+        rest = after;
+        // Text in other scripts has many such characters in a row.
+        while let [unit, after @ ..] = rest
+            && *unit >= 0x80
+        {
+            let unit = u32::from(*unit);
+            let low = |bits: u32| 0x80 | (bits & 0x3F) as u8;
+            rest = after;
+            match unit {
+                0x80..0x800 => text.extend_from_slice(&[0xC0 | (unit >> 6) as u8, low(unit)]),
+                0xD800..0xDC00 if let Some(&trail @ 0xDC00..0xE000) = after.first() => {
+                    let code = 0x1_0000 + ((unit - 0xD800) << 10) + (u32::from(trail) - 0xDC00);
+                    text.extend_from_slice(&[
+                        0xF0 | (code >> 18) as u8,
+                        low(code >> 12),
+                        low(code >> 6),
+                        low(code),
+                    ]);
+                    rest = &after[1..];
+                }
+                0xD800..0xE000 => text.extend_from_slice("\u{FFFD}".as_bytes()),
+                _ => {
+                    text.extend_from_slice(&[0xE0 | (unit >> 12) as u8, low(unit >> 6), low(unit)]);
+                }
+            }
+        }
+        if rest.is_empty() {
+            return;
+        }
+    }
+}
+
+/// Length of the ASCII prefix of `units`.
+fn ascii_run_len(units: &[u16]) -> usize {
+    const CHUNK: usize = 16;
+    let whole = units
+        .chunks_exact(CHUNK)
+        .take_while(|chunk| chunk.iter().fold(0, |all, unit| all | unit) < 0x80)
+        .count()
+        * CHUNK;
+    units[whole..]
+        .iter()
+        .position(|&unit| unit >= 0x80)
+        .map_or(units.len(), |offset| whole + offset)
 }
 
 /// napi-rs's own `String` conversion: a UTF-8 length pass, then the copy.
@@ -603,7 +776,35 @@ fn decoded_too_long(max_decoded_bytes: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode, lossy_output_len_at_most};
+    use super::{decode, encode_utf8, lossy_output_len_at_most};
+
+    #[test]
+    fn utf16_encodes_like_the_standard_library_at_every_offset() {
+        let units = [
+            0x00, 0x61, 0x7F, 0x80, 0xFF, 0x100, 0x7FF, 0x800, 0x201C, 0xD7FF, 0xD800, 0xDBFF,
+            0xDC00, 0xDFFF, 0xE000, 0xFFFD, 0xFFFF,
+        ];
+        let mut text = Vec::new();
+        for first in units {
+            for second in units {
+                for third in units {
+                    for before in [0, 1, 14, 15, 16, 17] {
+                        let mut input = vec![0x78; before];
+                        input.extend([first, second, third]);
+                        encode_utf8(&input, &mut text);
+                        assert_eq!(text, String::from_utf16_lossy(&input).as_bytes());
+                        // A run of 17 ASCII units, then the same again.
+                        input.extend([0x79; 17]);
+                        input.extend([third, first]);
+                        encode_utf8(&input, &mut text);
+                        assert_eq!(text, String::from_utf16_lossy(&input).as_bytes());
+                    }
+                }
+            }
+        }
+        encode_utf8(&[], &mut text);
+        assert!(text.is_empty());
+    }
 
     #[test]
     fn lossy_decoding_obeys_a_small_decoded_byte_limit() {

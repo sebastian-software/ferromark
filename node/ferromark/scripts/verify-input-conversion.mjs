@@ -77,6 +77,43 @@ function widen(text) {
   return `${text}Ā`.slice(0, -1);
 }
 
+/** Every UTF-16 code unit, also next to surrogates, in one mostly ASCII string. */
+function everyUnit() {
+  let text = `é${"x".repeat(300)}`;
+  for (let unit = 0; unit <= 0xff_ff; unit++) {
+    const char = String.fromCharCode(unit);
+    text += `a${char}b\uD800${char}${char}\uDC00`;
+  }
+  return text;
+}
+
+/**
+ * Strings the addon encodes itself: they have 2,048 units or more, and a prefix
+ * of 256, 2,048, ... bytes, up to half of the string, is mostly but not entirely
+ * ASCII.
+ */
+function mostlyAsciiStrings() {
+  const cases = [everyUnit()];
+  // One character on either side of each prefix's end, in strings just too
+  // short and just long enough for that prefix.
+  const chars = ["é", "€", "😀", "\uD800", "\uDC00"];
+  for (const prefix of [256, 2048, 16_384]) {
+    for (let at = prefix - 4; at <= prefix + 1; at++) {
+      const starts = chars.map((char) => "x".repeat(at) + char);
+      for (const length of [2 * prefix - 1, 2 * prefix, 2 * prefix + 1, 9 * prefix]) {
+        cases.push(...starts.flatMap((s) => [s.padEnd(length, "y"), `${s.padEnd(length, "y")}€`]));
+      }
+    }
+  }
+  for (const length of [2047, 2048]) cases.push("é".padEnd(length, "x"), "é€".padEnd(length, "x"));
+  // A quarter of the first prefix is where mostly ASCII ends.
+  for (let wide = 30; wide <= 34; wide++) cases.push("é".repeat(wide).padEnd(2100, "x"));
+  // On both sides of the longest string whose UTF-16 units the addon copies.
+  const long = `é${"x".repeat(300)}${"x€".repeat(1 << 22)}`;
+  cases.push(long.slice(0, 1 << 23), long.slice(0, (1 << 23) + 1));
+  return cases;
+}
+
 /** Strings covering both storages, every UTF-8 width and lone surrogates. */
 function strings() {
   const cases = [
@@ -107,6 +144,7 @@ function strings() {
       cases.push(width.repeat(length), `${width.repeat(length)}\uD83D`);
     }
   }
+  cases.push(...mostlyAsciiStrings());
   // Unflattened concatenations and slices of both storages.
   cases.push(`${"a".repeat(100)}${"世".repeat(100)}`, "x€\uD800".repeat(5000).slice(1, -1));
   return cases;
