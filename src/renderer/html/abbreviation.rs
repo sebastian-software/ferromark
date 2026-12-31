@@ -65,6 +65,9 @@ pub(super) struct AbbreviationMatcher {
     /// Half-open entry ranges grouped by first byte. This bounds the work per
     /// candidate to terms that can actually match its first byte.
     first_byte_ranges: [usize; 257],
+    /// Bytes [`Self::find`] can match at: the first byte of an entry, or an
+    /// uppercase letter that may start an unknown acronym.
+    starts: [bool; 256],
     /// Exact built-in/override lookup for the heuristic fallback.
     exact_terms: FxHashMap<Cow<'static, str>, usize>,
 }
@@ -138,6 +141,11 @@ impl AbbreviationMatcher {
         }
         first_byte_ranges[256] = entries.len();
 
+        let starts = std::array::from_fn(|byte| {
+            first_byte_ranges[byte] < first_byte_ranges[byte + 1]
+                || (byte as u8).is_ascii_uppercase()
+        });
+
         let mut exact_terms = FxHashMap::default();
         for (index, entry) in entries.iter().enumerate() {
             if entry.is_override {
@@ -150,6 +158,7 @@ impl AbbreviationMatcher {
         Self {
             entries,
             first_byte_ranges,
+            starts,
             exact_terms,
         }
     }
@@ -229,11 +238,16 @@ pub(super) fn write_abbreviations_into_with_boundaries(
     let mut cursor = 0usize;
     let mut scan = 0usize;
     while scan < text.len() {
-        let byte = text.as_bytes()[scan];
-        let potential_start = matcher.first_byte_ranges[usize::from(byte)]
-            < matcher.first_byte_ranges[usize::from(byte) + 1]
-            || byte.is_ascii_uppercase();
-        if potential_start && let Some(found) = matcher.find(text, scan, before, after) {
+        // No entry starts with a continuation byte, so this always stops on a
+        // character boundary.
+        let Some(skipped) = text.as_bytes()[scan..]
+            .iter()
+            .position(|&byte| matcher.starts[usize::from(byte)])
+        else {
+            break;
+        };
+        scan += skipped;
+        if let Some(found) = matcher.find(text, scan, before, after) {
             if scan > cursor {
                 crate::renderer::html::escape::write_escaped_into(output, &text[cursor..scan]);
             }
@@ -256,14 +270,7 @@ pub(super) fn write_abbreviations_into_with_boundaries(
             continue;
         }
 
-        if byte < 0x80 {
-            scan += 1;
-        } else {
-            let Some(character) = text[scan..].chars().next() else {
-                break;
-            };
-            scan += character.len_utf8();
-        }
+        scan += 1;
     }
 
     if cursor < text.len() {
