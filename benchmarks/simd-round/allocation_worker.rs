@@ -169,7 +169,6 @@ impl Engine {
                 math: true,
                 definition_lists: true,
                 heading_attributes: true,
-                wiki_links: true,
                 cjk_emphasis: true,
                 ..ParserOptions::gfm()
             },

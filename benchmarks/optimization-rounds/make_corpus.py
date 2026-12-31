@@ -100,6 +100,8 @@ def main():
     )
     parser.add_argument("--include-autolink-broad", action="store_true",
                         help="also replay the 57 real mixed documents with CommonMark and renderer autolinks")
+    parser.add_argument("--include-node-default-broad", action="store_true",
+                        help="also replay the 57 real mixed documents with the Node addon's default options")
     parser.add_argument("--include-container-diagnostics", action="store_true",
                         help="add generated blockquote/list cases, including laziness, tabs, comments and GFM blocks")
     args = parser.parse_args()
@@ -135,13 +137,16 @@ def main():
                 )
                 additions.append(case(f"container-{shape}-{size}", profile,
                                       container_text(size, shape), "container-diagnostic"))
-    if args.include_autolink_broad:
-        for original in cases:
+    for enabled, profile in (
+        (args.include_autolink_broad, "autolink"),
+        (args.include_node_default_broad, "node-default"),
+    ):
+        for original in cases if enabled else ():
             if original["suite"] == "broad":
                 additions.append({**original,
-                    "name": "autolink-broad--" + original["name"],
-                    "source_profile": original["profile"], "profile": "autolink",
-                    "suite": "autolink-broad"})
+                    "name": f"{profile}-broad--" + original["name"],
+                    "source_profile": original["profile"], "profile": profile,
+                    "suite": f"{profile}-broad"})
     existing = {item["name"] for item in cases}
     if existing & {item["name"] for item in additions}:
         raise SystemExit("diagnostic case name collision")
