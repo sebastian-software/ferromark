@@ -148,6 +148,16 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         }
     }
 
+    /// Appends generated markup: single-line ASCII, so the column advances by
+    /// its length and nothing has to be scanned.
+    #[inline]
+    fn push_markup(&mut self, value: &'static str) {
+        debug_assert!(value.is_ascii() && !value.contains(['\r', '\n']));
+        self.output.body.push_str(value);
+        self.generated_column = self.generated_column.saturating_add(value.len() as u32);
+        self.generated_previous_cr = false;
+    }
+
     fn push(&mut self, value: &str) {
         if value.is_empty() {
             return;
@@ -190,8 +200,8 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         let mut i = 0usize;
         while i < bytes.len() {
             let b = bytes[i];
-            if (0x20..0x7F).contains(&b) && b != b'"' && b != b'\\' {
-                i += 1;
+            if !needs_js_escape_check(b) {
+                i += plain_js_run_len(&bytes[i..]);
                 continue;
             }
             if i > start {
@@ -266,23 +276,23 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
     }
 
     fn push_string_child(&mut self, value: &str) {
-        self.push("{");
+        self.push_markup("{");
         self.push_js_string(value);
-        self.push("}");
+        self.push_markup("}");
     }
 
     fn push_string_attribute(&mut self, name: &str, value: &str) {
-        self.push(" ");
+        self.push_markup(" ");
         self.push(name);
-        self.push("={");
+        self.push_markup("={");
         self.push_js_string(value);
-        self.push("}");
+        self.push_markup("}");
     }
 
     fn push_string_attribute_with_suffix(&mut self, name: &str, prefix: &str, suffix: &str) {
-        self.push(" ");
+        self.push_markup(" ");
         self.push(name);
-        self.push("={");
+        self.push_markup("={");
         self.output
             .body
             .reserve(prefix.len().saturating_add(suffix.len()).saturating_add(2));
@@ -293,13 +303,13 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         self.output.body.push('"');
         self.generated_column = self.generated_column.saturating_add(cols.saturating_add(2));
         self.generated_previous_cr = false;
-        self.push("}");
+        self.push_markup("}");
     }
 
     fn push_boolean_attribute(&mut self, name: &str, value: bool) {
-        self.push(" ");
+        self.push_markup(" ");
         self.push(name);
-        self.push("={");
+        self.push_markup("={");
         self.push(if value { "true}" } else { "false}" });
     }
 
@@ -397,14 +407,14 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             Node::MdxJsxFlowElement(value) => self.render_mdx_flow_element(value),
             Node::MdxJsxTextElement(value) => self.render_mdx_text_element(value),
             Node::MdxFlowExpression(value) => {
-                self.push("{");
+                self.push_markup("{");
                 self.push_source(value.value, value.span.start.saturating_add(1) as usize);
-                self.push("}");
+                self.push_markup("}");
             }
             Node::MdxTextExpression(value) => {
-                self.push("{");
+                self.push_markup("{");
                 self.push_source(value.value, value.span.start.saturating_add(1) as usize);
-                self.push("}");
+                self.push_markup("}");
             }
             Node::Definition(_) | Node::MdxjsEsm(_) => {}
         }
@@ -418,7 +428,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn start_generated(&mut self, tag: &str) {
         self.record_generated_element(tag);
-        self.push("<");
+        self.push_markup("<");
         if let Some(prefix) = self
             .options
             .component_prefix
@@ -426,13 +436,13 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             .filter(|prefix| !prefix.is_empty())
         {
             self.push(prefix);
-            self.push(".");
+            self.push_markup(".");
         }
         self.push(tag);
     }
 
     fn end_generated(&mut self, tag: &str) {
-        self.push("</");
+        self.push_markup("</");
         if let Some(prefix) = self
             .options
             .component_prefix
@@ -440,15 +450,15 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             .filter(|prefix| !prefix.is_empty())
         {
             self.push(prefix);
-            self.push(".");
+            self.push_markup(".");
         }
         self.push(tag);
-        self.push(">");
+        self.push_markup(">");
     }
 
     fn render_void(&mut self, tag: &str) {
         self.start_generated(tag);
-        self.push(" />");
+        self.push_markup(" />");
     }
 
     fn add_component(&mut self, name: &str) {
@@ -474,7 +484,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn render_paragraph(&mut self, paragraph: &Paragraph<'_>) {
         self.start_generated("p");
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(&paragraph.children);
         self.end_generated("p");
         self.push("\n");
@@ -514,7 +524,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         if let Some(attributes) = &heading.attributes {
             self.write_element_attributes(&attributes.values, &["id", "class", "className"]);
         }
-        self.push(">");
+        self.push_markup(">");
         self.output.headings.push(OutlineEntry {
             level,
             text,
@@ -560,22 +570,22 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         let component = self.options.callout_components.get(key).map(String::as_str);
         if let Some(component) = component {
             self.add_component(component);
-            self.push("<");
+            self.push_markup("<");
             self.push(component);
-            self.push(" kind=");
-            self.push("{");
+            self.push_markup(" kind=");
+            self.push_markup("{");
             self.push_js_string(key);
-            self.push("} title=");
-            self.push("{");
+            self.push_markup("} title=");
+            self.push_markup("{");
             self.push_js_string(kind.label());
-            self.push("}>");
+            self.push_markup("}>");
         } else {
             self.start_generated("blockquote");
             self.push_string_attribute_with_suffix("className", "ox-callout ox-callout--", key);
             self.push(">\n");
             self.start_generated("p");
             self.push_string_attribute("className", "ox-callout-title");
-            self.push(">");
+            self.push_markup(">");
             self.push_string_child(kind.label());
             self.end_generated("p");
             self.push("\n");
@@ -585,7 +595,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             self.add_mapping(paragraph.span);
             if component.is_none() {
                 self.start_generated("p");
-                self.push(">");
+                self.push_markup(">");
                 self.render_callout_paragraph_body(paragraph, consumed);
                 self.end_generated("p");
                 self.push("\n");
@@ -597,7 +607,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             self.render_node(child);
         }
         if let Some(component) = component {
-            self.push("</");
+            self.push_markup("</");
             self.push(component);
             self.push(">\n");
         } else {
@@ -638,9 +648,9 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         if let Some(start) = list.start.filter(|start| *start != 1)
             && list.ordered
         {
-            self.push(" start={");
+            self.push_markup(" start={");
             self.push(&start.to_string());
-            self.push("}");
+            self.push_markup("}");
         }
         self.push(">\n");
         let tight = !list.spread;
@@ -653,13 +663,13 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn render_list_item(&mut self, item: &ListItem<'_>, tight: bool) {
         self.start_generated("li");
-        self.push(">");
+        self.push_markup(">");
         if let Some(checked) = item.checked {
             self.start_generated("input");
             self.push_string_attribute("type", "checkbox");
             self.push_boolean_attribute("checked", checked);
             self.push_boolean_attribute("disabled", true);
-            self.push(" /> ");
+            self.push_markup(" /> ");
         }
         for child in &item.children {
             if tight {
@@ -741,7 +751,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             self.push(&snippet);
         } else if let Some(component) = language_component.as_deref() {
             self.add_component(component);
-            self.push("<");
+            self.push_markup("<");
             self.push(component);
             if let Some(language) = metadata.language.as_deref() {
                 self.push_string_attribute("language", language);
@@ -749,16 +759,16 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             if let Some(meta) = code.meta {
                 self.push_string_attribute("meta", meta);
             }
-            self.push(">");
+            self.push_markup(">");
             self.push_string_child(code.value);
-            self.push("</");
+            self.push_markup("</");
             self.push(component);
-            self.push(">");
+            self.push_markup(">");
         } else {
             let global_component = component.as_deref();
             if let Some(component) = global_component {
                 self.add_component(component);
-                self.push("<");
+                self.push_markup("<");
                 self.push(component);
                 self.push_string_attribute("code", code.value);
                 if let Some(language) = metadata.language.as_deref() {
@@ -771,7 +781,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                     self.push_string_attribute("data-label", label);
                 }
                 self.push_boolean_attribute("lineNumbers", metadata.line_number_start.is_some());
-                self.push(">");
+                self.push_markup(">");
             }
             self.render_code_markup(
                 code.value,
@@ -780,9 +790,9 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 highlighted.as_ref(),
             );
             if let Some(component) = global_component {
-                self.push("</");
+                self.push_markup("</");
                 self.push(component);
-                self.push(">");
+                self.push_markup(">");
             }
         }
         if !self.output.body.ends_with('\n') {
@@ -848,13 +858,13 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             self.push_string_attribute("data-line-numbers", "true");
             self.push_string_attribute("data-line-number-start", &line_number_start.to_string());
         }
-        self.push(">");
+        self.push_markup(">");
 
         self.start_generated("code");
         if let Some(language) = language.filter(|language| !language.is_empty()) {
             self.push_string_attribute_with_suffix("className", "language-", language);
         }
-        self.push(">");
+        self.push_markup(">");
         if wrap_lines {
             let lines: Vec<&str> = code.split('\n').collect();
             for (index, line) in lines.iter().enumerate() {
@@ -883,7 +893,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                     let number = start.saturating_add(index).to_string();
                     self.push_string_attribute("data-ln", &number);
                 }
-                self.push(">");
+                self.push_markup(">");
                 if let Some(fragment) = highlighted.and_then(|value| value.lines.get(index)) {
                     self.write_raw_html(fragment);
                 } else {
@@ -906,7 +916,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         if !has_colors {
             return;
         }
-        self.push(" style={{");
+        self.push_markup(" style={{");
         let mut emitted = false;
         if let Some(foreground) = highlighted.foreground.as_deref() {
             self.write_jsx_style_property("color", foreground, &mut emitted);
@@ -930,19 +940,19 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 self.write_jsx_style_property("--shiki-dark-bg", background, &mut emitted);
             }
         }
-        self.push("}}");
+        self.push_markup("}}");
     }
 
     fn write_jsx_style_property(&mut self, name: &str, value: &str, emitted: &mut bool) {
         if *emitted {
-            self.push(", ");
+            self.push_markup(", ");
         }
         if name.starts_with("--") {
             self.push_js_string(name);
         } else {
             self.push(name);
         }
-        self.push(": ");
+        self.push_markup(": ");
         self.push_js_string(value);
         *emitted = true;
     }
@@ -951,11 +961,11 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         self.start_generated("div");
         self.push_string_attribute("className", "ox-math ox-math-block");
         self.push_string_attribute("data-ox-tex", math.value);
-        self.push(">");
+        self.push_markup(">");
         self.start_generated("math");
-        self.push(" display={\"block\"}>");
+        self.push_markup(" display={\"block\"}>");
         self.start_generated("mtext");
-        self.push(">");
+        self.push_markup(">");
         self.push_string_child(math.value);
         self.end_generated("mtext");
         self.end_generated("math");
@@ -1018,9 +1028,9 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 // JSX cannot contain HTML comments. Retain the comment as
                 // a source-only JSX comment, which has no runtime child.
                 let comment = raw[open + 4..open + 4 + end].replace("*/", "* /");
-                self.push("{/*");
+                self.push_markup("{/*");
                 self.push(&comment);
-                self.push("*/}");
+                self.push_markup("*/}");
                 cursor = open + 4 + end + 3;
                 continue;
             }
@@ -1066,13 +1076,13 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn write_raw_tag(&mut self, tag: &RawTag<'_>) {
         if tag.closing {
-            self.push("</");
+            self.push_markup("</");
             self.push(&raw_tag_name(tag.name));
-            self.push(">");
+            self.push_markup(">");
             return;
         }
 
-        self.push("<");
+        self.push_markup("<");
         self.push(&raw_tag_name(tag.name));
         let svg = is_svg_element_name(tag.name) && !is_html_element_name(tag.name);
         for attribute in &tag.attributes {
@@ -1091,31 +1101,31 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                     self.write_style_attribute("");
                 }
             } else {
-                self.push(" ");
+                self.push_markup(" ");
                 self.push(name);
                 if let Some(value) = attribute.value {
-                    self.push("=");
+                    self.push_markup("=");
                     if attribute.quoted {
                         self.push(&attribute.quote.to_string());
                         self.push(value);
                         self.push(&attribute.quote.to_string());
                     } else {
-                        self.push("{");
+                        self.push_markup("{");
                         self.push_js_string(&decode_html_entities(value));
-                        self.push("}");
+                        self.push_markup("}");
                     }
                 }
             }
         }
         if tag.self_closing || is_void_html_element(tag.name) {
-            self.push(" />");
+            self.push_markup(" />");
         } else {
-            self.push(">");
+            self.push_markup(">");
         }
     }
 
     fn write_style_attribute(&mut self, style: &str) {
-        self.push(" style={{");
+        self.push_markup(" style={{");
         let mut emitted = false;
         for declaration in css_declarations(style) {
             let Some((property, value)) = declaration.split_once(':') else {
@@ -1127,7 +1137,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 continue;
             }
             if emitted {
-                self.push(", ");
+                self.push_markup(", ");
             }
             if property.starts_with("--") {
                 self.push_js_string(property);
@@ -1139,11 +1149,11 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                     self.push_js_string(&property);
                 }
             }
-            self.push(": ");
+            self.push_markup(": ");
             self.push_js_string(value);
             emitted = true;
         }
-        self.push("}}");
+        self.push_markup("}}");
     }
 
     fn render_table(&mut self, table: &Table<'_>, planned_id: Option<&str>) {
@@ -1157,20 +1167,20 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             }
             self.write_element_attributes(&attributes.attributes, &["id", "class", "className"]);
         }
-        self.push(">");
+        self.push_markup(">");
         self.render_table_caption(table);
 
         for (row_index, row) in table.children.iter().enumerate() {
             if row_index == 0 {
                 self.push("\n");
                 self.start_generated("thead");
-                self.push(">");
+                self.push_markup(">");
                 self.render_table_row(row, true, table.align.as_slice());
                 self.end_generated("thead");
             } else if row_index == 1 {
                 self.push("\n");
                 self.start_generated("tbody");
-                self.push(">");
+                self.push_markup(">");
                 self.render_table_row(row, false, table.align.as_slice());
                 // Close tbody after all remaining rows.
                 for later in table.children.iter().skip(row_index + 1) {
@@ -1193,7 +1203,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         }
         self.push("\n");
         self.start_generated("caption");
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(&attributes.caption);
         self.end_generated("caption");
     }
@@ -1201,7 +1211,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
     fn render_table_row(&mut self, row: &TableRow<'_>, header: bool, align: &[AlignKind]) {
         self.push("\n");
         self.start_generated("tr");
-        self.push(">");
+        self.push_markup(">");
         let mut column_index = 0usize;
         for cell in &row.children {
             self.push("\n");
@@ -1219,11 +1229,11 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 }
             }
             if cell.colspan > 1 {
-                self.push(" colSpan={");
+                self.push_markup(" colSpan={");
                 self.push(&cell.colspan.to_string());
-                self.push("}");
+                self.push_markup("}");
             }
-            self.push(">");
+            self.push_markup(">");
             self.render_inline_children(&cell.children);
             self.end_generated(tag);
             column_index = column_index.saturating_add(cell.colspan.max(1));
@@ -1242,11 +1252,11 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             }
             self.write_element_attributes(&attributes.values, &["id", "class", "className"]);
         }
-        self.push(">");
+        self.push_markup(">");
         self.render_node(&figure.content);
         self.push("\n");
         self.start_generated("figcaption");
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(&figure.caption);
         self.end_generated("figcaption");
         self.push("\n");
@@ -1257,7 +1267,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
     fn render_definition_list(&mut self, list: &DefinitionList<'_>) {
         self.start_generated("dl");
         self.push_string_attribute("className", "ox-definition-list");
-        self.push(">");
+        self.push_markup(">");
         for child in &list.children {
             self.render_node(child);
         }
@@ -1267,7 +1277,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn render_definition_list_term(&mut self, term: &DefinitionListTerm<'_>) {
         self.start_generated("dt");
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(&term.children);
         self.end_generated("dt");
         self.push("\n");
@@ -1275,7 +1285,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn render_definition_list_definition(&mut self, definition: &DefinitionListDefinition<'_>) {
         self.start_generated("dd");
-        self.push(">");
+        self.push_markup(">");
         if definition.children.len() == 1
             && let Some(Node::Paragraph(paragraph)) = definition.children.first()
         {
@@ -1293,14 +1303,14 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
     fn render_wrapped_inline(&mut self, tag: &str, children: &[Node<'_>]) {
         self.start_generated(tag);
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(children);
         self.end_generated(tag);
     }
 
     fn render_inline_code(&mut self, value: &str) {
         self.start_generated("code");
-        self.push(">");
+        self.push_markup(">");
         self.push_string_child(value);
         self.end_generated("code");
     }
@@ -1309,11 +1319,11 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         self.start_generated("span");
         self.push_string_attribute("className", "ox-math ox-math-inline");
         self.push_string_attribute("data-ox-tex", value);
-        self.push(">");
+        self.push_markup(">");
         self.start_generated("math");
-        self.push(">");
+        self.push_markup(">");
         self.start_generated("mtext");
-        self.push(">");
+        self.push_markup(">");
         self.push_string_child(value);
         self.end_generated("mtext");
         self.end_generated("math");
@@ -1346,7 +1356,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 &["href", "title", "id", "class", "className"],
             );
         }
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(&link.children);
         self.end_generated("a");
     }
@@ -1372,7 +1382,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             };
             self.write_element_attributes(&attributes.values, reserved);
         }
-        self.push(" />");
+        self.push_markup(" />");
     }
 
     fn render_span(&mut self, span: &InlineSpan<'_>, planned_id: Option<&str>) {
@@ -1384,7 +1394,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             self.push_string_attribute("className", &span.classes.join(" "));
         }
         self.write_element_attributes(&span.attributes, &["id", "class", "className"]);
-        self.push(">");
+        self.push_markup(">");
         self.render_inline_children(&span.children);
         self.end_generated("span");
     }
@@ -1418,7 +1428,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         inline: bool,
     ) {
         let Some(name) = name else {
-            self.push("<>");
+            self.push_markup("<>");
             if inline {
                 self.render_inline_children(children);
             } else {
@@ -1426,17 +1436,17 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                     self.render_node(child);
                 }
             }
-            self.push("</>");
+            self.push_markup("</>");
             return;
         };
 
         self.add_component(name);
-        self.push("<");
+        self.push_markup("<");
         self.push(name);
         for attribute in attributes {
             match attribute {
                 MdxJsxAttributeEntry::Attribute(attribute) => {
-                    self.push(" ");
+                    self.push_markup(" ");
                     self.push(attribute.name);
                     match &attribute.value {
                         None => {}
@@ -1444,40 +1454,40 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                             if let Some((source_value, source_offset)) =
                                 self.original_literal_attribute(attribute.span)
                             {
-                                self.push("=");
+                                self.push_markup("=");
                                 self.push_source(&source_value, source_offset);
                             } else {
-                                self.push("={");
+                                self.push_markup("={");
                                 self.push_js_string(value);
-                                self.push("}");
+                                self.push_markup("}");
                             }
                         }
                         Some(MdxJsxAttributeValue::Expression(expression)) => {
-                            self.push("={");
+                            self.push_markup("={");
                             self.push_source(
                                 expression.value,
                                 expression.span.start.saturating_add(1) as usize,
                             );
-                            self.push("}");
+                            self.push_markup("}");
                         }
                     }
                 }
                 MdxJsxAttributeEntry::Expression(expression) => {
-                    self.push(" ");
-                    self.push("{");
+                    self.push_markup(" ");
+                    self.push_markup("{");
                     self.push_source(
                         expression.value,
                         expression.span.start.saturating_add(1) as usize,
                     );
-                    self.push("}");
+                    self.push_markup("}");
                 }
             }
         }
         if self_closing {
-            self.push(" />");
+            self.push_markup(" />");
             return;
         }
-        self.push(">");
+        self.push_markup(">");
         if inline {
             self.render_inline_children(children);
         } else {
@@ -1485,9 +1495,9 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 self.render_node(child);
             }
         }
-        self.push("</");
+        self.push_markup("</");
         self.push(name);
-        self.push(">");
+        self.push_markup(">");
     }
 
     fn render_footnote_reference(&mut self, footnote: &FootnoteReference<'_>) {
@@ -1501,11 +1511,11 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         let reference = self.footnote_reference_id(footnote.identifier, occurrence);
 
         self.start_generated("sup");
-        self.push(">");
+        self.push_markup(">");
         self.start_generated("a");
         self.push_string_attribute_with_suffix("href", "#", &target);
         self.push_string_attribute("id", &reference);
-        self.push(">");
+        self.push_markup(">");
         self.push_string_child(footnote.identifier);
         self.end_generated("a");
         self.end_generated("sup");
@@ -1523,7 +1533,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
         }
         self.start_generated("a");
         self.push_string_attribute_with_suffix("href", "#", &reference);
-        self.push(">");
+        self.push_markup(">");
         self.push_string_child("↩");
         self.end_generated("a");
         self.push("\n");
@@ -1582,16 +1592,16 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 self.write_style_attribute(attribute.value);
                 continue;
             }
-            self.push(" ");
+            self.push_markup(" ");
             if needs_data_prefix {
-                self.push("data-");
+                self.push_markup("data-");
                 self.push(attribute.name);
             } else {
                 self.push(jsx_attribute_name(attribute.name));
             }
-            self.push("={");
+            self.push_markup("={");
             self.push_js_string(attribute.value);
-            self.push("}");
+            self.push_markup("}");
         }
     }
 
@@ -2345,4 +2355,84 @@ fn is_svg_element_name(name: &str) -> bool {
     ELEMENTS
         .binary_search_by(|candidate| cmp_ascii_ignore_case(candidate, name))
         .is_ok()
+}
+
+/// Bytes [`Renderer::push_js_string_inner`] cannot copy as they are, or whose
+/// UTF-16 width is not one.
+#[allow(clippy::needless_bitwise_bool)] // lets a whole chunk compile to vector compares
+const fn needs_js_escape_check(byte: u8) -> bool {
+    (byte < 0x20) | (byte >= 0x7F) | (byte == b'"') | (byte == b'\\')
+}
+
+/// Length of the prefix of `bytes` that goes into a JS string unchanged.
+fn plain_js_run_len(bytes: &[u8]) -> usize {
+    const CHUNK: usize = 16;
+    let clean = bytes
+        .chunks_exact(CHUNK)
+        .take_while(|chunk| {
+            !chunk
+                .iter()
+                .fold(false, |found, &byte| found | needs_js_escape_check(byte))
+        })
+        .count()
+        * CHUNK;
+    bytes[clean..]
+        .iter()
+        .position(|&byte| needs_js_escape_check(byte))
+        .map_or(bytes.len(), |offset| clean + offset)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Write as _;
+
+    use super::{JsxRendererOptions, Renderer};
+    use crate::renderer::jsx::NoJsxRenderHooks;
+
+    /// The escaping rule, one character at a time.
+    fn escaped(value: &str) -> String {
+        let mut out = String::from('"');
+        for ch in value.chars() {
+            match ch {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                '\u{8}' => out.push_str("\\b"),
+                '\u{c}' => out.push_str("\\f"),
+                ch if ch.is_control() || matches!(ch, '\u{2028}' | '\u{2029}') => {
+                    let _ = write!(out, "\\u{:04x}", ch as u32);
+                }
+                ch => out.push(ch),
+            }
+        }
+        out.push('"');
+        out
+    }
+
+    #[test]
+    fn js_strings_escape_alike_at_every_position_in_a_long_text() {
+        let options = JsxRendererOptions::default();
+        for special in [
+            "\"", "\\", "\n", "\r", "\t", "\u{8}", "\u{c}", "\u{0}", "\u{1f}", "\u{7f}", "\u{85}",
+            "\u{2028}", "\u{2029}", "é", "日", "🙂", "~ }",
+        ] {
+            for at in 0..40 {
+                for tail in [0, 1, 15, 16, 17] {
+                    let value = format!("{}{special}{}", "a".repeat(at), "b".repeat(tail));
+                    let expected = escaped(&value);
+                    let mut hooks = NoJsxRenderHooks;
+                    let mut renderer = Renderer::new("", &options, &mut hooks);
+                    renderer.push_js_string(&value);
+                    assert_eq!(renderer.output.body, expected);
+                    assert_eq!(
+                        renderer.generated_column as usize,
+                        expected.encode_utf16().count(),
+                        "{value:?}"
+                    );
+                }
+            }
+        }
+    }
 }
