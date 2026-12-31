@@ -61,11 +61,12 @@
 //! in ASCII runs is several times faster. For an ASCII string it is slower, and
 //! for text in other scripts it depends on the Node.js version.
 //!
-//! N-API does not tell how a string is stored. So from 2,048 units on, the
-//! conversion looks at a prefix, then at a longer one, up to half of the string,
-//! until it finds a non-ASCII character. For an ASCII string that repeats a small part of a cheap
-//! copy. If the prefix with the first such character is still mostly ASCII, the
-//! string takes the UTF-16 path. Any other string stays on the single pass.
+//! N-API does not tell how a string is stored. So from 2,048 to 8 Mi units, the
+//! conversion looks at a prefix, then at a longer one, up to half of the
+//! string, until it finds a non-ASCII character. For an ASCII string that
+//! repeats a small part of a cheap copy. If the prefix with the first such
+//! character is still mostly ASCII, the string takes the UTF-16 path. Any other
+//! string stays on the single pass.
 //!
 //! Both paths produce the same bytes, with U+FFFD for each lone surrogate.
 //!
@@ -182,14 +183,13 @@ const MAX_UTF8_CHAR: usize = 4;
 /// `bufsize - 1` to V8 as an `int`, and a larger size could wrap.
 const MAX_CAPACITY: usize = i32::MAX as usize;
 
-/// The shortest string worth the N-API call that looks at a prefix.
-const MIN_PREFIXED_UNITS: usize = 2048;
-
 /// The UTF-8 bytes of the first prefix, and the factor to the next one.
 const FIRST_PREFIX: usize = 256;
 const PREFIX_GROWTH: usize = 8;
 
-/// The longest string whose UTF-16 units are copied, which takes 16 MiB.
+/// The strings whose UTF-16 units may be copied: long enough to be worth the
+/// N-API call that looks at a prefix, and with a copy of at most 16 MiB.
+const MIN_COPIED_UNITS: usize = 2048;
 const MAX_COPIED_UNITS: usize = 8 * 1024 * 1024;
 
 /// The most Markdown bytes an export accepts: the parser stores source offsets
@@ -445,7 +445,7 @@ unsafe fn convert_string(
         return unsafe { exact(env, value) };
     }
 
-    if units >= MIN_PREFIXED_UNITS
+    if (MIN_COPIED_UNITS..=MAX_COPIED_UNITS).contains(&units)
         // SAFETY: the same handles, still within the call.
         && unsafe { is_mostly_ascii(env, value, units, &mut bytes) }
         // SAFETY: the same handles, and `value` has `units` units.
@@ -534,16 +534,13 @@ unsafe fn is_mostly_ascii(
     false
 }
 
-/// Copies the UTF-16 units of a string, or returns `None` if it is too long or
-/// N-API does not deliver all of them.
+/// Copies the UTF-16 units of a string, or returns `None` if there is no memory
+/// for them or N-API does not deliver all of them.
 ///
 /// # Safety
 ///
 /// `env` and `value` must be the valid handles of the current N-API call.
 unsafe fn copy_units(env: sys::napi_env, value: sys::napi_value, units: usize) -> Option<Vec<u16>> {
-    if units > MAX_COPIED_UNITS {
-        return None;
-    }
     let mut copy = Vec::new();
     copy.try_reserve_exact(units + 1).ok()?;
     let mut written = 0usize;
