@@ -520,6 +520,36 @@ fn is_hidden_element(name: Option<&str>) -> bool {
     matches!(name, Some("script" | "style" | "textarea" | "title"))
 }
 
+/// Length of the prefix of `text` that is already normalized prose: words with
+/// one ASCII space between them.
+///
+/// A space counts only in front of an ASCII word. All other whitespace ends
+/// the run, which is empty if `text` starts with whitespace.
+fn normalized_run_len(text: &str) -> usize {
+    let bytes = text.as_bytes();
+    let next_is =
+        |at: usize, wanted: fn(u8) -> bool| bytes.get(at + 1).copied().is_some_and(wanted);
+    let mut at = 0;
+    while let Some(&byte) = bytes.get(at) {
+        let whitespace = match byte {
+            b'!'..=b'~' => false,
+            b' ' => at == 0 || !next_is(at, |next| matches!(next, b'!'..=b'~')),
+            // The only first bytes of non-ASCII whitespace. Continuation
+            // bytes and all other characters are part of a word.
+            0xC2 => true,
+            0xE1 => next_is(at, |next| next == 0x9A),
+            0xE2 => next_is(at, |next| matches!(next, 0x80 | 0x81)),
+            0xE3 => next_is(at, |next| next == 0x80),
+            _ => byte.is_ascii(),
+        };
+        if whitespace && text[at..].starts_with(char::is_whitespace) {
+            break;
+        }
+        at += 1;
+    }
+    at
+}
+
 #[derive(Default)]
 struct TextWriter {
     text: String,
@@ -541,13 +571,19 @@ impl TextWriter {
     }
 
     fn prose(&mut self, value: &str) {
-        for ch in value.chars() {
-            if ch.is_whitespace() {
-                self.separator(" ");
-            } else {
+        let mut rest = value;
+        while !rest.is_empty() {
+            let (run, after) = rest.split_at(normalized_run_len(rest));
+            if !run.is_empty() {
                 self.flush_separator();
-                self.text.push(ch);
+                self.text.push_str(run);
             }
+            // The run ended at whitespace or at the end of the text.
+            let mut after = after.chars();
+            if after.next().is_some() {
+                self.separator(" ");
+            }
+            rest = after.as_str();
         }
     }
 
@@ -561,5 +597,66 @@ impl TextWriter {
     fn delimiter(&mut self, delimiter: char) {
         self.pending = "";
         self.text.push(delimiter);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TextWriter, normalized_run_len};
+
+    /// The rule itself: every whitespace run is one pending separator.
+    fn write_by_character(writer: &mut TextWriter, value: &str) {
+        for ch in value.chars() {
+            if ch.is_whitespace() {
+                writer.separator(" ");
+            } else {
+                writer.flush_separator();
+                writer.text.push(ch);
+            }
+        }
+    }
+
+    #[test]
+    fn exactly_the_unicode_whitespace_ends_a_run() {
+        let mut buffer = [0; 4];
+        for ch in '\0'..=char::MAX {
+            let text: &str = ch.encode_utf8(&mut buffer);
+            let expected = if ch.is_whitespace() { 0 } else { text.len() };
+            assert_eq!(normalized_run_len(text), expected, "{ch:?}");
+        }
+    }
+
+    #[test]
+    fn prose_runs_normalize_like_single_characters() {
+        const PIECES: [&str; 12] = [
+            "a", "word", " ", "  ", "\n", "\t", "\u{b}", "\u{1f}", "\u{a0}", "\u{2003}", "é",
+            "日本",
+        ];
+        // Every sequence of up to four pieces, also split into two text nodes.
+        for code in 0..PIECES.len().pow(4) {
+            let mut code = code;
+            let pieces: Vec<_> = (0..4)
+                .map(|_| {
+                    let piece = PIECES[code % PIECES.len()];
+                    code /= PIECES.len();
+                    piece
+                })
+                .collect();
+            for pending in ["", "\n\n"] {
+                let (left, right) = (pieces[..2].concat(), pieces[2..].concat());
+                let mut expected = TextWriter::default();
+                let mut actual = TextWriter::default();
+                for writer in [&mut expected, &mut actual] {
+                    writer.literal("x");
+                    writer.separator(pending);
+                }
+                for value in [left.as_str(), right.as_str(), &pieces.concat()] {
+                    write_by_character(&mut expected, value);
+                    actual.prose(value);
+                    assert_eq!(actual.text, expected.text, "{pieces:?} after {pending:?}");
+                    assert_eq!(actual.pending, expected.pending, "{pieces:?}");
+                }
+            }
+        }
     }
 }
