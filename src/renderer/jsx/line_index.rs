@@ -1,14 +1,32 @@
 //! Byte offsets as the source positions JavaScript tooling expects.
 
+use std::cell::Cell;
+
 /// Line starts of a source text, for converting byte offsets to a zero-based
 /// line and UTF-16 column.
 ///
 /// A line ends after `\n`, after `\r\n`, or after a lone `\r`. The index is
-/// built once, so a lookup costs a binary search plus one line of text rather
-/// than a scan from the start of the source.
+/// built once, so a lookup costs a binary search rather than a scan from the
+/// start of the source.
+///
+/// The column is the UTF-16 length of the line up to the offset. Counting it
+/// from the line start on every lookup is quadratic in the line length, and a
+/// minified document or a long paragraph is one line with many nodes. So ASCII
+/// sources take the byte distance, and all others continue from the previous
+/// answer: the renderer asks in document order, which reads each line once.
 pub(super) struct LineIndex<'a> {
     source: &'a str,
     starts: Vec<usize>,
+    ascii: bool,
+    last: Cell<Lookup>,
+}
+
+/// A character boundary and the position it has.
+#[derive(Clone, Copy, Default)]
+struct Lookup {
+    offset: usize,
+    line: usize,
+    column: usize,
 }
 
 impl<'a> LineIndex<'a> {
@@ -22,7 +40,12 @@ impl<'a> LineIndex<'a> {
             }
             starts.push(index + 1);
         }
-        Self { source, starts }
+        Self {
+            source,
+            starts,
+            ascii: source.is_ascii(),
+            last: Cell::new(Lookup::default()),
+        }
     }
 
     /// The line and UTF-16 column of a byte offset. An offset inside a
@@ -32,12 +55,40 @@ impl<'a> LineIndex<'a> {
         while !self.source.is_char_boundary(offset) {
             offset += 1;
         }
-        let line = self.starts.partition_point(|start| *start <= offset) - 1;
-        let column = self.source[self.starts[line]..offset]
-            .encode_utf16()
-            .count();
+        let last = self.last.get();
+        let continues = last.offset <= offset
+            && self
+                .starts
+                .get(last.line + 1)
+                .is_none_or(|next| offset < *next);
+        let line = if continues {
+            last.line
+        } else {
+            self.starts.partition_point(|start| *start <= offset) - 1
+        };
+        let column = if self.ascii {
+            offset - self.starts[line]
+        } else if continues {
+            last.column + utf16_len(&self.source[last.offset..offset])
+        } else {
+            utf16_len(&self.source[self.starts[line]..offset])
+        };
+        self.last.set(Lookup {
+            offset,
+            line,
+            column,
+        });
         (to_u32(line), to_u32(column))
     }
+}
+
+/// UTF-16 code units of `text`: one for each character's lead byte, and a
+/// second one for characters outside the BMP, whose lead byte is `0xF0` or
+/// above.
+fn utf16_len(text: &str) -> usize {
+    text.bytes()
+        .map(|byte| usize::from(byte & 0xC0 != 0x80) + usize::from(byte >= 0xF0))
+        .sum()
 }
 
 pub(super) fn to_u32(value: usize) -> u32 {
@@ -111,6 +162,27 @@ mod tests {
                     scanned(source, offset),
                     "{source:?} at {offset}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn a_position_does_not_depend_on_the_lookup_before_it() {
+        for source in ["ab\ncd\r\ne", "a😀ü\n\nb日本\rc 🧪d"] {
+            let offsets: Vec<_> = (0..=source.len())
+                // See above: no node starts between `\r` and `\n`.
+                .filter(|&at| !(at > 0 && source.as_bytes()[at - 1..].starts_with(b"\r\n")))
+                .collect();
+            for &first in &offsets {
+                for &second in &offsets {
+                    let index = LineIndex::new(source);
+                    index.position(first);
+                    assert_eq!(
+                        index.position(second),
+                        scanned(source, second),
+                        "{source:?} at {second} after {first}"
+                    );
+                }
             }
         }
     }
