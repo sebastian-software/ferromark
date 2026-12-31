@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import patch
 
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent
+REPOSITORY = ROOT.parents[1]
 
 
 def load(name):
@@ -23,6 +24,31 @@ def load(name):
 RUN = load("run")
 PREPARE = load("prepare")
 MAKE_CORPUS = load("make_corpus")
+
+
+class WorkerOptions(unittest.TestCase):
+    """The workers compile against the current core only when someone runs a
+    round, so a renamed or removed option would go unnoticed until then."""
+
+    def test_workers_name_only_options_the_core_still_has(self):
+        core = {
+            "ParserOptions": REPOSITORY / "src/parser/options.rs",
+            "HtmlRendererOptions": REPOSITORY / "src/renderer/html/options.rs",
+        }
+        for worker in (
+            ROOT / "worker.rs",
+            ROOT.parent / "simd-round/worker.rs",
+            ROOT.parent / "simd-round/allocation_worker.rs",
+        ):
+            for name, source in core.items():
+                fields = set(re.findall(r"^    pub (\w+):", source.read_text(), re.MULTILINE))
+                literals = re.findall(rf"\b{name} \{{\n(.*?)\n\s*\.\.", worker.read_text(), re.DOTALL)
+                self.assertTrue(literals, f"no {name} literal in {worker}")
+                used = {
+                    field for literal in literals
+                    for field in re.findall(r"^\s*(\w+):", literal, re.MULTILINE)
+                }
+                self.assertLessEqual(used, fields, f"{worker} sets unknown {name} fields")
 
 
 class RunnerGuards(unittest.TestCase):
@@ -148,6 +174,23 @@ class RunnerGuards(unittest.TestCase):
             for shape in ("plain", "sparse", "disabled"):
                 for size in (4096, 16000):
                     self.assertIn(f"scanner-opt-{bits}-{shape}-{size}", cases)
+
+    def test_node_default_replay_repeats_every_broad_document(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "corpus.json"
+            with patch.object(sys, "argv", [
+                "make_corpus.py", str(output), "--include-node-default-broad",
+            ]):
+                MAKE_CORPUS.main()
+            cases = json.loads(output.read_text())["cases"]
+        broad = {case["name"]: case["input"] for case in cases if case["suite"] == "broad"}
+        replays = [case for case in cases if case["suite"] == "node-default-broad"]
+        self.assertEqual(len(broad), 57)
+        self.assertEqual({case["profile"] for case in replays}, {"node-default"})
+        self.assertEqual(
+            {case["name"].removeprefix("node-default-broad--"): case["input"] for case in replays},
+            broad,
+        )
 
     def test_generated_container_corpus_covers_container_edges_and_filter(self):
         with tempfile.TemporaryDirectory() as directory:

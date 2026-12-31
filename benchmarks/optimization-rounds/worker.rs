@@ -59,11 +59,17 @@ impl Engine {
                 math: true,
                 definition_lists: true,
                 heading_attributes: true,
-                wiki_links: true,
                 cjk_emphasis: true,
                 ..ParserOptions::gfm()
             },
             "mdx" => ParserOptions::mdx(),
+            // The Node addon's defaults, `addon_defaults` in
+            // `node/native/src/options.rs`: with `html_options` below, the
+            // configuration of a `toHtml` call without options.
+            "node-default" => ParserOptions {
+                autolinks: false,
+                ..ParserOptions::gfm_spec()
+            },
             profile if profile.starts_with("opt-") => {
                 let bits: u8 = profile[4..].parse().expect("option bits");
                 assert!(bits < 8);
@@ -79,6 +85,14 @@ impl Engine {
     }
 
     fn html_options(profile: &str) -> HtmlRendererOptions {
+        if profile == "node-default" {
+            return HtmlRendererOptions {
+                sanitize: true,
+                heading_ids: true,
+                callouts: true,
+                ..HtmlRendererOptions::gfm_spec()
+            };
+        }
         HtmlRendererOptions {
             xhtml: true,
             hard_break: "<br />\n".into(),

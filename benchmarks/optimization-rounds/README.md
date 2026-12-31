@@ -22,7 +22,8 @@ candidate; then run, using fresh output directories:
 
 ```sh
 python3 benchmarks/optimization-rounds/make_corpus.py /tmp/fmv2-corpus.json \
-  --include-scanner-diagnostics --include-autolink-broad --include-container-diagnostics
+  --include-scanner-diagnostics --include-autolink-broad --include-container-diagnostics \
+  --include-node-default-broad
 python3 benchmarks/optimization-rounds/prepare.py \
   --baseline-path /tmp/fmv2-baseline --candidate-path /tmp/fmv2-candidate \
   --out /tmp/fmv2-build
@@ -32,7 +33,7 @@ python3 benchmarks/optimization-rounds/run.py \
 python3 -m unittest discover -s benchmarks/optimization-rounds -p 'test_*.py'
 ```
 
-The full command above measures all four stages for all 233 cases and takes
+The full command above measures all four stages for all 290 cases and takes
 several minutes. The optional container set contains 26 generated inputs for
 blockquote, list, tab, lazy-continuation, GFM-table and line-comment shapes.
 `--filter REGEX` and `--modes fresh reuse parse render` select subsets. The
@@ -68,7 +69,10 @@ diagnostics. `autolink` uses CommonMark parsing and enables renderer bare-URL
 recognition; other HTML comparison options stay fixed. The 57 `autolink-broad`
 replays use that profile even when the original case used GFM, so they form a
 separate within-profile comparison, not another sample in the original broad
-geometric mean. Authored diagnostics, including the optional container set,
+geometric mean. `node-default` is what the Node package renders without options:
+strict GFM without autolink literals, sanitized, with heading IDs and callouts.
+No other profile sanitizes. Its 57 `node-default-broad` replays are likewise a
+comparison of their own. Authored diagnostics, including the optional container set,
 are also excluded from broad means.
 
 `allocations.py` uses the prior global counting allocator in a separate worker;
