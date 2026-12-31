@@ -7,7 +7,7 @@ use std::str::FromStr;
 
 use ferromark::ast::{Document, Node, Span};
 
-use crate::prose::raw_html_text_spans;
+use crate::prose::{overlaps_any, raw_html_text_spans};
 use crate::{BoxError, TextRun, TransformContext, TransformPass};
 
 /// A supported language for the optional typography pass.
@@ -986,9 +986,7 @@ fn collect_inline_items<'arena, const GUILLEMET_DIGRAPHS: bool>(
                 let is_raw_html = !raw_html_spans.is_empty()
                     && !text.value.is_empty()
                     && !text.span.is_empty()
-                    && raw_html_spans
-                        .iter()
-                        .any(|span| text.span.start < span.end && span.start < text.span.end);
+                    && overlaps_any(text.span, raw_html_spans);
                 let (protected, protected_urls) = if GUILLEMET_DIGRAPHS {
                     let urls = context.find_autolink_ranges(text.value);
                     let protected = if is_raw_html {
@@ -1029,12 +1027,8 @@ fn collect_inline_items<'arena, const GUILLEMET_DIGRAPHS: bool>(
             }
 
             let run = TextRun::from_slice(&nodes[run_start..run_end], run_start..run_end);
-            let is_raw_html = !raw_html_spans.is_empty() && {
-                let run_span = run.source_span();
-                raw_html_spans
-                    .iter()
-                    .any(|span| run_span.start < span.end && span.start < run_span.end)
-            };
+            let is_raw_html =
+                !raw_html_spans.is_empty() && overlaps_any(run.source_span(), raw_html_spans);
             let protected_urls = GUILLEMET_DIGRAPHS.then(|| run.protected_url_ranges(context));
             let protected = if is_raw_html {
                 std::iter::once(0..run.value().len()).collect()
