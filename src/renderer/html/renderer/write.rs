@@ -230,8 +230,14 @@ impl HtmlRenderer {
             return url;
         }
 
-        let trimmed =
-            url.trim_matches(|ch: char| ch.is_ascii_control() || ch.is_ascii_whitespace());
+        // Almost no URL has anything to trim, and both ends show that.
+        let bytes = url.as_bytes();
+        let trims = |byte: Option<&u8>| byte.is_some_and(|&byte| byte <= b' ' || byte == 0x7F);
+        let trimmed = if trims(bytes.first()) || trims(bytes.last()) {
+            url.trim_matches(|ch: char| ch.is_ascii_control() || ch.is_ascii_whitespace())
+        } else {
+            url
+        };
 
         if Self::is_safe_url(trimmed) {
             trimmed
@@ -241,18 +247,24 @@ impl HtmlRenderer {
     }
 
     pub(in crate::renderer::html::renderer) fn is_safe_url(url: &str) -> bool {
-        if url.bytes().any(|byte| byte.is_ascii_control()) {
+        let bytes = url.as_bytes();
+        // Reads every byte instead of stopping at a control byte: URLs with
+        // one are rare, and a loop without an exit compiles to vector compares.
+        let has_control = bytes
+            .iter()
+            .fold(false, |found, byte| found | byte.is_ascii_control());
+        if has_control {
             return false;
         }
 
-        let Some(colon_index) = url.find(':') else {
-            return true;
+        // Only a colon in front of every path marker ends a scheme.
+        let colon_index = match bytes
+            .iter()
+            .position(|byte| matches!(byte, b':' | b'/' | b'?' | b'#'))
+        {
+            Some(index) if bytes[index] == b':' => index,
+            _ => return true,
         };
-
-        let first_path_marker = url.find(&['/', '?', '#'][..]).unwrap_or(usize::MAX);
-        if first_path_marker < colon_index {
-            return true;
-        }
 
         // Every allowed scheme is ASCII and at most six bytes. Normalize
         // into bounded stack storage instead of allocating for each link.
