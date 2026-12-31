@@ -31,10 +31,7 @@ pub fn is_in_raw_html(run: &TextRun<'_, '_>, raw_html_spans: &[Span]) -> bool {
         return false;
     }
     let run_span = run.source_span();
-    !run_span.is_empty()
-        && raw_html_spans
-            .iter()
-            .any(|span| run_span.start < span.end && span.start < run_span.end)
+    !run_span.is_empty() && overlaps_any(run_span, raw_html_spans)
 }
 
 fn visit_block_children<'arena, F>(
@@ -440,7 +437,38 @@ pub fn raw_html_text_spans(document: &Document<'_>, visit_link_labels: bool) -> 
         &mut open_tags,
         &mut spans,
     );
+    normalize_spans(&mut spans);
     spans
+}
+
+/// Sorts `spans` and merges overlapping ones, as [`overlaps_any`] requires.
+///
+/// Parsed text already arrives in source order and disjoint. Table captions,
+/// figure captions and trees rewritten by an earlier pass may not.
+fn normalize_spans(spans: &mut Vec<Span>) {
+    if spans.is_sorted_by(|left, right| left.end <= right.start) {
+        return;
+    }
+    spans.sort_unstable_by_key(|span| span.start);
+    spans.dedup_by(|next, kept| {
+        let overlaps = next.start < kept.end;
+        if overlaps {
+            kept.end = kept.end.max(next.end);
+        }
+        overlaps
+    });
+}
+
+/// Whether `span` overlaps one of `spans`, the sorted and disjoint result of
+/// [`raw_html_text_spans`].
+///
+/// Every text run asks this, so a linear search is quadratic in a document
+/// with inline HTML throughout.
+pub fn overlaps_any(span: Span, spans: &[Span]) -> bool {
+    let candidate = spans.partition_point(|other| other.end <= span.start);
+    spans
+        .get(candidate)
+        .is_some_and(|other| other.start < span.end)
 }
 
 fn collect_scoped_raw_html_text_spans(
@@ -652,4 +680,42 @@ fn is_void_html_tag(name: &str) -> bool {
 
 fn is_url_label(url: &str, children: &[Node<'_>]) -> bool {
     matches!(children, [Node::Text(text)] if text.value == url)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Span, normalize_spans, overlaps_any};
+
+    #[test]
+    fn overlap_search_matches_a_scan_of_the_collected_spans() {
+        let collected: [&[(u32, u32)]; 7] = [
+            &[],
+            &[(3, 5)],
+            &[(0, 2), (2, 4), (7, 9)],
+            // Out of order, as a caption visited before its rows.
+            &[(8, 11), (1, 3), (4, 6)],
+            // Overlapping and nested, as a custom pass may leave them.
+            &[(2, 9), (3, 4), (8, 12)],
+            &[(5, 6), (5, 9), (0, 1)],
+            &[(1, 4), (1, 4)],
+        ];
+        for spans in collected {
+            let original: Vec<_> = spans.iter().map(|&(a, b)| Span::new(a, b)).collect();
+            let mut normalized = original.clone();
+            normalize_spans(&mut normalized);
+            assert!(normalized.is_sorted_by(|a, b| a.end <= b.start));
+            for start in 0..14 {
+                for end in start..14 {
+                    let expected = original
+                        .iter()
+                        .any(|span| start < span.end && span.start < end);
+                    assert_eq!(
+                        overlaps_any(Span::new(start, end), &normalized),
+                        expected,
+                        "{start}..{end} in {spans:?}"
+                    );
+                }
+            }
+        }
+    }
 }
