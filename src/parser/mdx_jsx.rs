@@ -482,6 +482,10 @@ impl<'a> Parser<'a> {
         let bytes = self.source.as_bytes();
         let mut cursor = start;
         while cursor < end {
+            cursor += plain_run_len(&bytes[cursor..end]);
+            if cursor == end {
+                break;
+            }
             match bytes[cursor] {
                 b'\\' => cursor = (cursor + 2).min(end),
                 b'`' => {
@@ -523,5 +527,56 @@ impl<'a> Parser<'a> {
             }
         }
         Ok(end)
+    }
+}
+
+/// Bytes a paragraph boundary has to look at: an escape, a code span, an
+/// expression or a tag.
+#[cfg(feature = "jsx")]
+#[allow(clippy::needless_bitwise_bool)] // lets a whole chunk compile to vector compares
+const fn opens_mdx_construct(byte: u8) -> bool {
+    (byte == b'\\') | (byte == b'`') | (byte == b'{') | (byte == b'<')
+}
+
+/// Length of the prefix of `bytes` without any [`opens_mdx_construct`] byte.
+#[cfg(feature = "jsx")]
+fn plain_run_len(bytes: &[u8]) -> usize {
+    const CHUNK: usize = 16;
+    let clean = bytes
+        .chunks_exact(CHUNK)
+        .take_while(|chunk| {
+            !chunk
+                .iter()
+                .fold(false, |found, &byte| found | opens_mdx_construct(byte))
+        })
+        .count()
+        * CHUNK;
+    bytes[clean..]
+        .iter()
+        .position(|&byte| opens_mdx_construct(byte))
+        .map_or(bytes.len(), |offset| clean + offset)
+}
+
+#[cfg(all(test, feature = "jsx"))]
+mod plain_run_tests {
+    use super::plain_run_len;
+
+    #[test]
+    fn a_plain_run_ends_at_the_first_construct_byte() {
+        for len in 0..50 {
+            let plain = "a".repeat(len).into_bytes();
+            assert_eq!(plain_run_len(&plain), len);
+            for at in 0..len {
+                for stop in *b"\\`{<" {
+                    let mut bytes = plain.clone();
+                    bytes[at] = stop;
+                    // A later construct must not win over the first one.
+                    bytes[len - 1] = b'{';
+                    assert_eq!(plain_run_len(&bytes), at, "{stop} at {at} of {len}");
+                }
+            }
+        }
+        let text = "übergrößen }>|= 日本語";
+        assert_eq!(plain_run_len(text.as_bytes()), text.len());
     }
 }
