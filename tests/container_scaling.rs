@@ -12,9 +12,8 @@
 //!
 //! Heap use is measured through a counting allocator, so the memory guard
 //! holds on every platform; time is compared between two sizes of the same
-//! shape using the median of five paired samples, so an isolated slow sample
-//! cannot fail it and a quadratic regression cannot pass it. The two sizes
-//! are timed in alternation, one measurement at a time (see `support/timing.rs`).
+//! shape, one measurement at a time, in a way that keeps the load of a shared
+//! runner out of the ratio (see `support/timing.rs`).
 
 // The counting allocator is the one `unsafe` item in the test suite: it
 // forwards every call to the system allocator unchanged and only keeps two
@@ -23,6 +22,7 @@
 #![allow(unsafe_code, clippy::cast_precision_loss)]
 
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::thread;
@@ -64,30 +64,29 @@ static GLOBAL: CountingAllocator = CountingAllocator;
 /// what the quadratic shapes needed.
 const BUDGET: Duration = Duration::from_secs(20);
 
-/// Parses and renders on a worker thread so a regression fails the suite in
-/// bounded time instead of hanging it. The worker frees the document before
-/// it reports, so nothing it allocated outlives the measurement.
-fn time_once(source: &str, options: &ParserOptions) -> Duration {
+/// Parses and renders `runs` times in a row on a worker thread, so a regression
+/// fails the suite in bounded time instead of hanging it. The worker frees each
+/// document before it reports, so nothing it allocated outlives the measurement.
+fn time_runs(source: &str, options: &ParserOptions, runs: u32) -> Duration {
     let owned = source.to_owned();
     let options = options.clone();
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
-        let timed = {
-            let started = Instant::now();
+        let started = Instant::now();
+        for _ in 0..runs {
             let allocator = Allocator::for_source_len(owned.len());
-            let document = Parser::with_options(&allocator, &owned, options)
+            let document = Parser::with_options(&allocator, &owned, options.clone())
                 .parse()
                 .expect("the shape should parse");
-            let html = HtmlRenderer::new().render(&document);
-            (html.len(), started.elapsed())
-        };
+            black_box(HtmlRenderer::new().render(&document));
+        }
+        let elapsed = started.elapsed();
         drop(owned);
-        let _ = sender.send(timed);
+        let _ = sender.send(elapsed);
     });
-    let (_, elapsed) = receiver
+    receiver
         .recv_timeout(BUDGET)
-        .expect("the shape should parse in bounded time, not quadratic time");
-    elapsed
+        .expect("the shape should parse in bounded time, not quadratic time")
 }
 
 /// Asserts that four times the input costs well under sixteen times the
@@ -98,13 +97,14 @@ fn assert_linear(label: &str, small: &str, large: &str, options: &ParserOptions)
         (3.9..=4.1).contains(&size_ratio),
         "{label}: the large input should be 4x, got x{size_ratio:.2}"
     );
-    let estimate = timing::median_of_pairs(
-        5,
-        || time_once(small, options),
-        || time_once(large, options),
+    let estimate = timing::compare(
+        8.0,
+        4,
+        |runs| time_runs(small, options, runs),
+        || time_runs(large, options, 1),
     );
     assert!(
-        estimate.ratio < 8.0,
+        estimate.is_within_bound(),
         "{label}: {} bytes vs {} bytes. {estimate}",
         small.len(),
         large.len()

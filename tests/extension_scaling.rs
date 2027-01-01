@@ -118,18 +118,20 @@ fn definition_run(bytes: usize) -> String {
     out
 }
 
-/// Parses on a worker thread so a regression fails the suite in bounded
-/// time instead of hanging it.
-fn parse_within_budget(source: &str, options: &ParserOptions) -> Duration {
+/// Parses `runs` times in a row on a worker thread, so a regression fails the
+/// suite in bounded time instead of hanging it.
+fn parse_within_budget(source: &str, options: &ParserOptions, runs: u32) -> Duration {
     let owned = source.to_string();
     let options = options.clone();
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let started = Instant::now();
-        let allocator = Allocator::new();
-        let parsed = Parser::with_options(&allocator, &owned, options)
-            .parse()
-            .is_ok();
+        let parsed = (0..runs).all(|_| {
+            let allocator = Allocator::new();
+            Parser::with_options(&allocator, &owned, options.clone())
+                .parse()
+                .is_ok()
+        });
         let _ = sender.send((parsed, started.elapsed()));
     });
     let (parsed, elapsed) = receiver
@@ -145,10 +147,11 @@ fn assert_linear(name: &str, options: &ParserOptions, shape: impl Fn(usize) -> S
     // One shape is timed at a time; the parses that only check output are
     // too short to disturb them.
     let (small_source, large_source) = (shape(SMALL), shape(LARGE));
-    let estimate = timing::median_of_pairs(
-        5,
-        || parse_within_budget(&small_source, options),
-        || parse_within_budget(&large_source, options),
+    let estimate = timing::compare(
+        8.0,
+        4,
+        |runs| parse_within_budget(&small_source, options, runs),
+        || parse_within_budget(&large_source, options, 1),
     );
 
     assert!(
@@ -156,7 +159,7 @@ fn assert_linear(name: &str, options: &ParserOptions, shape: impl Fn(usize) -> S
         "{name}: 128 KiB exceeded the {SANITY:?} bound. {estimate}"
     );
     assert!(
-        estimate.ratio < 8.0,
+        estimate.is_within_bound(),
         "{name}: {estimate}. Linear is about x4, quadratic about x16."
     );
 }
