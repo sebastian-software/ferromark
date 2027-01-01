@@ -93,12 +93,12 @@ async function collectProfile() {
   const host = hostTriple();
   const profdata = llvmProfdata(host);
   const requested = process.env.FERROMARK_RUST_TARGET;
+  const target = trainingTarget(host, requested);
 
   // A profile only applies to code whose Cargo unit hash matches, and that hash
   // covers the Cargo profile and the target triple. The training build must
   // therefore use `release-node` and `--target`, exactly as `napi build` always
-  // does. It cannot use a cross-compiled triple, because the instrumented binary
-  // has to run on this machine.
+  // does, and a triple whose binaries run on this machine.
   const workDir = path.join(repoRoot, "target", "pgo");
   const profrawDir = path.join(workDir, "profraw");
   const corpusDir = path.join(workDir, "corpus");
@@ -119,15 +119,15 @@ async function collectProfile() {
     "pgo-train",
     "--locked",
     "--target",
-    host,
+    target,
   ];
   const instrumentedEnv = { ...process.env, CARGO_TARGET_DIR: instrumentedDir };
   setRustflags(instrumentedEnv, `-Cprofile-generate=${profrawDir}`);
-  console.log(`PGO: building the instrumented training binary for ${host}`);
+  console.log(`PGO: building the instrumented training binary for ${target}`);
   run("cargo", cargoArgs, { cwd: repoRoot, env: instrumentedEnv });
 
   const documents = await writeCorpus(corpusDir);
-  const binary = path.join(instrumentedDir, host, "release-node", `pgo_train${exe}`);
+  const binary = path.join(instrumentedDir, target, "release-node", `pgo_train${exe}`);
   console.log(`PGO: training on ${documents} corpus documents, ${trainingMilliseconds} ms each`);
   run(binary, [corpusDir, String(trainingMilliseconds)]);
 
@@ -140,14 +140,14 @@ async function collectProfile() {
   run(profdata, ["merge", "-o", merged, ...raw.map((name) => path.join(profrawDir, name))]);
   const { size } = await stat(merged);
   console.log(`PGO: merged ${raw.length} raw profile(s) into ${merged} (${size} bytes)`);
-  if (requested && requested !== host) {
+  if (requested && requested !== target) {
     console.log(
       `PGO: ${requested} is cross-compiled from ${host}. ` +
-        "The unit hash of a profile collected on the host does not match a different " +
+        `The unit hash of a profile collected for ${target} does not match a different ` +
         "triple, so those functions build without profile data.",
     );
   } else {
-    console.log(`PGO: the profile was collected for ${host}, the triple this addon is built for`);
+    console.log(`PGO: the profile was collected for ${target}, the triple this addon is built for`);
   }
   return merged;
 }
@@ -164,6 +164,15 @@ async function writeCorpus(corpusDir) {
     }),
   );
   return corpus.cases.length;
+}
+
+/**
+ * The triple to train for: the one the addon is built for if this machine can
+ * run its binaries, else the host. A musl binary links its C library statically,
+ * so a GNU host of the same architecture runs it like one of its own.
+ */
+function trainingTarget(host, requested) {
+  return requested === host.replace(/-linux-gnu$/, "-linux-musl") ? requested : host;
 }
 
 function hostTriple() {
