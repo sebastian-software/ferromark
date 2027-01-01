@@ -1,0 +1,1107 @@
+{
+ "baseline": "24ddf69c",
+ "candidate": "cd7e19af",
+ "unit": "microseconds per document, best of 120 batches of 4 calls, parsing not included",
+ "documents": {
+  "jsx": {
+   "comment-ack": [
+    0.27,
+    0.25
+   ],
+   "comment-checklist": [
+    1.73,
+    0.99
+   ],
+   "comment-incident": [
+    2.96,
+    1.78
+   ],
+   "comment-inline-code": [
+    0.86,
+    0.41
+   ],
+   "comment-links": [
+    0.96,
+    0.51
+   ],
+   "comment-question": [
+    0.3,
+    0.21
+   ],
+   "comment-quote": [
+    0.59,
+    0.34
+   ],
+   "comment-reproduction": [
+    1.02,
+    0.69
+   ],
+   "comment-review-long": [
+    1.67,
+    0.77
+   ],
+   "comment-review": [
+    0.47,
+    0.27
+   ],
+   "comment-table": [
+    2.28,
+    1.19
+   ],
+   "comment-unicode": [
+    1.29,
+    0.67
+   ],
+   "guard-angle-link": [
+    0.3,
+    0.25
+   ],
+   "legacy-contributing": [
+    29.91,
+    14.8
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    4.47,
+    2.75
+   ],
+   "legacy-docs-markdown-extensions": [
+    12.19,
+    6.35
+   ],
+   "legacy-docs-mdx": [
+    25.07,
+    10.62
+   ],
+   "legacy-docs-migration-0-2": [
+    8.12,
+    4.64
+   ],
+   "legacy-docs-migration-0-3": [
+    10.18,
+    4.88
+   ],
+   "legacy-docs-migration-0-4": [
+    27.42,
+    13.4
+   ],
+   "legacy-docs-migration-0-8": [
+    9.96,
+    5.34
+   ],
+   "legacy-docs-readme-theme": [
+    7.54,
+    3.88
+   ],
+   "legacy-docs-readme": [
+    11.47,
+    4.84
+   ],
+   "legacy-docs-releasing": [
+    15.41,
+    6.71
+   ],
+   "legacy-node-ferromark-readme": [
+    43.21,
+    15.79
+   ],
+   "rust-book-appendix-02-operators": [
+    103.15,
+    33.6
+   ],
+   "rust-book-ch00-00-introduction": [
+    28.75,
+    13.9
+   ],
+   "rust-book-ch03-04-comments": [
+    1.53,
+    0.99
+   ],
+   "rust-book-ch17-00-async-await": [
+    19.72,
+    8.84
+   ],
+   "typescript-handbook-advanced-types": [
+    175.93,
+    68.48
+   ],
+   "typescript-handbook-compiler-options": [
+    661.78,
+    258.79
+   ],
+   "typescript-handbook-the-handbook": [
+    10.93,
+    4.45
+   ],
+   "typescript-handbook-typescript-5-0": [
+    216.82,
+    87.19
+   ],
+   "vite-docs-api-plugin": [
+    143.99,
+    53.01
+   ],
+   "vite-docs-features": [
+    206.28,
+    82.98
+   ],
+   "vite-docs-performance": [
+    30.15,
+    10.33
+   ],
+   "vite-docs-philosophy": [
+    19.42,
+    4.26
+   ],
+   "vue-docs-reactivity-in-depth": [
+    96.64,
+    38.56
+   ],
+   "vue-docs-slots": [
+    79.55,
+    35.81
+   ],
+   "vue-docs-suspense": [
+    40.54,
+    13.94
+   ],
+   "vue-docs-ways-of-using-vue": [
+    18.07,
+    6.03
+   ],
+   "wiki-chess-article-body": [
+    779.79,
+    126.51
+   ],
+   "wiki-chess-first-paragraph": [
+    13.07,
+    2.1
+   ],
+   "wiki-chess-lead": [
+    42.26,
+    5.7
+   ],
+   "wiki-chess-plain-prose": [
+    88.86,
+    25.21
+   ],
+   "wiki-rainbow-article-body": [
+    267.73,
+    45.45
+   ],
+   "wiki-rainbow-first-paragraph": [
+    7.2,
+    1.39
+   ],
+   "wiki-rainbow-lead": [
+    10.25,
+    2.48
+   ],
+   "wiki-rainbow-plain-prose": [
+    36.39,
+    10.48
+   ],
+   "wiki-tea-article-body": [
+    562.21,
+    71.41
+   ],
+   "wiki-tea-first-paragraph": [
+    17.91,
+    2.24
+   ],
+   "wiki-tea-lead": [
+    140.93,
+    10.64
+   ],
+   "wiki-tea-plain-prose": [
+    42.68,
+    12.56
+   ],
+   "wiki-volcano-article-body": [
+    545.05,
+    85.15
+   ],
+   "wiki-volcano-first-paragraph": [
+    47.44,
+    3.67
+   ],
+   "wiki-volcano-lead": [
+    54.73,
+    4.96
+   ],
+   "wiki-volcano-plain-prose": [
+    53.07,
+    15.57
+   ]
+  },
+  "text": {
+   "comment-ack": [
+    0.22,
+    0.06
+   ],
+   "comment-checklist": [
+    0.9,
+    0.34
+   ],
+   "comment-incident": [
+    3.27,
+    1.04
+   ],
+   "comment-inline-code": [
+    0.83,
+    0.39
+   ],
+   "comment-links": [
+    0.75,
+    0.32
+   ],
+   "comment-question": [
+    0.55,
+    0.08
+   ],
+   "comment-quote": [
+    0.9,
+    0.22
+   ],
+   "comment-reproduction": [
+    0.7,
+    0.25
+   ],
+   "comment-review-long": [
+    2.45,
+    0.49
+   ],
+   "comment-review": [
+    0.83,
+    0.2
+   ],
+   "comment-table": [
+    0.82,
+    0.4
+   ],
+   "comment-unicode": [
+    0.95,
+    0.44
+   ],
+   "guard-angle-link": [
+    0.08,
+    0.05
+   ],
+   "legacy-contributing": [
+    21.19,
+    8.0
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    4.82,
+    2.22
+   ],
+   "legacy-docs-markdown-extensions": [
+    9.78,
+    4.2
+   ],
+   "legacy-docs-mdx": [
+    14.6,
+    5.06
+   ],
+   "legacy-docs-migration-0-2": [
+    4.77,
+    2.76
+   ],
+   "legacy-docs-migration-0-3": [
+    5.5,
+    2.58
+   ],
+   "legacy-docs-migration-0-4": [
+    13.28,
+    6.74
+   ],
+   "legacy-docs-migration-0-8": [
+    4.92,
+    2.77
+   ],
+   "legacy-docs-readme-theme": [
+    7.11,
+    2.61
+   ],
+   "legacy-docs-readme": [
+    4.59,
+    2.51
+   ],
+   "legacy-docs-releasing": [
+    10.35,
+    4.61
+   ],
+   "legacy-node-ferromark-readme": [
+    20.41,
+    8.51
+   ],
+   "rust-book-appendix-02-operators": [
+    21.78,
+    11.05
+   ],
+   "rust-book-ch00-00-introduction": [
+    31.29,
+    9.49
+   ],
+   "rust-book-ch03-04-comments": [
+    1.25,
+    0.75
+   ],
+   "rust-book-ch17-00-async-await": [
+    24.9,
+    5.79
+   ],
+   "typescript-handbook-advanced-types": [
+    71.86,
+    32.73
+   ],
+   "typescript-handbook-compiler-options": [
+    111.43,
+    106.33
+   ],
+   "typescript-handbook-the-handbook": [
+    15.02,
+    3.48
+   ],
+   "typescript-handbook-typescript-5-0": [
+    107.11,
+    40.02
+   ],
+   "vite-docs-api-plugin": [
+    60.09,
+    24.97
+   ],
+   "vite-docs-features": [
+    90.61,
+    36.56
+   ],
+   "vite-docs-performance": [
+    20.53,
+    6.61
+   ],
+   "vite-docs-philosophy": [
+    9.71,
+    3.43
+   ],
+   "vue-docs-reactivity-in-depth": [
+    50.28,
+    16.01
+   ],
+   "vue-docs-slots": [
+    33.01,
+    11.81
+   ],
+   "vue-docs-suspense": [
+    20.5,
+    8.08
+   ],
+   "vue-docs-ways-of-using-vue": [
+    16.52,
+    4.44
+   ],
+   "wiki-chess-article-body": [
+    270.52,
+    78.8
+   ],
+   "wiki-chess-first-paragraph": [
+    2.04,
+    1.23
+   ],
+   "wiki-chess-lead": [
+    6.23,
+    2.82
+   ],
+   "wiki-chess-plain-prose": [
+    236.0,
+    23.52
+   ],
+   "wiki-rainbow-article-body": [
+    128.7,
+    28.07
+   ],
+   "wiki-rainbow-first-paragraph": [
+    1.71,
+    1.02
+   ],
+   "wiki-rainbow-lead": [
+    3.74,
+    1.53
+   ],
+   "wiki-rainbow-plain-prose": [
+    114.52,
+    11.33
+   ],
+   "wiki-tea-article-body": [
+    135.86,
+    40.5
+   ],
+   "wiki-tea-first-paragraph": [
+    1.49,
+    1.3
+   ],
+   "wiki-tea-lead": [
+    7.73,
+    4.45
+   ],
+   "wiki-tea-plain-prose": [
+    124.41,
+    11.82
+   ],
+   "wiki-volcano-article-body": [
+    156.78,
+    45.51
+   ],
+   "wiki-volcano-first-paragraph": [
+    4.26,
+    1.86
+   ],
+   "wiki-volcano-lead": [
+    7.86,
+    2.49
+   ],
+   "wiki-volcano-plain-prose": [
+    141.93,
+    14.96
+   ]
+  },
+  "projection": {
+   "comment-ack": [
+    0.1,
+    0.05
+   ],
+   "comment-checklist": [
+    0.5,
+    0.17
+   ],
+   "comment-incident": [
+    1.29,
+    0.27
+   ],
+   "comment-inline-code": [
+    0.34,
+    0.09
+   ],
+   "comment-links": [
+    0.34,
+    0.14
+   ],
+   "comment-question": [
+    0.19,
+    0.04
+   ],
+   "comment-quote": [
+    0.32,
+    0.08
+   ],
+   "comment-reproduction": [
+    0.42,
+    0.08
+   ],
+   "comment-review-long": [
+    1.05,
+    0.21
+   ],
+   "comment-review": [
+    0.32,
+    0.07
+   ],
+   "comment-table": [
+    0.54,
+    0.18
+   ],
+   "comment-unicode": [
+    0.4,
+    0.14
+   ],
+   "guard-angle-link": [
+    0.12,
+    0.06
+   ],
+   "legacy-contributing": [
+    10.55,
+    2.26
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    1.82,
+    0.33
+   ],
+   "legacy-docs-markdown-extensions": [
+    4.22,
+    0.88
+   ],
+   "legacy-docs-mdx": [
+    8.0,
+    3.8
+   ],
+   "legacy-docs-migration-0-2": [
+    2.33,
+    0.51
+   ],
+   "legacy-docs-migration-0-3": [
+    2.88,
+    0.65
+   ],
+   "legacy-docs-migration-0-4": [
+    8.98,
+    5.18
+   ],
+   "legacy-docs-migration-0-8": [
+    2.99,
+    0.68
+   ],
+   "legacy-docs-readme-theme": [
+    3.27,
+    0.61
+   ],
+   "legacy-docs-readme": [
+    2.5,
+    0.85
+   ],
+   "legacy-docs-releasing": [
+    5.29,
+    1.53
+   ],
+   "legacy-node-ferromark-readme": [
+    10.61,
+    5.14
+   ],
+   "rust-book-appendix-02-operators": [
+    26.84,
+    11.83
+   ],
+   "rust-book-ch00-00-introduction": [
+    12.3,
+    5.77
+   ],
+   "rust-book-ch03-04-comments": [
+    0.57,
+    0.16
+   ],
+   "rust-book-ch17-00-async-await": [
+    11.94,
+    5.85
+   ],
+   "typescript-handbook-advanced-types": [
+    44.76,
+    25.39
+   ],
+   "typescript-handbook-compiler-options": [
+    197.91,
+    170.67
+   ],
+   "typescript-handbook-the-handbook": [
+    5.11,
+    0.89
+   ],
+   "typescript-handbook-typescript-5-0": [
+    61.1,
+    31.97
+   ],
+   "vite-docs-api-plugin": [
+    39.11,
+    9.54
+   ],
+   "vite-docs-features": [
+    46.38,
+    24.47
+   ],
+   "vite-docs-performance": [
+    9.24,
+    2.41
+   ],
+   "vite-docs-philosophy": [
+    3.51,
+    0.8
+   ],
+   "vue-docs-reactivity-in-depth": [
+    27.53,
+    14.11
+   ],
+   "vue-docs-slots": [
+    27.88,
+    14.23
+   ],
+   "vue-docs-suspense": [
+    9.82,
+    2.67
+   ],
+   "vue-docs-ways-of-using-vue": [
+    5.84,
+    1.34
+   ],
+   "wiki-chess-article-body": [
+    105.72,
+    27.08
+   ],
+   "wiki-chess-first-paragraph": [
+    1.22,
+    0.39
+   ],
+   "wiki-chess-lead": [
+    4.14,
+    1.18
+   ],
+   "wiki-chess-plain-prose": [
+    66.43,
+    6.29
+   ],
+   "wiki-rainbow-article-body": [
+    42.76,
+    9.29
+   ],
+   "wiki-rainbow-first-paragraph": [
+    0.95,
+    0.31
+   ],
+   "wiki-rainbow-lead": [
+    1.95,
+    0.49
+   ],
+   "wiki-rainbow-plain-prose": [
+    29.19,
+    2.15
+   ],
+   "wiki-tea-article-body": [
+    56.03,
+    15.4
+   ],
+   "wiki-tea-first-paragraph": [
+    1.39,
+    0.54
+   ],
+   "wiki-tea-lead": [
+    7.03,
+    2.52
+   ],
+   "wiki-tea-plain-prose": [
+    31.05,
+    2.84
+   ],
+   "wiki-volcano-article-body": [
+    65.66,
+    17.0
+   ],
+   "wiki-volcano-first-paragraph": [
+    2.66,
+    0.72
+   ],
+   "wiki-volcano-lead": [
+    3.9,
+    0.94
+   ],
+   "wiki-volcano-plain-prose": [
+    37.35,
+    3.72
+   ]
+  },
+  "references": {
+   "comment-ack": [
+    0.03,
+    0.0
+   ],
+   "comment-checklist": [
+    0.19,
+    0.03
+   ],
+   "comment-incident": [
+    0.32,
+    0.06
+   ],
+   "comment-inline-code": [
+    0.12,
+    0.02
+   ],
+   "comment-links": [
+    0.34,
+    0.19
+   ],
+   "comment-question": [
+    0.03,
+    0.0
+   ],
+   "comment-quote": [
+    0.06,
+    0.01
+   ],
+   "comment-reproduction": [
+    0.06,
+    0.01
+   ],
+   "comment-review-long": [
+    0.33,
+    0.14
+   ],
+   "comment-review": [
+    0.05,
+    0.01
+   ],
+   "comment-table": [
+    0.43,
+    0.06
+   ],
+   "comment-unicode": [
+    0.22,
+    0.03
+   ],
+   "guard-angle-link": [
+    0.12,
+    0.1
+   ],
+   "legacy-contributing": [
+    4.19,
+    1.46
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    0.69,
+    0.2
+   ],
+   "legacy-docs-markdown-extensions": [
+    1.52,
+    0.46
+   ],
+   "legacy-docs-mdx": [
+    2.58,
+    0.75
+   ],
+   "legacy-docs-migration-0-2": [
+    0.71,
+    0.18
+   ],
+   "legacy-docs-migration-0-3": [
+    0.98,
+    0.23
+   ],
+   "legacy-docs-migration-0-4": [
+    2.9,
+    0.8
+   ],
+   "legacy-docs-migration-0-8": [
+    1.0,
+    0.22
+   ],
+   "legacy-docs-readme-theme": [
+    1.29,
+    0.43
+   ],
+   "legacy-docs-readme": [
+    2.91,
+    1.42
+   ],
+   "legacy-docs-releasing": [
+    2.32,
+    0.52
+   ],
+   "legacy-node-ferromark-readme": [
+    5.25,
+    1.91
+   ],
+   "rust-book-appendix-02-operators": [
+    8.21,
+    2.54
+   ],
+   "rust-book-ch00-00-introduction": [
+    3.85,
+    0.95
+   ],
+   "rust-book-ch03-04-comments": [
+    0.39,
+    0.2
+   ],
+   "rust-book-ch17-00-async-await": [
+    1.83,
+    0.35
+   ],
+   "typescript-handbook-advanced-types": [
+    13.86,
+    3.59
+   ],
+   "typescript-handbook-compiler-options": [
+    1.06,
+    0.67
+   ],
+   "typescript-handbook-the-handbook": [
+    1.85,
+    0.88
+   ],
+   "typescript-handbook-typescript-5-0": [
+    21.75,
+    7.83
+   ],
+   "vite-docs-api-plugin": [
+    18.59,
+    7.45
+   ],
+   "vite-docs-features": [
+    28.48,
+    11.39
+   ],
+   "vite-docs-performance": [
+    4.58,
+    1.65
+   ],
+   "vite-docs-philosophy": [
+    2.92,
+    1.59
+   ],
+   "vue-docs-reactivity-in-depth": [
+    9.73,
+    3.74
+   ],
+   "vue-docs-slots": [
+    8.04,
+    3.5
+   ],
+   "vue-docs-suspense": [
+    4.62,
+    1.41
+   ],
+   "vue-docs-ways-of-using-vue": [
+    3.67,
+    1.79
+   ],
+   "wiki-chess-article-body": [
+    97.38,
+    57.76
+   ],
+   "wiki-chess-first-paragraph": [
+    1.64,
+    0.98
+   ],
+   "wiki-chess-lead": [
+    5.51,
+    3.23
+   ],
+   "wiki-chess-plain-prose": [
+    7.16,
+    1.53
+   ],
+   "wiki-rainbow-article-body": [
+    31.82,
+    18.56
+   ],
+   "wiki-rainbow-first-paragraph": [
+    1.22,
+    0.67
+   ],
+   "wiki-rainbow-lead": [
+    1.94,
+    1.06
+   ],
+   "wiki-rainbow-plain-prose": [
+    2.76,
+    0.51
+   ],
+   "wiki-tea-article-body": [
+    58.09,
+    35.38
+   ],
+   "wiki-tea-first-paragraph": [
+    2.32,
+    1.4
+   ],
+   "wiki-tea-lead": [
+    11.04,
+    6.82
+   ],
+   "wiki-tea-plain-prose": [
+    3.34,
+    0.66
+   ],
+   "wiki-volcano-article-body": [
+    69.34,
+    41.53
+   ],
+   "wiki-volcano-first-paragraph": [
+    3.3,
+    2.01
+   ],
+   "wiki-volcano-lead": [
+    4.12,
+    2.39
+   ],
+   "wiki-volcano-plain-prose": [
+    4.43,
+    0.91
+   ]
+  },
+  "jsx, MDX documents": {
+   "architecture": [
+    8.19,
+    4.54
+   ],
+   "benchmark-explorer": [
+    3.34,
+    1.72
+   ],
+   "benchmarks": [
+    51.79,
+    23.18
+   ],
+   "cli": [
+    5.66,
+    3.38
+   ],
+   "code-rendering": [
+    25.26,
+    11.74
+   ],
+   "configuration": [
+    30.89,
+    13.56
+   ],
+   "correctness": [
+    9.33,
+    4.23
+   ],
+   "deployment": [
+    9.6,
+    5.06
+   ],
+   "document-analysis": [
+    19.53,
+    8.64
+   ],
+   "feature-comparison": [
+    48.92,
+    20.59
+   ],
+   "features": [
+    5.2,
+    3.22
+   ],
+   "ffm": [
+    34.66,
+    16.01
+   ],
+   "getting-started": [
+    14.62,
+    7.07
+   ],
+   "highlighting": [
+    14.06,
+    8.16
+   ],
+   "mdx-examples": [
+    4.33,
+    2.86
+   ],
+   "mdx": [
+    3.57,
+    2.27
+   ],
+   "pipelines": [
+    19.66,
+    10.28
+   ],
+   "quick-start": [
+    4.12,
+    2.61
+   ],
+   "rendering": [
+    7.3,
+    3.91
+   ],
+   "transforms": [
+    17.76,
+    8.88
+   ],
+   "typography": [
+    13.2,
+    6.41
+   ],
+   "workflow-benchmarks": [
+    3.88,
+    2.02
+   ]
+  },
+  "projection, MDX documents": {
+   "architecture": [
+    3.14,
+    0.61
+   ],
+   "benchmark-explorer": [
+    1.17,
+    0.26
+   ],
+   "benchmarks": [
+    25.92,
+    10.04
+   ],
+   "cli": [
+    1.91,
+    1.05
+   ],
+   "code-rendering": [
+    8.32,
+    1.8
+   ],
+   "configuration": [
+    9.97,
+    4.62
+   ],
+   "correctness": [
+    5.23,
+    1.83
+   ],
+   "deployment": [
+    3.76,
+    0.75
+   ],
+   "document-analysis": [
+    7.84,
+    1.24
+   ],
+   "feature-comparison": [
+    21.39,
+    3.49
+   ],
+   "features": [
+    1.68,
+    0.41
+   ],
+   "ffm": [
+    10.48,
+    5.01
+   ],
+   "getting-started": [
+    5.33,
+    2.75
+   ],
+   "highlighting": [
+    4.61,
+    2.55
+   ],
+   "mdx-examples": [
+    1.22,
+    0.32
+   ],
+   "mdx": [
+    1.11,
+    0.24
+   ],
+   "pipelines": [
+    6.54,
+    3.32
+   ],
+   "quick-start": [
+    1.19,
+    0.8
+   ],
+   "rendering": [
+    2.97,
+    0.48
+   ],
+   "transforms": [
+    7.1,
+    1.18
+   ],
+   "typography": [
+    3.77,
+    0.96
+   ],
+   "workflow-benchmarks": [
+    1.62,
+    0.35
+   ]
+  }
+ }
+}

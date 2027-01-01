@@ -1,0 +1,869 @@
+{
+ "baseline": "npm ferromark@4.1.0",
+ "candidate": "cd7e19af with FERROMARK_PGO=1",
+ "node": "24.24.0",
+ "unit": "nanoseconds per call, median of 41 alternating windows; the third value tells whether the document is plain ASCII",
+ "documents": {
+  "toHtml": {
+   "comment-ack": [
+    220,
+    199,
+    true
+   ],
+   "comment-checklist": [
+    556,
+    524,
+    true
+   ],
+   "comment-incident": [
+    1190,
+    1128,
+    true
+   ],
+   "comment-inline-code": [
+    339,
+    292,
+    true
+   ],
+   "comment-links": [
+    452,
+    380,
+    true
+   ],
+   "comment-question": [
+    199,
+    169,
+    true
+   ],
+   "comment-quote": [
+    311,
+    280,
+    true
+   ],
+   "comment-reproduction": [
+    335,
+    288,
+    true
+   ],
+   "comment-review-long": [
+    694,
+    601,
+    true
+   ],
+   "comment-review": [
+    260,
+    224,
+    true
+   ],
+   "comment-table": [
+    817,
+    695,
+    true
+   ],
+   "comment-unicode": [
+    1408,
+    1176,
+    false
+   ],
+   "guard-angle-link": [
+    278,
+    265,
+    true
+   ],
+   "legacy-contributing": [
+    32115,
+    28521,
+    false
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    1411,
+    1250,
+    true
+   ],
+   "legacy-docs-markdown-extensions": [
+    3500,
+    3130,
+    true
+   ],
+   "legacy-docs-mdx": [
+    26792,
+    11483,
+    false
+   ],
+   "legacy-docs-migration-0-2": [
+    2118,
+    1792,
+    true
+   ],
+   "legacy-docs-migration-0-3": [
+    2610,
+    2232,
+    true
+   ],
+   "legacy-docs-migration-0-4": [
+    24958,
+    11525,
+    false
+   ],
+   "legacy-docs-migration-0-8": [
+    2574,
+    2283,
+    true
+   ],
+   "legacy-docs-readme-theme": [
+    2427,
+    2198,
+    true
+   ],
+   "legacy-docs-readme": [
+    8565,
+    6435,
+    false
+   ],
+   "legacy-docs-releasing": [
+    4630,
+    4245,
+    true
+   ],
+   "legacy-node-ferromark-readme": [
+    35240,
+    11365,
+    false
+   ],
+   "rust-book-appendix-02-operators": [
+    91604,
+    37084,
+    false
+   ],
+   "rust-book-ch00-00-introduction": [
+    41569,
+    18945,
+    false
+   ],
+   "rust-book-ch03-04-comments": [
+    591,
+    542,
+    true
+   ],
+   "rust-book-ch17-00-async-await": [
+    33594,
+    10177,
+    false
+   ],
+   "typescript-handbook-advanced-types": [
+    75104,
+    49729,
+    true
+   ],
+   "typescript-handbook-compiler-options": [
+    99938,
+    63729,
+    true
+   ],
+   "typescript-handbook-the-handbook": [
+    4649,
+    4327,
+    true
+   ],
+   "typescript-handbook-typescript-5-0": [
+    194063,
+    93563,
+    false
+   ],
+   "vite-docs-api-plugin": [
+    54980,
+    51396,
+    true
+   ],
+   "vite-docs-features": [
+    158604,
+    97542,
+    false
+   ],
+   "vite-docs-performance": [
+    7594,
+    6979,
+    true
+   ],
+   "vite-docs-philosophy": [
+    3171,
+    2771,
+    true
+   ],
+   "vue-docs-reactivity-in-depth": [
+    87146,
+    25208,
+    false
+   ],
+   "vue-docs-slots": [
+    26042,
+    22105,
+    true
+   ],
+   "vue-docs-suspense": [
+    32104,
+    13625,
+    false
+   ],
+   "vue-docs-ways-of-using-vue": [
+    4840,
+    4396,
+    true
+   ],
+   "wiki-chess-article-body": [
+    505458,
+    214730,
+    false
+   ],
+   "wiki-chess-first-paragraph": [
+    3588,
+    2335,
+    false
+   ],
+   "wiki-chess-lead": [
+    11532,
+    6407,
+    false
+   ],
+   "wiki-chess-plain-prose": [
+    257667,
+    64355,
+    false
+   ],
+   "wiki-rainbow-article-body": [
+    179354,
+    62500,
+    false
+   ],
+   "wiki-rainbow-first-paragraph": [
+    1184,
+    1021,
+    true
+   ],
+   "wiki-rainbow-lead": [
+    3560,
+    2954,
+    false
+   ],
+   "wiki-rainbow-plain-prose": [
+    111479,
+    24729,
+    false
+   ],
+   "wiki-tea-article-body": [
+    226750,
+    109709,
+    false
+   ],
+   "wiki-tea-first-paragraph": [
+    2045,
+    1801,
+    true
+   ],
+   "wiki-tea-lead": [
+    14945,
+    13660,
+    false
+   ],
+   "wiki-tea-plain-prose": [
+    116021,
+    27167,
+    false
+   ],
+   "wiki-volcano-article-body": [
+    287500,
+    115500,
+    false
+   ],
+   "wiki-volcano-first-paragraph": [
+    9173,
+    8295,
+    false
+   ],
+   "wiki-volcano-lead": [
+    15078,
+    9458,
+    false
+   ],
+   "wiki-volcano-plain-prose": [
+    134625,
+    33271,
+    false
+   ]
+  },
+  "transform": {
+   "comment-ack": [
+    562,
+    543,
+    true
+   ],
+   "comment-checklist": [
+    896,
+    828,
+    true
+   ],
+   "comment-incident": [
+    2387,
+    2260,
+    true
+   ],
+   "comment-inline-code": [
+    721,
+    673,
+    true
+   ],
+   "comment-links": [
+    883,
+    790,
+    true
+   ],
+   "comment-question": [
+    563,
+    510,
+    true
+   ],
+   "comment-quote": [
+    699,
+    649,
+    true
+   ],
+   "comment-reproduction": [
+    689,
+    632,
+    true
+   ],
+   "comment-review-long": [
+    1043,
+    968,
+    true
+   ],
+   "comment-review": [
+    619,
+    580,
+    true
+   ],
+   "comment-table": [
+    1217,
+    1081,
+    true
+   ],
+   "comment-unicode": [
+    1785,
+    1552,
+    false
+   ],
+   "guard-angle-link": [
+    640,
+    618,
+    true
+   ],
+   "legacy-contributing": [
+    40156,
+    36386,
+    false
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    4875,
+    4681,
+    true
+   ],
+   "legacy-docs-markdown-extensions": [
+    8329,
+    7866,
+    true
+   ],
+   "legacy-docs-mdx": [
+    31325,
+    15767,
+    false
+   ],
+   "legacy-docs-migration-0-2": [
+    6005,
+    5684,
+    true
+   ],
+   "legacy-docs-migration-0-3": [
+    5893,
+    5384,
+    true
+   ],
+   "legacy-docs-migration-0-4": [
+    33433,
+    19583,
+    false
+   ],
+   "legacy-docs-migration-0-8": [
+    5521,
+    5092,
+    true
+   ],
+   "legacy-docs-readme-theme": [
+    4705,
+    4392,
+    true
+   ],
+   "legacy-docs-readme": [
+    11595,
+    9815,
+    false
+   ],
+   "legacy-docs-releasing": [
+    8639,
+    8171,
+    true
+   ],
+   "legacy-node-ferromark-readme": [
+    42656,
+    19375,
+    false
+   ],
+   "rust-book-appendix-02-operators": [
+    99625,
+    42271,
+    false
+   ],
+   "rust-book-ch00-00-introduction": [
+    50222,
+    26861,
+    false
+   ],
+   "rust-book-ch03-04-comments": [
+    1642,
+    1605,
+    true
+   ],
+   "rust-book-ch17-00-async-await": [
+    35334,
+    12011,
+    false
+   ],
+   "typescript-handbook-advanced-types": [
+    99542,
+    70667,
+    true
+   ],
+   "typescript-handbook-compiler-options": [
+    106063,
+    69584,
+    true
+   ],
+   "typescript-handbook-the-handbook": [
+    8923,
+    8286,
+    true
+   ],
+   "typescript-handbook-typescript-5-0": [
+    241375,
+    133771,
+    false
+   ],
+   "vite-docs-api-plugin": [
+    97188,
+    88667,
+    true
+   ],
+   "vite-docs-features": [
+    201604,
+    134000,
+    false
+   ],
+   "vite-docs-performance": [
+    13052,
+    12302,
+    true
+   ],
+   "vite-docs-philosophy": [
+    7517,
+    7092,
+    true
+   ],
+   "vue-docs-reactivity-in-depth": [
+    104063,
+    41396,
+    false
+   ],
+   "vue-docs-slots": [
+    37125,
+    32104,
+    true
+   ],
+   "vue-docs-suspense": [
+    40594,
+    23250,
+    false
+   ],
+   "vue-docs-ways-of-using-vue": [
+    10104,
+    9361,
+    true
+   ],
+   "wiki-chess-article-body": [
+    556709,
+    256792,
+    false
+   ],
+   "wiki-chess-first-paragraph": [
+    4575,
+    3446,
+    false
+   ],
+   "wiki-chess-lead": [
+    13162,
+    8130,
+    false
+   ],
+   "wiki-chess-plain-prose": [
+    285521,
+    71604,
+    false
+   ],
+   "wiki-rainbow-article-body": [
+    195188,
+    78750,
+    false
+   ],
+   "wiki-rainbow-first-paragraph": [
+    2444,
+    2224,
+    true
+   ],
+   "wiki-rainbow-lead": [
+    4914,
+    4262,
+    false
+   ],
+   "wiki-rainbow-plain-prose": [
+    118813,
+    26480,
+    false
+   ],
+   "wiki-tea-article-body": [
+    277542,
+    145292,
+    false
+   ],
+   "wiki-tea-first-paragraph": [
+    3555,
+    3374,
+    true
+   ],
+   "wiki-tea-lead": [
+    16639,
+    15125,
+    false
+   ],
+   "wiki-tea-plain-prose": [
+    125042,
+    31105,
+    false
+   ],
+   "wiki-volcano-article-body": [
+    333688,
+    155250,
+    false
+   ],
+   "wiki-volcano-first-paragraph": [
+    10506,
+    9519,
+    false
+   ],
+   "wiki-volcano-lead": [
+    16031,
+    10760,
+    false
+   ],
+   "wiki-volcano-plain-prose": [
+    148208,
+    32646,
+    false
+   ]
+  },
+  "compileJsx": {
+   "comment-ack": [
+    2652,
+    2046,
+    true
+   ],
+   "comment-checklist": [
+    10345,
+    3664,
+    true
+   ],
+   "comment-incident": [
+    21021,
+    6586,
+    true
+   ],
+   "comment-inline-code": [
+    7182,
+    2455,
+    true
+   ],
+   "comment-links": [
+    8190,
+    2487,
+    true
+   ],
+   "comment-question": [
+    2858,
+    1814,
+    true
+   ],
+   "comment-quote": [
+    5018,
+    2268,
+    true
+   ],
+   "comment-reproduction": [
+    7056,
+    3582,
+    true
+   ],
+   "comment-review-long": [
+    13075,
+    3392,
+    true
+   ],
+   "comment-review": [
+    4835,
+    2205,
+    true
+   ],
+   "comment-table": [
+    13721,
+    4410,
+    true
+   ],
+   "comment-unicode": [
+    10599,
+    3855,
+    false
+   ],
+   "guard-angle-link": [
+    3171,
+    2079,
+    true
+   ],
+   "legacy-contributing": [
+    210281,
+    60781,
+    false
+   ],
+   "legacy-docs-adr-readme-theme-composition": [
+    30466,
+    8812,
+    true
+   ],
+   "legacy-docs-markdown-extensions": [
+    79056,
+    18315,
+    true
+   ],
+   "legacy-docs-mdx": [
+    154992,
+    33083,
+    false
+   ],
+   "legacy-docs-migration-0-2": [
+    47784,
+    13436,
+    true
+   ],
+   "legacy-docs-migration-0-3": [
+    57551,
+    13565,
+    true
+   ],
+   "legacy-docs-migration-0-4": [
+    170658,
+    37958,
+    false
+   ],
+   "legacy-docs-migration-0-8": [
+    55935,
+    13976,
+    true
+   ],
+   "legacy-docs-readme-theme": [
+    52528,
+    10983,
+    true
+   ],
+   "legacy-docs-readme": [
+    70102,
+    15866,
+    false
+   ],
+   "legacy-docs-releasing": [
+    109907,
+    18912,
+    true
+   ],
+   "legacy-node-ferromark-readme": [
+    256584,
+    43802,
+    false
+   ],
+   "rust-book-appendix-02-operators": [
+    499688,
+    81917,
+    false
+   ],
+   "rust-book-ch00-00-introduction": [
+    212680,
+    48444,
+    false
+   ],
+   "rust-book-ch03-04-comments": [
+    11474,
+    3865,
+    true
+   ],
+   "rust-book-ch17-00-async-await": [
+    152333,
+    25917,
+    false
+   ],
+   "typescript-handbook-advanced-types": [
+    859917,
+    182875,
+    true
+   ],
+   "typescript-handbook-compiler-options": [
+    2140584,
+    269417,
+    true
+   ],
+   "typescript-handbook-the-handbook": [
+    69691,
+    13506,
+    true
+   ],
+   "typescript-handbook-typescript-5-0": [
+    1168729,
+    253146,
+    false
+   ],
+   "vite-docs-api-plugin": [
+    732355,
+    147938,
+    true
+   ],
+   "vite-docs-features": [
+    1104854,
+    236355,
+    false
+   ],
+   "vite-docs-performance": [
+    168219,
+    24177,
+    true
+   ],
+   "vite-docs-philosophy": [
+    84154,
+    11513,
+    true
+   ],
+   "vue-docs-reactivity-in-depth": [
+    522479,
+    82459,
+    false
+   ],
+   "vue-docs-slots": [
+    397209,
+    72375,
+    true
+   ],
+   "vue-docs-suspense": [
+    230209,
+    41104,
+    false
+   ],
+   "vue-docs-ways-of-using-vue": [
+    110097,
+    17445,
+    true
+   ],
+   "wiki-chess-article-body": [
+    3525438,
+    353479,
+    false
+   ],
+   "wiki-chess-first-paragraph": [
+    52822,
+    7122,
+    false
+   ],
+   "wiki-chess-lead": [
+    170093,
+    15227,
+    false
+   ],
+   "wiki-chess-plain-prose": [
+    931875,
+    108730,
+    false
+   ],
+   "wiki-rainbow-article-body": [
+    1260021,
+    125896,
+    false
+   ],
+   "wiki-rainbow-first-paragraph": [
+    32616,
+    4848,
+    true
+   ],
+   "wiki-rainbow-lead": [
+    51197,
+    8183,
+    false
+   ],
+   "wiki-rainbow-plain-prose": [
+    396771,
+    42479,
+    false
+   ],
+   "wiki-tea-article-body": [
+    2307417,
+    240480,
+    false
+   ],
+   "wiki-tea-first-paragraph": [
+    66243,
+    6357,
+    true
+   ],
+   "wiki-tea-lead": [
+    465958,
+    27743,
+    false
+   ],
+   "wiki-tea-plain-prose": [
+    449188,
+    47813,
+    false
+   ],
+   "wiki-volcano-article-body": [
+    2398188,
+    229375,
+    false
+   ],
+   "wiki-volcano-first-paragraph": [
+    155923,
+    14772,
+    false
+   ],
+   "wiki-volcano-lead": [
+    194495,
+    18214,
+    false
+   ],
+   "wiki-volcano-plain-prose": [
+    533334,
+    54875,
+    false
+   ]
+  }
+ }
+}

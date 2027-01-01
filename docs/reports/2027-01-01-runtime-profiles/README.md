@@ -1,15 +1,14 @@
 # Runtime feature costs after optimization round 7
 
-This repeats the [2.0 study](../2026-09-14-runtime-profiles/README.md) on the
-current core: what does an option cost when the document doesn't use it, what
+This repeats the [study of September 2026](../2026-09-14-runtime-profiles/README.md)
+on the current core: what does an option cost when the document doesn't use it, what
 does it cost when the document is full of it, and how much does a tailored
 profile save?
 
 Most options cost nothing measurable on plain prose, or up to 4% of their stage.
 Three parser options cost more: GFM autolinks, definition lists, and tables. In
 the renderer, a soft break other than a line feed does. Tailored profiles save
-less than they did in 2.0, because unused syntax has become much cheaper to rule
-out.
+less than in the first study, which fits the cheaper checks for unused syntax.
 
 Read the [guide](../../runtime-profiles.md) for what this means when choosing
 options, and the [cost map](../../runtime-feature-costs.md) for where the work
@@ -56,6 +55,11 @@ correct.
 | Single measurements | [samples](samples.json.gz) | [samples](confirmation/samples.json.gz) | [samples](interactions/samples.json.gz) |
 | Times, ratios, and ranges | [JSON](summary.json), [CSV](summary.csv) | [JSON](confirmation/summary.json), [CSV](confirmation/summary.csv) | [JSON](interactions/summary.json), [CSV](interactions/summary.csv) |
 | Host and timing settings | [run](run.json) | [run](confirmation/run.json) | [run](interactions/run.json) |
+
+`older-cores/` holds a short run of nine plain-prose cases with
+[4.1.0](older-cores/v4.1.0.json) and with
+[the core before round 7](older-cores/24ddf69c.json), on the same host with the
+timings of the main sweep.
 
 The [harness](../../../benchmarks/runtime-profiles/README.md) describes how to
 repeat this. `verification.json` is stored with xz instead of gzip, which makes

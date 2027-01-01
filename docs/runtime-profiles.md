@@ -20,22 +20,25 @@ method and exact configurations.
 These options add work to 4,125 bytes of plain prose, although their syntax never
 occurs. HTML and AST are identical with and without them:
 
-| Enabled option | Parsing or rendering | Complete processing with reuse | Parsing or rendering in 2.0 |
+| Enabled option | Parsing or rendering | Complete processing with reuse | Parsing or rendering, September 2026 |
 | --- | ---: | ---: | ---: |
 | Parser GFM autolinks | Parser +25% | +18% | +43% |
 | Definition lists | Parser +12% | +8% | +217% |
 | Tables | Parser +12% | +8% | +5% |
 | Line comments | Parser +3% | +2% | +23% |
 | Renderer URL autolinks | Renderer +4% | +1% | +55% |
-| A soft break other than a line feed | Renderer +114% | +30% | No effect in 2.0 |
+| A soft break other than a line feed | Renderer +114% | +30% | Ignored |
 
 Highlights, inline footnotes, superscript, math, and MDX add about 2% to parsing
 each. They share one scan for inline markers, so another marker doesn't mean
 another pass. The other options are within the noise. Plain prose shows such
 checks most clearly, because there is little else to do.
 
-Tables are the one row that grew. Version 4.1.0 measured about 10% on the same
-probe, so the change is older than round 7.
+The last column comes from the [first study](#earlier-studies) of a revision before
+2.0, which still ignored the soft break option. Among the options that worked in
+both studies, tables are the only row that grew. A short run with
+[4.1.0](reports/2027-01-01-runtime-profiles/older-cores/v4.1.0.json) already showed
+10% on the same probe, so the change is older than round 7.
 
 A file that doesn't start with front matter pays nothing for the option. If front
 matter is opened and never closed, the search for its end reads the whole file
@@ -76,34 +79,40 @@ malformed delimiters or deep nesting.
 Here only parser extensions are removed that the document doesn't use. HTML
 **and AST** stay exactly equal, including front matter and source spans:
 
-| Tailored recipe | Input bytes | Fresh processing time saved | Reused processing time saved | Reused, in 2.0 |
+| Tailored recipe | Input bytes | Fresh processing time saved | Reused processing time saved | Reused, September 2026 |
 | --- | ---: | ---: | ---: | ---: |
 | Comments | 345 | 4% | 4% | 18% |
 | Article | 4,308 | 8% | 11% | 41% |
 | Docs | 65,749 | 6% | 7% | 9% |
 | MDX docs | 4,163 | None | None | 14% |
 
-Each row is one authored document, not an average for its kind. The savings have
-shrunk since 2.0 because ruling out unused syntax has become cheaper, not because
-the tailored profiles got slower. So choose a profile for the syntax and HTML you
-want. Speed is now a minor reason.
+Each row is one synthetic document, made of repeated snippets for that use case, not
+an average for its kind. The savings are smaller than in the first study. That fits
+the cheaper checks for unused syntax above, but the two studies don't isolate the
+cause: the broad configuration has gained options since then, and the processor of
+the first host wasn't recorded. Choose a profile for the syntax and HTML you want.
+Speed is now a minor reason.
 
-On eleven of the 13 mixed documents, the GFM recipe takes 3 to 25% longer than
-strict CommonMark. The other two take much longer, for different reasons. In a
-short comment with a table, the table becomes a table (3.3×). A reference page
-that is one large HTML table keeps the same HTML, but the GFM tag filter checks
-each of its tags (2.7×). The
-[profile tables](reports/2027-01-01-runtime-profiles/PROFILES.md) list all
-recipes and document groups.
+On eleven of the 13 mixed documents, reused processing with the GFM recipe takes
+3 to 25% longer than with strict CommonMark. The other two take much longer, for
+different reasons. In a short comment with a table, the table becomes a table
+(3.3×). A reference page that is one large HTML table keeps the same HTML, but
+the GFM tag filter checks each of its tags (2.7×). The [profile
+tables](reports/2027-01-01-runtime-profiles/PROFILES.md) list all recipes and
+document groups.
 
 ## Autolinks in the parser and the renderer
 
-After the parser has turned bare URLs into links, the renderer's own URL search
-finds nothing new. It used to cost 13% of retained processing on plain prose.
-Round 7 moved it into the escaping pass, and it now adds 1% or less on all six
-probes. Enabling both is no longer a speed problem, but it is still redundant, so
-the recipes below leave the renderer's `autolink_urls` off. Check your
-requirements if you use custom URL patterns or a different link policy.
+Both options look for bare URLs, with different rules. The parser follows GFM: the
+domain needs a dot, and only certain characters may stand in front of the URL. The
+renderer also links `http://localhost`, and a URL behind a comma or a square bracket.
+
+On the six probes of the study, enabling both gave the same HTML and AST as the
+parser option alone. The second search used to add 13% to retained processing of
+plain prose. Round 7 moved it into the escaping pass, and it now adds 1% or less on
+all six probes. The recipes below leave the renderer's `autolink_urls` off and
+follow the GFM rules. Turn it on if you need its wider rules or custom URL
+patterns.
 
 ## Candidate use-case recipes
 
@@ -194,7 +203,8 @@ No defaults, parsing rules, or public profiles changed for this study.
 
 ## Earlier studies
 
-The first study measured the core at `c57ef45`, shortly before 2.0. Its
+The first study, in September 2026, measured the core at `c57ef45`, before the 2.0
+release. Its
 [report](reports/2026-09-14-runtime-profiles/README.md) holds the original
 numbers, including options that no longer exist. Two follow-ups reduced what it
 found: the

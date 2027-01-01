@@ -19,7 +19,8 @@ what was tried without success. This report collects them.
   the parser and HTML changes compare the mean of four builds per side.
 - **x86-64.** The `x86-64 paired benchmark` workflow on three GitHub-hosted
   machines per change, with the same documents and five pairs per round.
-- **Node.js.** Node 24 on the M1 Ultra, both addons built the same way.
+- **Node.js.** Node 24 on the M1 Ultra, both addons built the same way. #693 is the
+  exception: it ran on Node 22 in an Alpine container for arm64.
 
 Ratios are the old time divided by the new time. **Above 1.00 is faster.**
 
@@ -35,41 +36,59 @@ The HTML is identical for every document:
 
 | Setup | Stage | M1 | x86-64, three hosts |
 | --- | --- | ---: | ---: |
-| The options of the library comparison | render | 1.31 | 1.16–1.17 |
+| The options of the library comparison | render | 1.30 | 1.16–1.17 |
 | | parse + render, fresh | 1.12 | 1.09–1.10 |
 | | parse + render, reused | 1.13 | 1.09–1.10 |
 | CommonMark with renderer autolinks | render | 1.69 | 1.40–1.51 |
 | | parse + render, fresh | 1.17 | 1.11–1.14 |
 | | parse + render, reused | 1.19 | 1.10–1.14 |
-| The defaults of the Node package | render | 1.57 | 1.35–1.47 |
-| | parse + render, fresh | 1.17 | 1.11–1.16 |
-| | parse + render, reused | 1.19 | 1.11–1.16 |
+| The defaults of the Node package | render | 1.58 | 1.35–1.47 |
+| | parse + render, fresh | 1.18 | 1.11–1.16 |
+| | parse + render, reused | 1.20 | 1.11–1.16 |
 
 The factors are geometric means over the documents. No document got slower on the
 M1: the smallest factor for complete processing is 1.00. On the x86-64 hosts, a
 few short documents scatter between 0.94 and 1.00.
 
+The other ways to read a parsed document gained more. These are mean times per
+document on the M1 without parsing, before (`24ddf69c`) and after (`cd7e19af`):
+
+| Call | Documents | Before | After | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| `JsxRenderer::render` | 57 broad | 83.9 µs | 21.9 µs | 3.8 |
+| `JsxRenderer::render` | 22 MDX | 16.1 µs | 7.7 µs | 2.1 |
+| `extract_text` | 57 broad | 38.0 µs | 11.4 µs | 3.3 |
+| `project_markdown` | 57 broad | 18.5 µs | 7.7 µs | 2.4 |
+| `project_markdown` | 22 MDX | 6.2 µs | 2.0 µs | 3.1 |
+| `collect_references` | 57 broad | 8.2 µs | 4.1 µs | 2.0 |
+
 ### Against release 4.1.0
 
 Some work landed between 4.1.0 and the start of this round, so the distance to
-the published release is larger. In Rust on the M1, parsing and rendering the
-same documents is 1.13, 1.22, and 1.19 times as fast with a fresh arena in the
-three setups above, and 1.15, 1.21, and 1.21 times with a reused one.
+the published release is larger. In Rust on the M1, parsing and rendering the same
+documents is 1.14, 1.22, and 1.19 times as fast with a fresh arena in the three
+setups above. With a reused one it is 1.15, 1.21, and 1.21 times.
 
 For the Node package, the addon from npm runs against one built from
-`cd7e19af` with the same profile-guided build, on Node 24 and the M1. Both return
-the same result for every document:
+`cd7e19af` with the same kind of profile-guided build, on Node 24 and the M1. Both
+return the same result for every document:
 
 | Call without options | Documents | 4.1.0 / now | Smallest | Largest |
 | --- | --- | ---: | ---: | ---: |
-| `toHtml` | 57 | 1.57 | 1.08 | 4.6 |
-| `toHtml` | 30 in plain ASCII | 1.17 | 1.10 | 1.6 |
-| `toHtml` | 27 with other characters | 2.18 | 1.11 | 4.9 |
-| `transform` | 57 | 1.45 | 1.03 | 4.6 |
-| `compileJsx` | 57 | 5.3 | 1.35 | 18.7 |
+| `toHtml` | 57 | 1.55 | 1.05 | 4.5 |
+| | 30 in plain ASCII | 1.15 | 1.05 | 1.6 |
+| | 27 with other characters | 2.15 | 1.09 | 4.5 |
+| `transform` | 57 | 1.44 | 1.02 | 4.5 |
+| `compileJsx` | 57 | 5.1 | 1.30 | 16.8 |
 
 Text outside ASCII gains the most from `toHtml`, because the result no longer goes
-through N-API's UTF-8 decoder (#680). `compileJsx` gains the most on long articles.
+through N-API's UTF-8 decoder (#680).
+
+The single values behind these tables are in [`totals/`](totals): the
+[M1 before and after, and against 4.1.0](totals/m1-html.json), the
+[three x86-64 workflow runs](totals/x86-64.json), the
+[other calls](totals/m1-analysis.json), and the
+[Node package](totals/m1-node-4.1.0.json).
 
 ## HTML parsing and rendering
 
@@ -102,24 +121,25 @@ paragraph of 1 MB with such runs went from 265 ms to 1.4 ms.
 | Tags, line feeds, and code lines (#702), broad documents | 34.7 µs | 30.9 µs |
 | Skip plain text when looking for a paragraph's end (#677), MDX parsing | 2.28 ns/B | 1.67 ns/B |
 
-#700, #701, and #702 are measured one by one against the same base. Together
-they take the 57 documents from 34.8 to 22.5 µs (1.55). Text outside ASCII gains
-most from #700: 8 times as fast for German, 12 for Japanese, 19 for Russian.
+#700, #701, and #702 are each measured against `main` at the time, so their times
+don't form a chain. Text outside ASCII gains most from #700: a paragraph made of one
+repeated sentence is 8 times as fast in German, 12 times in Japanese, and 19 times in
+Russian.
 
 ## Text, projection, references, and transforms
 
 | Change | Before | After |
 | --- | --- | --- |
 | `extract_text`, copy runs (#676) | 2.97 ns/B | 1.85 ns/B |
-| `extract_text`, prose (#699) | 23.5 µs | 11.4 µs |
+| `extract_text`, ASCII words eight bytes at a time (#699), broad documents | 23.5 µs | 11.4 µs |
 | Projection, Markdown (#698) | 18.9 µs | 8.5 µs |
 | Projection, MDX (#698) | 5.6 µs | 2.3 µs |
 | Collecting references (#703) | 8.3 µs | 4.0 µs |
 | Typography, German rules (#675) | 4.72 ns/B | 3.44 ns/B |
 | Abbreviations (#679) | 1.48 ns/B | 1.26 ns/B |
 
-Generated texts made of single letters are about 20% slower in `extract_text`.
-No real document looks like that.
+Generated texts made of single letters are about 20% slower in `extract_text`
+(#699).
 
 ## Node.js
 
@@ -129,7 +149,7 @@ No real document looks like that.
 | Mostly ASCII input skips N-API's encoder (#681) | 147.0 → 98.2 µs on Node 24 |
 | JavaScript strings outside ASCII (#697) | `transform` 1.39, `compileJsx` 1.23 on such documents |
 | Source maps as one array (#696) | `compileJsx` with mappings 182 → 77 µs |
-| The musl addons train for their own triple (#693) | `toHtml` 1.13–1.14 on Alpine |
+| The musl addons train for their own triple (#693) | `toHtml` 1.13–1.14 on Alpine for arm64; x64 not timed |
 | The addons train on JSX, MDX, text, and passes (#694) | typography 1.19, modules 1.12–1.15 |
 
 A document whose first character outside ASCII comes late is about 10% slower
