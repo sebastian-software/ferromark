@@ -25,14 +25,14 @@
     "benchmarks/native-comparison/Cargo.lock": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
     "benchmarks/native-comparison/md4c_alloc.h": "2d6015a36616d7a82f834d70d5c444af71ace7b2a32343afc6df3cf77e545331",
     "benchmarks/native-comparison/native.h": "9f78841a9bccc1cafebaffab0941bbc72757d8842c09a4e6c5e7dedd027ced77",
-    "benchmarks/native-comparison/prepare.py": "4692b10f9dc0d0191d77b5b12edad20604014d341a474d250010a08d4a61baee",
+    "benchmarks/native-comparison/prepare.py": "9914cb68166bf1aa7142b188cbea6cfb1f9be98439266b878e59270ff0af6735",
     "benchmarks/native-comparison/restore.py": "a1ceb7b29dcd5cfcdfec385ecb0259c56ff92d11f948b6eeef67cef1cad9e363",
     "benchmarks/native-comparison/stack.c": "865b6f8d6e1636eba5346c617b20a183e5f9ea8cecac901a448816c8f8b25957",
     "benchmarks/native-comparison/verify.py": "834011119ecec3ea22b49bcfc803d5a469eb1d81810c6a01058da62107561106",
     "homepage/app/data/benchmark-projects.json": "02c3ba1dd50efd16f604f13454d1c4cc39631bdb2d09577e4abed79c524466e2",
     "tests/spec_fixtures/commonmark-0.31.2-spec.txt": "257c41ad946f7a1414a499aca402a1aa8fdac3678532266611348c1cf54f4b80"
   },
-  "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
+  "revision": "aa01315e694912b7131cfd39f0be29b5a8b86f49",
   "binaries": {
     "native": {
       "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/native/target/release/native-comparison-worker",
@@ -98,8 +98,8 @@
         "source": "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins"
       },
       "ferromark_v2": {
-        "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
-        "archive_sha256": "4bf31cfad61ed9531a5583e2c5fbd9a02ee913f9f60ea76222ade92c49238e14",
+        "revision": "aa01315e694912b7131cfd39f0be29b5a8b86f49",
+        "archive_sha256": "ca7f4129d408c4b73952c1641ec3a9c93547b7b89a2aa838f72d113b8d97c6b7",
         "source": "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins"
       },
       "md4c": {
@@ -130,10 +130,10 @@
         "tree_sha256": "b89e4d0498a5f5bb85b26bb7b4c67158be716e6aeaefc1204dcf6be187ff8497"
       },
       "ferromark_v2": {
-        "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
-        "archive_sha256": "4bf31cfad61ed9531a5583e2c5fbd9a02ee913f9f60ea76222ade92c49238e14",
+        "revision": "aa01315e694912b7131cfd39f0be29b5a8b86f49",
+        "archive_sha256": "ca7f4129d408c4b73952c1641ec3a9c93547b7b89a2aa838f72d113b8d97c6b7",
         "source": "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
-        "tree_sha256": "ea07d81b1ddbd869f79b6274219e9af643f051c7f65e59cc847c469f9b743ec8"
+        "tree_sha256": "27877598234edc8f2c736f1c05860e22b1b40829b1a0e1928385a6177816b342"
       },
       "md4c": {
         "revision": "7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4",
@@ -155,14 +155,14 @@
     "lock_sha256": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
     "adapter_sha256": {
       "worker.rs": "13530117e402b6c112e381ec4e0e858909f5550062fd0b2655d90b07d3e28986",
-      "prepare.py": "4692b10f9dc0d0191d77b5b12edad20604014d341a474d250010a08d4a61baee",
+      "prepare.py": "9914cb68166bf1aa7142b188cbea6cfb1f9be98439266b878e59270ff0af6735",
       "native.h": "9f78841a9bccc1cafebaffab0941bbc72757d8842c09a4e6c5e7dedd027ced77",
       "stack.c": "865b6f8d6e1636eba5346c617b20a183e5f9ea8cecac901a448816c8f8b25957",
       "md4c_alloc.h": "2d6015a36616d7a82f834d70d5c444af71ace7b2a32343afc6df3cf77e545331"
     },
     "native_libraries": {
-      "libbun_bench_native.a": "39a3d2654fce5f8810565d08420c07900df07d52463b699aee04c4cd71fcd930",
-      "libmd4c.a": "7c0baf5632e3d7c09a592846b0dfe83da868a7229bb5409b149653dfb9ec5857"
+      "libbun_bench_native.a": "3e8cfedd2c944fab7a8815738f63261250fb60f6964dd9b90e4a86a853a5c94b",
+      "libmd4c.a": "ea5c18de7d04f1ad45b79e20ea3cbf0e7192f1a40da7c4f6bf58e93b09defad9"
     },
     "native_adapter_sources_unverified": false,
     "registry_allowed": {
@@ -1090,7 +1090,7 @@
       "--ferromark-v2-source",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
       "--ferromark-v2-revision",
-      "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
+      "aa01315e694912b7131cfd39f0be29b5a8b86f49",
       "--worker",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/conformance/native-worker.rs",
       "--lockfile",
@@ -1128,7 +1128,7 @@
       "--ferromark-v2-source",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
       "--ferromark-v2-revision",
-      "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
+      "aa01315e694912b7131cfd39f0be29b5a8b86f49",
       "--worker",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/conformance/native-worker.rs",
       "--lockfile",
