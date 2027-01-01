@@ -34,7 +34,34 @@ test("JSX compilation returns a framework-neutral body and matching heading meta
   assert.ok(result.elements.includes("p"));
   assert.deepEqual(result.components, []);
   assert.ok(!result.body.includes("react"));
-  assert.ok(result.mappings.length > 0);
+});
+
+test("every mapping is an object with zero-based positions in UTF-16 code units", () => {
+  const source = "# Hi\n\n\u{1F9EA} *b*\n";
+  const { body, mappings } = compileJsx(source);
+  assert.ok(Array.isArray(mappings));
+  const bodyLines = body.split("\n");
+  const sourceLines = source.split("\n");
+  assert.deepEqual(
+    mappings.map(({ generatedLine, generatedColumn, sourceLine, sourceColumn }) => [
+      bodyLines[generatedLine].slice(generatedColumn, generatedColumn + 4),
+      sourceLines[sourceLine].slice(sourceColumn),
+    ]),
+    [
+      ["<h1 ", "# Hi"],
+      ['{"Hi', "Hi"],
+      ["<p>{", "\u{1F9EA} *b*"],
+      ['{"\u{1F9EA}', "\u{1F9EA} *b*"],
+      ["<em>", "*b*"],
+      ['{"b"', "b*"],
+    ],
+  );
+  assert.deepEqual(mappings[1], {
+    generatedLine: 1,
+    generatedColumn: 14,
+    sourceLine: 0,
+    sourceColumn: 2,
+  });
 });
 
 test("MDX preserves ESM, JSX bindings, JavaScript grammar and UTF-8 byte spans", () => {

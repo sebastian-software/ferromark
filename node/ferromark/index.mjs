@@ -831,6 +831,26 @@ function freezeTextExtraction(result) {
   return Object.freeze(result);
 }
 
+/**
+ * Replace the addon's flat mappings with one object per mapping.
+ *
+ * @param {NativeJsxResult} nativeResult Result with four numbers per mapping.
+ * @returns {import('./index.mjs').JsxResult} The same result object.
+ */
+function withMappingObjects(nativeResult) {
+  const flat = nativeResult.mappings;
+  const mappings = [];
+  for (let at = 0; at < flat.length; at += 4) {
+    mappings.push({
+      generatedLine: flat[at],
+      generatedColumn: flat[at + 1],
+      sourceLine: flat[at + 2],
+      sourceColumn: flat[at + 3],
+    });
+  }
+  return Object.assign(nativeResult, { mappings });
+}
+
 class PreparedDocumentFacade {
   /** @type {NativePreparedJsxDocument} */
   #nativePrepared;
@@ -882,7 +902,7 @@ class PreparedDocumentFacade {
   /** @param {import('./index.mjs').JsxRenderOptions} [options] Render settings. @param {import('./index.mjs').CodeRendering} [renderCode] Trusted synchronous code hooks. */
   #render(options, renderCode) {
     validatePreparedRenderOptions(options, false);
-    return this.#nativePrepared.render(options, codeDispatcher(renderCode));
+    return withMappingObjects(this.#nativePrepared.render(options, codeDispatcher(renderCode)));
   }
 
   /** @param {import('./index.mjs').JsxRenderModuleOptions} [options] Module and render settings. @param {import('./index.mjs').CodeRendering} [renderCode] Trusted synchronous code hooks. */
@@ -954,7 +974,7 @@ export function compileJsx(markdown, options, renderCode) {
   const addon = loadNative();
   return module
     ? addon.compileJsxModule(markdown, options, options, dispatcher)
-    : addon.compileJsx(markdown, options, options, dispatcher);
+    : withMappingObjects(addon.compileJsx(markdown, options, options, dispatcher));
 }
 
 /** Names of code plugin factories compiled into the loaded addon. */
@@ -1013,7 +1033,7 @@ export class CodeCompiler {
     const dispatcher = codeDispatcher(renderCode);
     return module
       ? this.#native.compileModule(markdown, options, options, dispatcher)
-      : this.#native.compile(markdown, options, options, dispatcher);
+      : withMappingObjects(this.#native.compile(markdown, options, options, dispatcher));
   }
 
   /**
@@ -1624,13 +1644,14 @@ export function transformWithHighlighter(markdown, highlighter, highlightOptions
  *   toHtmlBuffer(markdown: string | Uint8Array): import('node:buffer').Buffer
  * }} NativeRendererSession
  * @typedef {import('./index.mjs').CompileJsxOptions | import('./index.mjs').CompileJsxModuleOptions} NativeJsxOptions
+ * @typedef {Omit<import('./index.mjs').JsxResult, 'mappings'> & { mappings: Uint32Array }} NativeJsxResult
  * @typedef {{
  *   readonly metadata: import('./index.mjs').JsxPreparedMetadata
  *   collectReferences(): import('./index.mjs').DocumentReference[]
  *   extractText(options?: import('./index.mjs').TextExtractionOptions): import('./index.mjs').TextExtraction
  *   projectMarkdown(options?: import('./index.mjs').MarkdownProjectionOptions): import('./index.mjs').MarkdownProjectionResult
  *   render(options?: import('./index.mjs').JsxRenderOptions,
- *     renderCode?: NativeCodeDispatcher): import('./index.mjs').JsxResult
+ *     renderCode?: NativeCodeDispatcher): NativeJsxResult
  *   renderModule(options?: import('./index.mjs').JsxRenderModuleOptions,
  *     renderCode?: NativeCodeDispatcher): import('./index.mjs').JsxModuleResult
  *   takeDiagnostics(): import('./index.mjs').CodePluginDiagnostic[]
@@ -1640,7 +1661,7 @@ export function transformWithHighlighter(markdown, highlighter, highlightOptions
  *     preparationOptions?: Pick<import('./index.mjs').JsxPreparationOptions, 'format' | 'trackReferences'>): NativePreparedJsxDocument
  *   compile(markdown: string | Uint8Array, options?: NativeJsxOptions,
  *     jsxOptions?: NativeJsxOptions,
- *     renderCode?: NativeCodeDispatcher): import('./index.mjs').JsxResult
+ *     renderCode?: NativeCodeDispatcher): NativeJsxResult
  *   compileModule(markdown: string | Uint8Array, options?: NativeJsxOptions,
  *     jsxOptions?: NativeJsxOptions,
  *     renderCode?: NativeCodeDispatcher): import('./index.mjs').JsxModuleResult
@@ -1684,7 +1705,7 @@ export function transformWithHighlighter(markdown, highlighter, highlightOptions
  *     options?: NativeJsxOptions,
  *     jsxOptions?: NativeJsxOptions,
  *     renderCode?: NativeCodeDispatcher,
- *   ): import('./index.mjs').JsxResult
+ *   ): NativeJsxResult
  *   compileJsxModule(
  *     markdown: string | Uint8Array,
  *     options?: NativeJsxOptions,

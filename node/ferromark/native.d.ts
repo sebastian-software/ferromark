@@ -198,14 +198,13 @@ export interface JsxResult {
   frontMatterSpan?: SourceRange
   frontMatterKind?: string
   omittedTitleHeadingSpan?: SourceRange
-  mappings: Array<JsxSourceMapping>
-}
-
-export interface JsxSourceMapping {
-  generatedLine: number
-  generatedColumn: number
-  sourceLine: number
-  sourceColumn: number
+  /**
+   * Internal to the `ferromark` facade: generated line, generated column,
+   * source line, and source column of each mapping, one after the other.
+   * The facade builds the public objects, because creating hundreds of them
+   * from native code costs more time than the compilation.
+   */
+  mappings: Uint32Array
 }
 
 export interface MarkdownProjectionDiagnostic {
