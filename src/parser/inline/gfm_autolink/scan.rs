@@ -8,6 +8,7 @@ use std::sync::LazyLock;
 
 use memchr::memmem;
 
+use super::needles::{NoScheme, SchemeOutsideDestination, holds_needle};
 use super::{AutolinkScan, Candidate};
 
 /// Searchers for the multi-byte autolink needles, built once for the process.
@@ -53,53 +54,66 @@ pub(super) const LONGEST_SCHEME: usize = 5;
 /// `://` inside a markdown destination (`](https://…)`) cannot become a
 /// GFM autolink — the inline parser already turned it into a Link — so it
 /// does not keep the pass on.
+#[inline]
 pub(in crate::parser::inline) fn may_contain_autolink(content: &str) -> Option<AutolinkScan> {
-    let bytes = content.as_bytes();
-    // One pass over `@` and `:` settles the email separator, `://`,
-    // `mailto:`, and `xmpp:` together; only `www.` still needs its own
-    // substring search, and only when no `@` already keeps the pass on.
-    // Colons are rare in prose, so the per-hit compares stay cheap, while
-    // a pass over `.` would stop at every sentence.
-    let mut has_at = false;
-    let mut has_extended_scheme = false;
-    let mut has_bare_scheme = false;
-    for at in memchr::memchr2_iter(b'@', b':', bytes) {
-        if bytes[at] == b'@' {
-            has_at = true;
-            continue;
-        }
-        if bytes[at + 1..].starts_with(b"//") {
-            has_bare_scheme |= !scheme_is_markdown_destination(bytes, at);
-        }
-        let prefix = &bytes[..at];
-        has_extended_scheme |= prefix.ends_with(b"mailto") || prefix.ends_with(b"xmpp");
-    }
-    let may_have_www = has_at || WWW_FINDER.find(bytes).is_some();
+    holds_needle::<SchemeOutsideDestination>(content.as_bytes())
+        .then(|| classify_needles(content.as_bytes()))
+}
+
+/// Which searches a block needs that holds at least one needle.
+#[cold]
+#[inline(never)]
+fn classify_needles(bytes: &[u8]) -> AutolinkScan {
+    let may_have_www = holds_needle::<NoScheme>(bytes);
     // Both extended schemes require an email separator.
-    let may_have_extended = has_at && has_extended_scheme;
-    (may_have_www || may_have_extended || has_bare_scheme).then_some(AutolinkScan {
+    let may_have_extended = may_have_www
+        && memchr::memchr(b'@', bytes).is_some()
+        && memchr::memchr_iter(b':', bytes).any(|at| {
+            let prefix = &bytes[..at];
+            prefix.ends_with(b"mailto") || prefix.ends_with(b"xmpp")
+        });
+    AutolinkScan {
         may_have_www,
         may_have_extended,
-    })
+    }
 }
 
 /// True when the `://` at `colon_slash_slash` completes a Markdown link
 /// destination such as `](http://`, which the inline parser already
 /// consumed, rather than a bare URL.
-fn scheme_is_markdown_destination(bytes: &[u8], colon_slash_slash: usize) -> bool {
-    for name in SCHEMES {
-        let Some(start) = colon_slash_slash.checked_sub(name.len()) else {
-            continue;
-        };
-        if start >= 2
-            && bytes[start - 2] == b']'
-            && bytes[start - 1] == b'('
-            && bytes[start..colon_slash_slash].eq_ignore_ascii_case(name.as_bytes())
-        {
-            return true;
+#[inline]
+pub(super) fn scheme_is_markdown_destination(bytes: &[u8], colon_slash_slash: usize) -> bool {
+    /// `text` at the end of a word, the last byte highest, and the bits that
+    /// have to match: all of them, except that letters have no case.
+    const fn suffix(text: &[u8]) -> (u64, u64) {
+        let (mut word, mut mask) = (0, 0);
+        let mut i = 0;
+        while i < text.len() {
+            let shift = (8 - text.len() + i) * 8;
+            let bits = if text[i].is_ascii_alphabetic() {
+                0xDF
+            } else {
+                0xFF
+            };
+            word |= (text[i] as u64 & bits) << shift;
+            mask |= bits << shift;
+            i += 1;
         }
+        (word, mask)
     }
-    false
+    const DESTINATIONS: [(u64, u64); 3] = [suffix(b"](https"), suffix(b"](http"), suffix(b"](ftp")];
+
+    let in_front = &bytes[..colon_slash_slash];
+    let word = in_front.last_chunk().map_or_else(
+        || {
+            let mut word = [0; 8];
+            word[8 - in_front.len()..].copy_from_slice(in_front);
+            word
+        },
+        |last| *last,
+    );
+    let word = u64::from_le_bytes(word);
+    DESTINATIONS.iter().any(|(text, mask)| word & mask == *text)
 }
 
 /// Length of the whole `scheme://` prefix ending at the `://` that starts
