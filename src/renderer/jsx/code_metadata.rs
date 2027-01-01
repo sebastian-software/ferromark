@@ -6,6 +6,7 @@ pub(super) struct CodeBlockMetadata {
     pub title: Option<String>,
     pub label: Option<String>,
     pub line_number_start: Option<usize>,
+    /// Whether each line is highlighted. Empty if the fence names no lines.
     pub highlighted_lines: Vec<bool>,
 }
 
@@ -60,9 +61,10 @@ pub(super) fn parse_code_block_metadata(
         }
     }
 
-    let line_count = code.split('\n').count();
-    let mut highlighted_lines = Vec::with_capacity(line_count);
-    highlighted_lines.resize(line_count, false);
+    let mut highlighted_lines = Vec::new();
+    if !highlight_ranges.is_empty() {
+        highlighted_lines.resize(code.split('\n').count(), false);
+    }
     for ranges in highlight_ranges {
         apply_line_ranges(&mut highlighted_lines, &ranges);
     }
