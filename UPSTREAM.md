@@ -41,3 +41,12 @@ CommonMark and GFM specification text has separate CC-BY-SA 4.0 attribution in
 The original MIT copyright notice remains intact. Upstream references in source
 comments and literal HTML such as `data-ox-island` are intentionally retained when
 changing them could obscure provenance or change rendering behavior.
+
+## Ported later
+
+Improvements taken over from later OX-Content releases, under the same MIT
+license and copyright notice:
+
+| Local path | Source | Taken over | Changed here |
+| --- | --- | --- | --- |
+| `src/renderer/html/escape/one_pass.rs`, `nibble.rs` | `crates/ox_content_renderer/src/html/escape/{fused,short}.rs`, v3.16.4 | One-pass escape loops, padded replacement table, shifted last block | One classification per block, SSE2 instead of SSSE3, a wide step for long clean runs, separate handling of non-ASCII URL text |

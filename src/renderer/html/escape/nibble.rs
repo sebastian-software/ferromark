@@ -1,136 +1,63 @@
-//! Vector classifiers for the escape scanners.
+//! The escapers' needle sets and their vector classifiers.
 //!
-//! Each escaper's needle set has one vector form per target, selected at
-//! compile time through [`NeedleSet`]:
+//! A [`NeedleSet`] says which bytes an escaper replaces and with what. It has
+//! one classifier per block size of the loops in `one_pass`:
 //!
 //! - **aarch64** looks bytes up in a pair of 16-entry nibble tables with
 //!   `vqtbl1q_u8`.
 //! - **x86-64** compares against the needles with SSE2, which every x86-64
 //!   processor has. The table lookup's x86 counterpart, `pshufb`, needs
 //!   SSSE3, which the x86-64 baseline lacks; behind run-time detection it
-//!   sits in a `#[target_feature]` function that a baseline build cannot
-//!   inline into the escape loop, so every scan pays a detection check and a
-//!   call. The SSE2 classifiers are plain `#[inline]` code, like the NEON
-//!   one.
+//!   sits in a `#[target_feature]` function, so every escape would pay a
+//!   detection check.
+//! - The word test works on eight bytes in a general-purpose register. It
+//!   serves strings shorter than one vector, and every string elsewhere.
 //!
-//! Both forms answer each lane exactly and are covered by the differential
-//! tests in the parent module. Other targets use the word scan alone.
+//! The vector forms answer each lane exactly; the word test is exact up to
+//! its lowest set bit. All are covered by the differential tests in the
+//! parent module.
 
-/// One escaper's needle set, in the vector form this target scans with.
+use super::one_pass::Replacement;
+
+/// One escaper's bytes to replace, and the tests that find them.
 ///
 /// Implemented by a zero-sized marker per escaper, so each escape loop is
 /// monomorphized with its classifier inlined.
-pub(super) trait NeedleSet: Copy {
+///
+/// A set never holds NUL, which fills the unused lanes of a partial block. If
+/// it holds bytes above `0x7F`, [`Self::stops_at`] must end the pass at all of
+/// them, so that no pass replaces a part of a character.
+pub(super) trait NeedleSet {
+    /// What to write for each byte of the set.
+    const REPLACEMENTS: &'static [Replacement; 256];
+
+    /// Nonzero iff `word` holds a byte of the set; the lowest set bit is then
+    /// the top bit of the first such byte's lane.
+    fn word_mask(word: u64) -> u64;
+
     /// The nibble tables for the NEON lookup.
     #[cfg(target_arch = "aarch64")]
-    fn nibbles(self) -> &'static NibbleTables;
+    const NIBBLES: &'static NibbleTables;
 
-    /// Needle lanes of one 16-byte vector: bit `k` of the result is set iff
-    /// byte `k` of `v` is in the set. Bits 16 and up are always clear.
+    /// Sets the top bit of every lane of `v` that holds a byte of the set, and
+    /// clears it in the others. The remaining bits are arbitrary.
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    fn lanes(self, v: std::arch::x86_64::__m128i) -> u32;
-}
+    fn flag_lanes(v: Vector) -> Vector;
 
-/// The HTML text set: `&`, `<`, `>`, `"`, `'`.
-#[derive(Clone, Copy)]
-pub(super) struct EscapeNeedles;
-
-/// The URL attribute set: space, `"`, `&`, `<`, `>`, `[`, `\`, `]`, backtick,
-/// and every byte at or above `0x80`.
-#[derive(Clone, Copy)]
-pub(super) struct UrlEscapeNeedles;
-
-impl NeedleSet for EscapeNeedles {
-    #[cfg(target_arch = "aarch64")]
+    /// Whether the pass ends in front of the flagged byte at `at`, leaving it
+    /// to the caller.
     #[inline]
-    fn nibbles(self) -> &'static NibbleTables {
-        &ESCAPE_NIBBLES
-    }
-
-    /// The fold of the parent module's `escape_mask`, sixteen lanes at a
-    /// time: forcing bit 0 on maps `&`/`'` onto `0x27` and forcing bit 1
-    /// on maps `<`/`>` onto `0x3E`, and neither admits any other byte, so
-    /// three compares cover five needles. Every compare needs its lane to
-    /// equal an ASCII value, so bytes at or above `0x80` never match.
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    #[allow(unsafe_code)]
-    #[inline]
-    fn lanes(self, v: std::arch::x86_64::__m128i) -> u32 {
-        use std::arch::x86_64::*;
-        // SAFETY: the `cfg` above admits only builds with SSE2 enabled, and
-        // these intrinsics compute on registers only.
-        let mask = unsafe {
-            let amp_apos =
-                _mm_cmpeq_epi8(_mm_or_si128(v, _mm_set1_epi8(0x01)), _mm_set1_epi8(0x27));
-            let angle = _mm_cmpeq_epi8(_mm_or_si128(v, _mm_set1_epi8(0x02)), _mm_set1_epi8(0x3E));
-            let quote = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x22));
-            _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(amp_apos, angle), quote))
-        };
-        // `movemask` fills only the low 16 bits, so the value is never
-        // negative and the conversion is exact.
-        mask.cast_unsigned()
-    }
-}
-
-impl NeedleSet for UrlEscapeNeedles {
-    #[cfg(target_arch = "aarch64")]
-    #[inline]
-    fn nibbles(self) -> &'static NibbleTables {
-        &URL_ESCAPE_NIBBLES
-    }
-
-    /// Five tests and the sign bit:
-    ///
-    /// - forcing bit 1 on maps space/`"` onto `0x22` and `<`/`>` onto
-    ///   `0x3E`, admitting nothing else, so one OR serves two compares
-    ///   (the same folds as the parent module's `url_escape_mask`);
-    /// - `&` and backtick are exact compares;
-    /// - `[`, `\` and `]` are the consecutive bytes `0x5B..=0x5D`: adding
-    ///   `0x25` moves exactly them onto `0x80..=0x82`, the three smallest
-    ///   signed bytes, which one signed compare below `i8::MIN + 3` picks
-    ///   out (the add wraps, so every other byte lands elsewhere);
-    /// - every compare leaves `0xFF` or `0x00` in its lane, so ORing `v`
-    ///   itself in before `movemask` adds exactly the lanes whose bit 7 is
-    ///   set: the non-ASCII bytes.
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    #[allow(unsafe_code)]
-    #[inline]
-    fn lanes(self, v: std::arch::x86_64::__m128i) -> u32 {
-        use std::arch::x86_64::*;
-        // SAFETY: the `cfg` above admits only builds with SSE2 enabled, and
-        // these intrinsics compute on registers only.
-        let mask = unsafe {
-            let folded = _mm_or_si128(v, _mm_set1_epi8(0x02));
-            let space_quote = _mm_cmpeq_epi8(folded, _mm_set1_epi8(0x22));
-            let angle = _mm_cmpeq_epi8(folded, _mm_set1_epi8(0x3E));
-            let amp = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x26));
-            let backtick = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x60));
-            let brackets = _mm_cmplt_epi8(
-                _mm_add_epi8(v, _mm_set1_epi8(0x25)),
-                _mm_set1_epi8(i8::MIN + 3),
-            );
-            _mm_movemask_epi8(_mm_or_si128(
-                _mm_or_si128(
-                    _mm_or_si128(space_quote, angle),
-                    _mm_or_si128(amp, backtick),
-                ),
-                _mm_or_si128(brackets, v),
-            ))
-        };
-        // `movemask` fills only the low 16 bits, so the value is never
-        // negative and the conversion is exact.
-        mask.cast_unsigned()
+    fn stops_at(_bytes: &[u8], _at: usize) -> bool {
+        false
     }
 }
 
 /// Nibble-pair classifier tables for the NEON path, one pair per escaper.
 ///
-/// A byte is flagged iff `low[b & 0x0F] & high[b >> 4]` is nonzero. Both
-/// needle sets split cleanly by high nibble. HTML escaping uses two row
-/// bits, and every byte >= 0x80 maps to a zero high entry. URL escaping uses
-/// four bits to include brackets, backslash, and backtick, plus a fifth bit
-/// shared by all eight high rows so that every non-ASCII byte is flagged for
-/// percent encoding.
+/// A byte is flagged iff `low[b & 0x0F] & high[b >> 4]` is nonzero. The
+/// needle sets split cleanly by high nibble, so each takes one bit per row it
+/// has needles in, and no other byte shares both halves. A row without
+/// needles has a zero high entry.
 ///
 /// Sixteen entries is what a vector shuffle holds: `vqtbl1q_u8` classifies
 /// all sixteen lanes in one instruction.
@@ -141,149 +68,203 @@ pub(super) struct NibbleTables {
 }
 
 #[cfg(target_arch = "aarch64")]
-const ESCAPE_NIBBLES: NibbleTables = NibbleTables {
-    //          0     1     2     3  4  5     6     7  8  9  A  B     C  D     E  F
-    low: [
-        0, 0, 0x01, 0, 0, 0, 0x01, 0x01, 0, 0, 0, 0, 0x02, 0, 0x02, 0,
-    ],
-    high: [0, 0, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-};
+pub(super) use neon::{Classifier, LANE_BITS, Vector, load, load_last, store};
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+pub(super) use sse2::{Classifier, LANE_BITS, Vector, load, load_last, store};
 
-#[cfg(target_arch = "aarch64")]
-const URL_ESCAPE_NIBBLES: NibbleTables = NibbleTables {
-    // 0x01: space/quote/&; 0x02: angle brackets; 0x04: brackets/backslash;
-    // 0x08: backtick; 0x10: any low nibble in a high row >= 8 (non-ASCII).
-    // The separate bits prevent overlap between high-nibble rows.
-    low: [
-        0x19, 0x10, 0x11, 0x10, 0x10, 0x10, 0x11, 0x10, 0x10, 0x10, 0x10, 0x14, 0x16, 0x14, 0x12,
-        0x10,
-    ],
-    high: [
-        0, 0, 0x01, 0x02, 0, 0x04, 0x08, 0, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
-    ],
-};
-
-/// Offset of the first flagged byte in `bytes[from..]`, or `None` when the
-/// caller should fall through to the word scan (input shorter than one
-/// vector, or no vector path on this target).
 #[cfg(target_arch = "aarch64")]
 #[allow(unsafe_code)]
-#[inline]
-fn first_flagged_vector(bytes: &[u8], from: usize, tables: &NibbleTables) -> Option<usize> {
+mod neon {
+    use super::NeedleSet;
     use std::arch::aarch64::*;
-    let len = bytes.len();
-    if len < 16 {
-        return None;
-    }
-    let mut i = from;
-    unsafe {
-        let low = vld1q_u8(tables.low.as_ptr());
-        let high = vld1q_u8(tables.high.as_ptr());
-        let nibble = vdupq_n_u8(0x0F);
-        let classify = |v: uint8x16_t| {
-            let lo = vqtbl1q_u8(low, vandq_u8(v, nibble));
-            let hi = vqtbl1q_u8(high, vshrq_n_u8(v, 4));
-            let m = vtstq_u8(lo, hi);
-            vget_lane_u64(
-                vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(m), 4)),
-                0,
-            )
-        };
-        while i + 16 <= len {
-            let mask = classify(vld1q_u8(bytes.as_ptr().add(i)));
-            if mask != 0 {
-                return Some(i + (mask.trailing_zeros() / 4) as usize);
-            }
-            i += 16;
+    use std::marker::PhantomData;
+
+    pub(in crate::renderer::html::escape) type Vector = uint8x16_t;
+
+    /// Mask bits per lane: `shrn` narrows each lane's answer to a nibble.
+    pub(in crate::renderer::html::escape) const LANE_BITS: u32 = 4;
+
+    /// Shuffle indices that move lane `k + j` to lane `j`: read sixteen of
+    /// them starting at `k`. An index past the vector selects zero.
+    static SHIFT_DOWN: [u8; 32] = {
+        let mut indices = [0xFF; 32];
+        let mut i = 0;
+        while i < 16 {
+            indices[i] = i as u8;
+            i += 1;
         }
-        if i < len {
-            // Overlapping tail: re-read the last vector and drop the lanes
-            // the loop already cleared. `vtstq_u8` gives exact per-lane
-            // answers, so no borrow can leak across the mask.
-            let base = len - 16;
-            let mask =
-                classify(vld1q_u8(bytes.as_ptr().add(base))) & (u64::MAX << ((i - base) * 4));
-            if mask != 0 {
-                return Some(base + (mask.trailing_zeros() / 4) as usize);
+        indices
+    };
+
+    /// # Safety
+    ///
+    /// Sixteen bytes at `p` must be readable.
+    #[inline]
+    pub(in crate::renderer::html::escape) unsafe fn load(p: *const u8) -> Vector {
+        // SAFETY: the caller's contract.
+        unsafe { vld1q_u8(p) }
+    }
+
+    /// The last `rest` of the sixteen bytes at `p`, moved down to lane zero,
+    /// with zeros above them.
+    ///
+    /// # Safety
+    ///
+    /// Sixteen bytes at `p` must be readable and `rest` at most sixteen.
+    #[inline]
+    pub(in crate::renderer::html::escape) unsafe fn load_last(p: *const u8, rest: usize) -> Vector {
+        debug_assert!(rest <= 16);
+        // SAFETY: the caller's contract; the indices start at `16 - rest`,
+        // which leaves at least sixteen of the thirty-two.
+        unsafe { vqtbl1q_u8(vld1q_u8(p), vld1q_u8(SHIFT_DOWN.as_ptr().add(16 - rest))) }
+    }
+
+    /// # Safety
+    ///
+    /// Sixteen bytes at `p` must be writable.
+    #[inline]
+    pub(in crate::renderer::html::escape) unsafe fn store(p: *mut u8, v: Vector) {
+        // SAFETY: the caller's contract.
+        unsafe { vst1q_u8(p, v) }
+    }
+
+    /// [`NeedleSet::NIBBLES`] in registers.
+    pub(in crate::renderer::html::escape) struct Classifier<N> {
+        low: uint8x16_t,
+        high: uint8x16_t,
+        needles: PhantomData<N>,
+    }
+
+    impl<N: NeedleSet> Classifier<N> {
+        #[inline]
+        pub(in crate::renderer::html::escape) fn new() -> Self {
+            // SAFETY: both tables are sixteen bytes, and NEON is part of the
+            // aarch64 baseline.
+            unsafe {
+                Self {
+                    low: vld1q_u8(N::NIBBLES.low.as_ptr()),
+                    high: vld1q_u8(N::NIBBLES.high.as_ptr()),
+                    needles: PhantomData,
+                }
+            }
+        }
+
+        /// Whether none of `blocks` holds a needle.
+        #[inline]
+        pub(in crate::renderer::html::escape) fn all_clean(&self, blocks: [Vector; 4]) -> bool {
+            // SAFETY: NEON is part of the aarch64 baseline, and these
+            // intrinsics compute on registers only.
+            unsafe {
+                let needles = |v| {
+                    let low = vqtbl1q_u8(self.low, vandq_u8(v, vdupq_n_u8(0x0F)));
+                    let high = vqtbl1q_u8(self.high, vshrq_n_u8(v, 4));
+                    vandq_u8(low, high)
+                };
+                let [a, b, c, d] = blocks;
+                let any = vorrq_u8(
+                    vorrq_u8(needles(a), needles(b)),
+                    vorrq_u8(needles(c), needles(d)),
+                );
+                vmaxvq_u32(vreinterpretq_u32_u8(any)) == 0
+            }
+        }
+
+        /// The needle lanes of `v`, [`LANE_BITS`] equal bits per lane.
+        #[inline]
+        pub(in crate::renderer::html::escape) fn lanes(&self, v: Vector) -> u64 {
+            // SAFETY: NEON is part of the aarch64 baseline, and these
+            // intrinsics compute on registers only.
+            unsafe {
+                let low = vqtbl1q_u8(self.low, vandq_u8(v, vdupq_n_u8(0x0F)));
+                let high = vqtbl1q_u8(self.high, vshrq_n_u8(v, 4));
+                let flagged = vreinterpretq_u16_u8(vtstq_u8(low, high));
+                vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(flagged, 4)), 0)
             }
         }
     }
-    Some(len)
 }
 
-/// SSE2 sibling of [`first_flagged_vector`], with the same contract, loop
-/// and overlapping tail.
-///
-/// Inlined into the escape loop, which calls it once per replaced byte.
-/// There is no feature to detect and no table to load: the classifier's
-/// constants are splats, which the compiler loads into registers once per
-/// escaped string, ahead of the loop, and again only after the loop's
-/// out-of-line calls (a long run copy, buffer growth). A scan that stops in
-/// its first vector therefore costs one load, the compares and a
-/// `movemask`. Hoisting the constants further by hand would gain nothing:
-/// every vector register is caller-saved on System V, so they would be
-/// spilled around the same calls.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[allow(unsafe_code)]
-#[inline]
-fn first_flagged_sse2(bytes: &[u8], from: usize, needles: impl NeedleSet) -> Option<usize> {
-    use std::arch::x86_64::_mm_loadu_si128;
-    let len = bytes.len();
-    if len < 16 {
-        return None;
-    }
-    let mut i = from;
-    // SAFETY: every 16-byte load is bounded by the `i + 16 <= len` check or
-    // reads the final full vector at `len - 16`, which exists because
-    // `len >= 16`. `_mm_loadu_si128` has no alignment requirement.
-    unsafe {
-        while i + 16 <= len {
-            let mask = needles.lanes(_mm_loadu_si128(bytes.as_ptr().add(i).cast()));
-            if mask != 0 {
-                return Some(i + mask.trailing_zeros() as usize);
-            }
-            i += 16;
-        }
-        if i < len {
-            // Overlapping tail, as in the NEON scan: `i > len - 16` here, so
-            // the shift is 1..=15 and drops the lanes before `i`, which the
-            // loop already cleared or which lie before `from`. Each lane's
-            // answer is exact, so nothing leaks across the mask.
-            let base = len - 16;
-            let mask = needles.lanes(_mm_loadu_si128(bytes.as_ptr().add(base).cast()))
-                & (u32::MAX << (i - base));
-            if mask != 0 {
-                return Some(base + mask.trailing_zeros() as usize);
-            }
-        }
-    }
-    Some(len)
-}
+mod sse2 {
+    use super::NeedleSet;
+    use std::arch::x86_64::*;
+    use std::marker::PhantomData;
 
-/// Offset of the first byte of `needles` in `bytes[from..]` (`bytes.len()`
-/// when there is none), or `None` when the caller should fall through to the
-/// word scan: the input is shorter than one vector, or this target has no
-/// vector path.
-#[inline]
-pub(super) fn first_flagged_simd(
-    bytes: &[u8],
-    from: usize,
-    needles: impl NeedleSet,
-) -> Option<usize> {
-    #[cfg(target_arch = "aarch64")]
-    {
-        first_flagged_vector(bytes, from, needles.nibbles())
+    pub(in crate::renderer::html::escape) type Vector = __m128i;
+
+    /// Mask bits per lane, as `movemask` leaves them.
+    pub(in crate::renderer::html::escape) const LANE_BITS: u32 = 1;
+
+    /// # Safety
+    ///
+    /// Sixteen bytes at `p` must be readable.
+    #[inline]
+    pub(in crate::renderer::html::escape) unsafe fn load(p: *const u8) -> Vector {
+        // SAFETY: the caller's contract; the load needs no alignment.
+        unsafe { _mm_loadu_si128(p.cast()) }
     }
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    {
-        first_flagged_sse2(bytes, from, needles)
+
+    /// The last `rest` of the sixteen bytes at `p`, moved down to lane zero,
+    /// with zeros above them.
+    ///
+    /// SSE2 shifts a whole register only by a constant, so the variable shift
+    /// runs on the two halves in general-purpose registers.
+    ///
+    /// # Safety
+    ///
+    /// Sixteen bytes at `p` must be readable and `rest` in `1..=16`.
+    #[inline]
+    pub(in crate::renderer::html::escape) unsafe fn load_last(p: *const u8, rest: usize) -> Vector {
+        debug_assert!((1..=16).contains(&rest));
+        // SAFETY: the caller's contract; `u128` and `__m128i` are both plain
+        // sixteen-byte values, and x86-64 is little-endian, so the lowest
+        // byte is lane zero.
+        unsafe {
+            let bytes = p.cast::<u128>().read_unaligned() >> ((16 - rest) * 8);
+            _mm_set_epi64x((bytes >> 64) as i64, bytes as i64)
+        }
     }
-    #[cfg(not(any(
-        target_arch = "aarch64",
-        all(target_arch = "x86_64", target_feature = "sse2")
-    )))]
-    {
-        let _ = (bytes, from, needles);
-        None
+
+    /// # Safety
+    ///
+    /// Sixteen bytes at `p` must be writable.
+    #[inline]
+    pub(in crate::renderer::html::escape) unsafe fn store(p: *mut u8, v: Vector) {
+        // SAFETY: the caller's contract; the store needs no alignment.
+        unsafe { _mm_storeu_si128(p.cast(), v) }
+    }
+
+    /// The compares of [`NeedleSet::flag_lanes`], whose constants the compiler
+    /// keeps in registers across the loop.
+    pub(in crate::renderer::html::escape) struct Classifier<N>(PhantomData<N>);
+
+    // `self` is unused because the constants live in the compares; the methods
+    // take it to match the NEON classifier, which holds its tables.
+    #[allow(clippy::unused_self)]
+    impl<N: NeedleSet> Classifier<N> {
+        #[inline]
+        pub(in crate::renderer::html::escape) fn new() -> Self {
+            Self(PhantomData)
+        }
+
+        /// Whether none of `blocks` holds a needle.
+        #[inline]
+        pub(in crate::renderer::html::escape) fn all_clean(&self, blocks: [Vector; 4]) -> bool {
+            let [a, b, c, d] = blocks.map(N::flag_lanes);
+            // SAFETY: the `cfg` on this module admits only builds with SSE2
+            // enabled, and these intrinsics compute on registers only.
+            unsafe { _mm_movemask_epi8(_mm_or_si128(_mm_or_si128(a, b), _mm_or_si128(c, d))) == 0 }
+        }
+
+        /// The needle lanes of `v`, [`LANE_BITS`] per lane.
+        #[inline]
+        pub(in crate::renderer::html::escape) fn lanes(&self, v: Vector) -> u64 {
+            // SAFETY: as in `all_clean`.
+            let mask = unsafe { _mm_movemask_epi8(N::flag_lanes(v)) };
+            // `movemask` fills only the low 16 bits, so the value is never
+            // negative and the conversion is exact.
+            u64::from(mask.cast_unsigned())
+        }
     }
 }

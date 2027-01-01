@@ -1,185 +1,172 @@
 //! URL attribute escaping, percent encoding and IPv6 authority preservation.
 //!
-//! Use the shared scan/copy primitives without mixing URL policy into HTML text
+//! Uses the shared escape loops without mixing URL policy into HTML text
 //! escaping. Existing percent escapes and reserved URL delimiters stay intact.
 
-use super::nibble::UrlEscapeNeedles;
-use super::{HIGH, first_flagged, has_zero, push_run, splat};
+use super::nibble::NeedleSet;
+#[cfg(target_arch = "aarch64")]
+use super::nibble::NibbleTables;
+use super::one_pass::{Replacement, escape, replace_each};
+use super::{HIGH, has_zero, splat};
 
-static URL_ESCAPE_TABLE: [&str; 256] = {
-    let mut table: [&str; 256] = [""; 256];
-    table[b'&' as usize] = "&amp;";
-    table[b'<' as usize] = "%3C";
-    table[b'>' as usize] = "%3E";
-    table[b'"' as usize] = "%22";
-    table[b' ' as usize] = "%20";
-    table[b'\\' as usize] = "%5C";
-    table[b'[' as usize] = "%5B";
-    table[b']' as usize] = "%5D";
-    table[b'`' as usize] = "%60";
+/// What to write for every byte of a URL, including the clean ones, which
+/// [`replace_each`] asks for too.
+static URL_REPLACEMENTS: [Replacement; 256] = {
+    let mut table = [Replacement::NONE; 256];
+    let mut byte = 0;
+    while byte < 0x80 {
+        table[byte] = Replacement::verbatim(byte as u8);
+        byte += 1;
+    }
+    table[b'&' as usize] = Replacement::new("&amp;");
+    let percent = *b"<>\" \\[]`";
+    let mut i = 0;
+    while i < percent.len() {
+        table[percent[i] as usize] = Replacement::percent(percent[i]);
+        i += 1;
+    }
+    // Percent encoding works on the UTF-8 bytes, as in cmark's URI renderer.
+    let mut byte = 0x80;
+    while byte < 256 {
+        table[byte] = Replacement::percent(byte as u8);
+        byte += 1;
+    }
     table
 };
 
-// Non-ASCII bytes are flagged too: they are percent encoded, so one scan
-// finds both kinds of replacement instead of bounding ASCII runs first.
-static URL_ESCAPE_FLAG: [u8; 256] = {
-    let mut t = [0u8; 256];
-    t[b'&' as usize] = 1;
-    t[b'<' as usize] = 1;
-    t[b'>' as usize] = 1;
-    t[b'"' as usize] = 1;
-    t[b' ' as usize] = 1;
-    t[b'\\' as usize] = 1;
-    t[b'[' as usize] = 1;
-    t[b']' as usize] = 1;
-    t[b'`' as usize] = 1;
-    let mut b = 0x80;
-    while b < 256 {
-        t[b] = 1;
-        b += 1;
-    }
-    t
-};
-
-/// Nonzero iff `word` holds any URL-sensitive byte or a non-ASCII byte.
+/// The URL attribute set: space, `"`, `&`, `<`, `>`, `[`, `\`, `]`, backtick,
+/// and every byte at or above `0x80`. Existing `%HH` sequences and reserved
+/// delimiters such as `?`, `#`, and `:` stay as they are.
 ///
-/// The first three tests retain the compact folds used by text escaping;
-/// syntax-sensitive URL bytes use exact one-needle tests so reserved URL
-/// delimiters such as `?`, `#`, and `:` remain untouched. The high bit of
-/// every lane flags UTF-8 bytes, which are percent encoded.
-#[inline]
-const fn url_escape_mask(word: u64) -> u64 {
-    (word & HIGH)
-        | has_zero((word | splat(0x02)) ^ splat(b'>'))
-        | has_zero((word | splat(0x02)) ^ splat(b'"'))
-        | has_zero(word ^ splat(b'&'))
-        | has_zero(word ^ splat(b'\\'))
-        | has_zero(word ^ splat(b'['))
-        | has_zero(word ^ splat(b']'))
-        | has_zero(word ^ splat(b'`'))
-}
+/// A pass ends at the first non-ASCII byte, where [`write_encoded`] takes
+/// over, and with `STOP_AT_BRACKET` also at the first `[`, which an IPv6
+/// authority keeps.
+struct Url<const STOP_AT_BRACKET: bool>;
 
-/// Escapes URL syntax and UTF-8 bytes with one scan. The classifier flags
-/// replacement bytes and non-ASCII bytes alike, so a URL is never walked
-/// byte by byte just to bound its ASCII runs. Percent encoding operates on
-/// the UTF-8 bytes, as required by cmark's URI renderer, and leaves existing
-/// `%HH` sequences alone.
-pub(super) fn write_url_segment(out: &mut String, s: &str) {
-    let bytes = s.as_bytes();
-    let mut start = 0usize;
-    let mut ipv6: Option<Option<(usize, usize)>> = None;
-    loop {
-        let i = next_url_flagged(bytes, start);
-        if i >= bytes.len() {
-            break;
-        }
-        if start < i {
-            push_run(out, &s[start..i]);
-        }
-        let byte = bytes[i];
-        if byte == b'[' {
-            // Brackets in an IPv6 authority are URL syntax and must remain
-            // delimiters; brackets in a path or query are encoded. Only check
-            // for an IPv6 authority when the scanner actually sees a `[`.
-            let brackets = *ipv6.get_or_insert_with(|| ipv6_authority_brackets(s));
-            if let Some((open, close)) = brackets
-                && i == open
-            {
-                push_run(out, &s[open..=close]);
-                start = close + 1;
-                continue;
-            }
-        }
-        if byte >= 0x80 {
-            // `start` sits on a char boundary and this is the first non-ASCII
-            // byte after it, so the run begins at a leading byte and ends at
-            // the next ASCII byte or the end of the string.
-            let unicode_end = bytes[i..]
-                .iter()
-                .position(|&byte| byte < 0x80)
-                .map_or(bytes.len(), |offset| i + offset);
-            push_percent_bytes(out, &bytes[i..unicode_end]);
-            start = unicode_end;
-        } else {
-            push_run(out, URL_ESCAPE_TABLE[byte as usize]);
-            start = i + 1;
+impl<const STOP_AT_BRACKET: bool> NeedleSet for Url<STOP_AT_BRACKET> {
+    const REPLACEMENTS: &'static [Replacement; 256] = &URL_REPLACEMENTS;
+
+    /// The first two tests are the compact folds of text escaping; the
+    /// other bytes use exact one-needle tests. The high bit of every lane
+    /// flags UTF-8 bytes.
+    #[inline]
+    fn word_mask(word: u64) -> u64 {
+        (word & HIGH)
+            | has_zero((word | splat(0x02)) ^ splat(b'>'))
+            | has_zero((word | splat(0x02)) ^ splat(b'"'))
+            | has_zero(word ^ splat(b'&'))
+            | has_zero(word ^ splat(b'\\'))
+            | has_zero(word ^ splat(b'['))
+            | has_zero(word ^ splat(b']'))
+            | has_zero(word ^ splat(b'`'))
+    }
+
+    #[cfg(target_arch = "aarch64")]
+    const NIBBLES: &'static NibbleTables = &NibbleTables {
+        // 0x01: space/quote/&; 0x02: angle brackets; 0x04: brackets/backslash;
+        // 0x08: backtick; 0x10: any low nibble in a high row >= 8 (non-ASCII).
+        // The separate bits prevent overlap between high-nibble rows.
+        low: [
+            0x19, 0x10, 0x11, 0x10, 0x10, 0x10, 0x11, 0x10, 0x10, 0x10, 0x10, 0x14, 0x16, 0x14,
+            0x12, 0x10,
+        ],
+        high: [
+            0, 0, 0x01, 0x02, 0, 0x04, 0x08, 0, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+        ],
+    };
+
+    /// Five tests and the sign bit:
+    ///
+    /// - forcing bit 1 on maps space/`"` onto `0x22` and `<`/`>` onto
+    ///   `0x3E`, admitting nothing else, so one OR serves two compares
+    ///   (the same folds as `word_mask`);
+    /// - `&` and backtick are exact compares;
+    /// - `[`, `\` and `]` are the consecutive bytes `0x5B..=0x5D`: adding
+    ///   `0x25` moves exactly them onto `0x80..=0x82`, the three smallest
+    ///   signed bytes, which one signed compare below `i8::MIN + 3` picks
+    ///   out (the add wraps, so every other byte lands elsewhere);
+    /// - every compare leaves `0xFF` or `0x00` in its lane, so ORing `v`
+    ///   itself in adds exactly the lanes whose top bit is set: the
+    ///   non-ASCII bytes.
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(unsafe_code)]
+    #[inline]
+    fn flag_lanes(v: super::nibble::Vector) -> super::nibble::Vector {
+        use std::arch::x86_64::*;
+        // SAFETY: the `cfg` above admits only builds with SSE2 enabled, and
+        // these intrinsics compute on registers only.
+        unsafe {
+            let folded = _mm_or_si128(v, _mm_set1_epi8(0x02));
+            let space_quote = _mm_cmpeq_epi8(folded, _mm_set1_epi8(0x22));
+            let angle = _mm_cmpeq_epi8(folded, _mm_set1_epi8(0x3E));
+            let amp = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x26));
+            let backtick = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x60));
+            let brackets = _mm_cmplt_epi8(
+                _mm_add_epi8(v, _mm_set1_epi8(0x25)),
+                _mm_set1_epi8(i8::MIN + 3),
+            );
+            _mm_or_si128(
+                _mm_or_si128(
+                    _mm_or_si128(space_quote, angle),
+                    _mm_or_si128(amp, backtick),
+                ),
+                _mm_or_si128(brackets, v),
+            )
         }
     }
-    if start < bytes.len() {
-        push_run(out, &s[start..]);
+
+    #[inline]
+    fn stops_at(bytes: &[u8], at: usize) -> bool {
+        !bytes[at].is_ascii() || (STOP_AT_BRACKET && bytes[at] == b'[')
     }
 }
 
-/// Offset of the next URL byte that needs replacing or percent encoding.
+/// Escapes a URL for an HTML attribute.
 ///
-/// The first scan of a segment goes straight to the vector scanner: most
-/// URLs flag nothing. After a hit, a short table walk runs first, because
-/// re-entering the scanner would reload its tables and read a full vector
-/// for what is often a one- or two-byte gap. Entity- or Unicode-dense URLs
-/// flag a byte every few positions and stayed scalar in the original
-/// two-pass escaper; this keeps them there while a long clean run after a
-/// hit still hands over to the vector scan after eight bytes.
-#[inline]
-fn next_url_flagged(bytes: &[u8], from: usize) -> usize {
-    const SHORT_RUN_PREFIX: usize = 8;
-    let mut i = from;
-    if from != 0 {
-        let quick = from.saturating_add(SHORT_RUN_PREFIX).min(bytes.len());
-        while i < quick && URL_ESCAPE_FLAG[bytes[i] as usize] == 0 {
-            i += 1;
-        }
-        if i < quick {
-            return i;
-        }
+/// Ampersand stays HTML-escaped because the result is written inside an HTML
+/// attribute, while spaces and tag delimiters are percent encoded to keep the
+/// URL value itself stable.
+pub(in crate::renderer::html) fn write_url_escaped_into(out: &mut String, s: &str) {
+    let written = escape::<Url<true>>(out, s);
+    if written < s.len() {
+        write_rest(out, s, written);
     }
-    first_flagged(
-        bytes,
-        i,
-        url_escape_mask,
-        &URL_ESCAPE_FLAG,
-        UrlEscapeNeedles,
-    )
 }
 
-#[inline]
-const fn percent_encoded_len(byte_count: usize) -> Option<usize> {
-    byte_count.checked_mul(3)
-}
-
-#[allow(unsafe_code)]
-#[inline]
-fn push_percent_bytes(out: &mut String, run: &[u8]) {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let Some(needed) = percent_encoded_len(run.len()) else {
-        for &byte in run {
-            out.push('%');
-            out.push(HEX[(byte >> 4) as usize] as char);
-            out.push(HEX[(byte & 0x0F) as usize] as char);
-        }
+/// Escapes `s[from..]`, where `from` is the first `[` or non-ASCII byte of
+/// `s`.
+///
+/// Brackets in an IPv6 authority are URL syntax and must remain delimiters;
+/// brackets in a path or query are encoded.
+#[inline(never)]
+fn write_rest(out: &mut String, s: &str, from: usize) {
+    let Some((open, close)) = ipv6_authority_brackets(s) else {
+        write_encoded(out, &s[from..]);
         return;
     };
-    out.reserve(needed);
-    // SAFETY: `needed == run.len() * 3` without overflow (verified by
-    // `checked_mul`), `reserve(needed)` guarantees at least `needed` spare
-    // bytes, and every written byte is ASCII (`%` and uppercase hex digits),
-    // so `out` stays valid UTF-8.
-    unsafe {
-        let vec = out.as_mut_vec();
-        let start = vec.len();
-        let mut dst = vec.as_mut_ptr().add(start);
-        for &byte in run {
-            *dst = b'%';
-            *dst.add(1) = HEX[(byte >> 4) as usize];
-            *dst.add(2) = HEX[(byte & 0x0F) as usize];
-            dst = dst.add(3);
-        }
-        vec.set_len(start + needed);
-    }
+    // Only user information can hold an earlier stop than the host's `[`.
+    write_encoded(out, &s[from..open]);
+    out.push_str(&s[open..=close]);
+    write_encoded(out, &s[close + 1..]);
 }
 
-#[cfg(test)]
-fn push_percent_byte(out: &mut String, byte: u8) {
-    push_percent_bytes(out, &[byte]);
+/// Escapes `s` with every bracket encoded.
+///
+/// URLs with unencoded non-ASCII text mix it with short ASCII runs, and the
+/// ends of both are unpredictable. Once such text starts, every byte takes one
+/// table step until sixteen in a row are ASCII.
+fn write_encoded(out: &mut String, s: &str) {
+    let mut from = 0;
+    while from < s.len() {
+        from += escape::<Url<false>>(out, &s[from..]);
+        for chunk in s.as_bytes()[from..].chunks(16) {
+            replace_each(out, chunk, &URL_REPLACEMENTS);
+            from += chunk.len();
+            if chunk.is_ascii() {
+                break;
+            }
+        }
+    }
 }
 
 /// Returns the bracket pair delimiting an IPv6 host in a URL authority.

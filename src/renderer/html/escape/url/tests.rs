@@ -1,20 +1,21 @@
 //! URL-specific regression cases and the existing scalar reference.
 
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-use super::super::tests::assert_lanes_match_flags;
-use super::super::tests::assert_scan_matches_flags;
+use std::fmt::Write as _;
+
+use super::super::tests::assert_classifiers_match;
 use super::super::write_url_escaped_into;
 use super::*;
 
+/// Byte-at-a-time URL escaper for input without an IPv6 authority.
 pub(in crate::renderer::html::escape) fn reference_url(s: &str) -> String {
     let mut out = String::new();
     for byte in s.bytes() {
-        if byte >= 0x80 {
-            push_percent_byte(&mut out, byte);
-        } else if URL_ESCAPE_FLAG[byte as usize] != 0 {
-            out.push_str(URL_ESCAPE_TABLE[byte as usize]);
-        } else {
-            out.push(byte as char);
+        match byte {
+            b'&' => out.push_str("&amp;"),
+            b' ' | b'"' | b'<' | b'>' | b'[' | b'\\' | b']' | b'`' | 0x80.. => {
+                write!(out, "%{byte:02X}").unwrap();
+            }
+            _ => out.push(byte.into()),
         }
     }
     out
@@ -65,21 +66,52 @@ fn url_escape_handles_escape_heavy_ascii_before_unicode_linearly() {
 }
 
 #[test]
-fn url_scan_matches_flag_table_across_vector_steps_and_tails() {
-    // The URL-specific members, then non-ASCII bytes from both ends of the
-    // high half and a few leading bytes, which the scan meets inside UTF-8.
-    assert_scan_matches_flags(
-        url_escape_mask,
-        &URL_ESCAPE_FLAG,
-        UrlEscapeNeedles,
-        b" \"&<>[\\]`\x80\xBF\xC3\xE4\xF0\xFF",
-    );
+fn url_classifiers_match_their_needles_in_every_lane() {
+    let is_needle = |byte| {
+        matches!(
+            byte,
+            b' ' | b'"' | b'&' | b'<' | b'>' | b'[' | b'\\' | b']' | b'`' | 0x80..
+        )
+    };
+    assert_classifiers_match::<Url<true>>(is_needle);
+    assert_classifiers_match::<Url<false>>(is_needle);
 }
 
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[test]
-fn url_sse2_classifier_matches_flag_table_in_every_lane() {
-    assert_lanes_match_flags(UrlEscapeNeedles, &URL_ESCAPE_FLAG);
+fn ascii_and_unicode_runs_of_every_length_alternate() {
+    // Non-ASCII text switches to one table step per byte and back after
+    // sixteen ASCII bytes.
+    for ascii in 0..=50 {
+        for unicode in 1..=12 {
+            let source = format!("{}&{}", "a/b?".repeat(10), "é".repeat(unicode))
+                + &"u".repeat(ascii)
+                + &"🙂".repeat(unicode)
+                + &"[".repeat(ascii % 5);
+            let mut actual = String::new();
+            write_url_escaped_into(&mut actual, &source);
+            assert_eq!(actual, reference_url(&source), "source: {source:?}");
+        }
+    }
+}
+
+#[test]
+fn ipv6_authority_keeps_its_brackets_around_other_replacements() {
+    for (source, expected) in [
+        ("http://[::1]", "http://[::1]"),
+        (
+            "http://[::1]:80/a[b]&é",
+            "http://[::1]:80/a%5Bb%5D&amp;%C3%A9",
+        ),
+        ("//[2001:db8::1]/[", "//[2001:db8::1]/%5B"),
+        ("http://é[&@[::1]/é", "http://%C3%A9%5B&amp;@[::1]/%C3%A9"),
+        ("http://[a]b@[::1]:8/ ", "http://%5Ba%5Db@[::1]:8/%20"),
+        ("http://[::1]é/", "http://%5B::1%5D%C3%A9/"),
+        ("/é[::1]", "/%C3%A9%5B::1%5D"),
+    ] {
+        let mut actual = String::new();
+        write_url_escaped_into(&mut actual, source);
+        assert_eq!(actual, expected, "source: {source:?}");
+    }
 }
 
 #[test]
@@ -88,16 +120,4 @@ fn invalid_ipv6_authority_is_escaped_without_html_injection() {
     let mut actual = String::new();
     write_url_escaped_into(&mut actual, source);
     assert_eq!(actual, "https://%5B::1%5C%22onerror=%5C%22x%5D/");
-}
-
-#[test]
-fn percent_encoded_len_rejects_overflow() {
-    assert_eq!(percent_encoded_len(0), Some(0));
-    assert_eq!(percent_encoded_len(1), Some(3));
-    assert_eq!(
-        percent_encoded_len(usize::MAX / 3),
-        Some((usize::MAX / 3) * 3)
-    );
-    assert_eq!(percent_encoded_len(usize::MAX / 3 + 1), None);
-    assert_eq!(percent_encoded_len(usize::MAX), None);
 }
