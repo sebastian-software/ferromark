@@ -1,23 +1,26 @@
 # Optional writing feature experiment
 
 This experiment tests opt-in marked text, inline notes, and disabling reference
-links. The baseline is the v2 integration commit `6fded76`.
+links. The baseline is the v2 integration commit `6fded76`; `3fa8cd06` added the
+features. Both builds need the runtime worker of that time, because the current one
+only knows the options of the current core:
 
 ```sh
-python3 benchmarks/runtime-profiles/prepare.py /tmp/writing-before --revision 6fded76
-python3 benchmarks/runtime-profiles/prepare.py /tmp/writing-after --working-tree
+git show 3fa8cd06:benchmarks/runtime-profiles/worker.rs > /tmp/writing-worker.rs
+python3 benchmarks/runtime-profiles/prepare.py /tmp/writing-before \
+  --revision 6fded76 --worker-source /tmp/writing-worker.rs
+python3 benchmarks/runtime-profiles/prepare.py /tmp/writing-after \
+  --revision 3fa8cd06 --worker-source /tmp/writing-worker.rs
 python3 benchmarks/optional-writing/run.py /tmp/writing-before /tmp/writing-after /tmp/writing-results
 ```
 
-Output directories must not exist. `--working-tree` freezes current core files,
-including new source files. Each build records the baseline revision, whether
+Output directories must not exist. Each build records the baseline revision, whether
 working files were used, a source-tree digest, binary digest, lockfile identity,
 compiler, and build flags. Both builds use Rust 1.95, optimized release builds,
 fat LTO, one codegen unit, and the generic target CPU. Dependencies remain locked
-to the original registry versions. For a committed candidate, omit
-`--working-tree` and use `--revision COMMIT`.
+to the original registry versions.
 
-The runtime worker conditionally compiles the new options only when the frozen
+That worker conditionally compiles the new options only when the frozen
 core exposes them. All other runtime configuration and lifecycle code is shared.
 The existing paired worker protocol checks timed checksums and re-verifies HTML
 and AST after timing. Arena capacity may grow during warmup and is not an output

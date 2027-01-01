@@ -25,7 +25,8 @@ JSON parsing, or IPC is inside the timed interval.
 The worker knows every public option of the current core, and the tests compare
 both, so an option the core adds or removes has to be handled here in the same
 change. An older revision can lack some of those options. Delete them from a copy
-of the worker and pass that copy as `--worker-source FILE`.
+of the worker and pass that copy as `--worker-source FILE`. Cases and profiles that
+use a missing option stop the run, so leave them out with `--filter REGEX`.
 
 ## Workloads and comparisons
 
@@ -95,7 +96,8 @@ post-timing output checks must match. Renderer-toggle parse-only controls run at
 
 `summary.json` and CSV report the median of paired **on/off time ratios**,
 absolute median nanoseconds, pair ranges, and separate round medians. Above 1
-means more time with the option enabled; below 1 means less time. Active probes
+means more time with the option enabled; below 1 means less time. For
+`allow_link_refs`, which is on by default, `on` means switched off. Active probes
 often produce different ASTs or different amounts of HTML, so their ratios are
 cost observations, not same-output optimization wins. Profile rows compare with
 strict CommonMark; the `commonmark` self-comparison is an explicit noise control.

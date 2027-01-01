@@ -79,6 +79,7 @@ def main():
     env['RUSTFLAGS'] = '-C target-cpu=generic'
     env['CARGO_TARGET_DIR'] = str(build / 'target')
     command = ['cargo', '+1.95', 'build', '--release', '--offline']
+    # Only the archived worker of the optional-writing experiment reads this feature.
     if 'pub inline_footnotes:' in next(path for path in [source / 'src/parser/options.rs', source / 'crates/ferromark/src/parser/options.rs', source / 'crates/ferromark_parser/src/parser/options.rs'] if path.is_file()).read_text():
         command += ['--features', 'optional-writing']
     with (out / 'build.log').open('w') as log:

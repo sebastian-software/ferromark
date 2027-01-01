@@ -36,7 +36,16 @@ def public_options(side):
     path, struct = OPTIONS[side]
     source = (HERE.parents[1] / path).read_text()
     body = source.split(f'pub struct {struct} {{', 1)[1].split('\n}\n', 1)[0]
-    return dict(re.findall(r'^    pub (\w+): (.+),$', body, re.M))
+    return dict(re.findall(r'^ *pub (\w+): (.+?),(?: *//.*)?$', body, re.M))
+
+
+def preset(name):
+    """The flags a parser preset sets, with everything it inherits."""
+    source = (HERE.parents[1] / OPTIONS['parser'][0]).read_text()
+    body = source.split(f'pub fn {name}()', 1)[1].split('\n    }\n', 1)[0]
+    parent = re.search(r'\.\.Self::(\w+)\(\)', body)
+    own = {field: value == 'true' for field, value in re.findall(r'\b(\w+): (true|false)\b', body)}
+    return (preset(parent[1]) if parent else {}) | own
 
 
 class OptionCoverage(unittest.TestCase):
@@ -47,7 +56,10 @@ class OptionCoverage(unittest.TestCase):
         for side, function in (('parser', 'fn options'), ('renderer', 'fn html_options')):
             body = worker.split(function, 1)[1].split('\n    }\n', 1)[0]
             flags = re.findall(r'^                (\w+),$', body, re.M)
-            named = re.findall(r'^                "(\w+)" =>', body, re.M)
+            arms = re.split(r'^                "(\w+)" =>', body, flags=re.M)[1:]
+            named = arms[::2]
+            for name, arm in zip(named, arms[1::2]):
+                self.assertEqual(re.findall(r'options\.(\w+) =', arm), [name])
             options = public_options(side)
             self.assertEqual(sorted(flags), sorted(name for name, kind in options.items() if kind == 'bool'))
             self.assertEqual(sorted(named), sorted(name for name, kind in options.items() if kind != 'bool'))
@@ -58,11 +70,15 @@ class OptionCoverage(unittest.TestCase):
         self.assertEqual(probed | UNPROBED.keys(), options)
         self.assertFalse(probed & UNPROBED.keys())
 
+    def test_probes_change_only_the_option_they_name(self):
+        for feature in cases.FEATURES:
+            flat = [{f'{side}.{name}': value for side in OPTIONS for name, value in feature[key][side].items()}
+                    for key in ('off', 'on')]
+            changed = {name for name in flat[0] | flat[1] if flat[0].get(name) != flat[1].get(name)}
+            self.assertEqual(changed, {feature['feature']})
+
     def test_ffm_profile_matches_the_preset(self):
-        source = (HERE.parents[1] / OPTIONS['parser'][0]).read_text()
-        enabled = {name: True for preset in ('gfm', 'ffm') for name in re.findall(
-            r'^            (\w+): true,$',
-            source.split(f'pub fn {preset}()', 1)[1].split('\n    }\n', 1)[0], re.M)}
+        enabled = {name: True for name, value in preset('ffm').items() if value}
         enabled.pop('allow_link_refs')  # On in every preset, so no profile names it.
         self.assertEqual(cases.FFM, enabled)
 
