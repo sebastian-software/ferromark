@@ -7,7 +7,7 @@
 use crate::allocator::Allocator;
 use crate::parser::{Parser, ParserOptions};
 
-use super::{MathGaps, math_block_close, scan_inline_math_close};
+use super::{BacktickRuns, MathGaps, math_block_close, scan_inline_math_close};
 
 fn math_parser<'a>(allocator: &'a Allocator, source: &'a str) -> Parser<'a> {
     Parser::with_options(
@@ -52,20 +52,28 @@ fn memoized_inline_closers_agree_with_the_plain_scan() {
         let allocator = Allocator::new();
         let parser = math_parser(&allocator, source);
         let bytes = source.as_bytes();
+        // One record for the slice, as in a parse.
+        let mut backticks = BacktickRuns::default();
         for open_len in [1usize, 2] {
             for (from, _) in source.match_indices('$') {
                 let from = from + open_len;
                 if from > source.len() {
                     continue;
                 }
-                let expected = scan_inline_math_close(bytes, from, open_len, &mut MathGaps::new());
+                let expected = scan_inline_math_close(
+                    bytes,
+                    from,
+                    open_len,
+                    &mut BacktickRuns::default(),
+                    &mut MathGaps::new(),
+                );
                 assert_eq!(
-                    parser.inline_math_close(source, from, open_len),
+                    parser.inline_math_close(source, from, open_len, &mut backticks),
                     expected,
                     "cold {source:?} from {from} at width {open_len}"
                 );
                 assert_eq!(
-                    parser.inline_math_close(source, from, open_len),
+                    parser.inline_math_close(source, from, open_len, &mut backticks),
                     expected,
                     "warm {source:?} from {from} at width {open_len}"
                 );

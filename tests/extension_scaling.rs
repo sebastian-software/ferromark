@@ -103,6 +103,22 @@ fn run_to(prefix: &str, unit: &str, bytes: usize, suffix: &str) -> String {
     out
 }
 
+fn backticks(len: usize) -> String {
+    "`".repeat(len)
+}
+
+/// `next(2)`, `next(3)`, and so on behind `prefix`, until it has `bytes`.
+/// Returns the number that comes next as well.
+fn growing_to(bytes: usize, prefix: &str, next: impl Fn(usize) -> String) -> (String, usize) {
+    let mut out = prefix.to_string();
+    let mut len = 2;
+    while out.len() < bytes {
+        out.push_str(&next(len));
+        len += 1;
+    }
+    (out, len)
+}
+
 /// A definition body followed by lazy continuation lines, with a second
 /// item far behind them so the marker cache cannot settle the question.
 fn definition_run(bytes: usize) -> String {
@@ -345,32 +361,22 @@ fn script_spans_over_backtick_runs_cost_linear_time() {
         superscript: true,
         ..ParserOptions::gfm()
     };
-    let run = |len: usize| "`".repeat(len);
-    let until = |bytes: usize, mut source: String, next: &dyn Fn(usize) -> String| {
-        let mut len = 2;
-        while source.len() < bytes {
-            source.push_str(&next(len));
-            len += 1;
-        }
-        (source, len)
-    };
     assert_linear_between(SMALL, 16 * SMALL, "behind one marker", &options, |bytes| {
-        until(bytes, "^a ".into(), &|len| run(len) + " ").0
+        growing_to(bytes, "^a ", |len| backticks(len) + " ").0
     });
     // The escaped backtick pairs with the one near the end for the first
     // search only, which hides the second marker from it.
     assert_linear_between(SMALL, 16 * SMALL, "hidden marker", &options, |bytes| {
-        let (source, len) = until(bytes, "^a \\` ^b ".into(), &|len| run(len) + " ");
-        source + " ` " + &run(len)
+        let (source, len) = growing_to(bytes, "^a \\` ^b ", |len| backticks(len) + " ");
+        source + " ` " + &backticks(len)
     });
     // Every search pairs the run behind its marker with one behind all other
     // markers, and then meets the same code spans as the ones before.
     assert_linear_between(SMALL, 16 * SMALL, "hidden markers", &options, |bytes| {
-        let (mut source, len) = until(bytes / 4, String::new(), &|len| {
-            format!("^a \\{} ", run(len))
-        });
+        let (mut source, len) =
+            growing_to(bytes / 4, "", |len| format!("^a \\{} ", backticks(len)));
         for len in 2..len {
-            source.push_str(&run(len));
+            source.push_str(&backticks(len));
             source.push(' ');
         }
         while source.len() < bytes {
@@ -378,6 +384,47 @@ fn script_spans_over_backtick_runs_cost_linear_time() {
         }
         source
     });
+}
+
+#[test]
+fn backtick_runs_without_a_partner_cost_linear_time() {
+    // Each code span of single backticks hides one of two equal runs. The
+    // other one has no partner then, which took a search to the end, while
+    // the runs still to come all looked as if they had one.
+    let hidden_partner = |len| format!("` {0} ` {0} ", backticks(len));
+    // The runs grow with the square root of the input, so a search per run
+    // shows only on larger inputs.
+    let (small, large) = (4 * SMALL, 64 * SMALL);
+    for (name, options, prefix, suffix) in [
+        ("code spans", ParserOptions::commonmark(), "", ""),
+        ("link text", ParserOptions::commonmark(), "[a ", "](u)"),
+        ("inline math", math_options(), "$a ", "b$"),
+    ] {
+        assert_linear_between(small, large, name, &options, |bytes| {
+            growing_to(bytes, prefix, hidden_partner).0 + suffix
+        });
+    }
+    // Every link, image, note, and formula starts a walk of its own over the
+    // same slice, so what one of them finds out has to reach the others.
+    let notes = ParserOptions {
+        inline_footnotes: true,
+        ..ParserOptions::gfm()
+    };
+    for (name, options, before, behind) in [
+        ("links", ParserOptions::commonmark(), "[a ", " b](u) "),
+        ("labels", ParserOptions::commonmark(), "[a][b ", " b] "),
+        ("images", ParserOptions::commonmark(), "![a ", " b](u) "),
+        ("notes", notes, "^[a ", " b] "),
+        ("formulas", math_options(), "$a ", " b$ "),
+        ("prices", math_options(), "$1 * ", " b$ "),
+    ] {
+        assert_linear_between(small, large, name, &options, |bytes| {
+            growing_to(bytes, "", |len| {
+                format!("{before}{}{behind}", backticks(len))
+            })
+            .0
+        });
+    }
 }
 
 #[test]

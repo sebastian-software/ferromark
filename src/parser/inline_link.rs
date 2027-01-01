@@ -14,7 +14,7 @@ use crate::ast::{InlineSpan, Link, Node, Span};
 
 use super::Parser;
 use crate::parser::error::{ParseErrorKind, ParseResult};
-use crate::parser::inline::InlineMarkerScan;
+use crate::parser::inline::{BacktickRuns, InlineMarkerScan};
 
 impl<'a> Parser<'a> {
     /// Parses the bracket at `pos` and reports whether it appended a link
@@ -56,7 +56,7 @@ impl<'a> Parser<'a> {
 
         *pos += 1;
         let text_start = *pos;
-        let (close, nested) = self.scan_balanced_matched(content, *pos);
+        let (close, nested) = self.scan_balanced_matched(content, *pos, &mut markers.backticks);
         *pos = close;
 
         if *pos < content.len() && bytes[*pos] == b']' {
@@ -101,7 +101,9 @@ impl<'a> Parser<'a> {
             // Links may not contain other links; when the bracket text
             // parses to one, the outer bracket stays literal and the inner
             // (re-parsed after the fallback) wins.
-            if !inner_has_link && let Some(resolved) = self.resolve_link(content, close, link_text)
+            if !inner_has_link
+                && let Some(resolved) =
+                    self.resolve_link(content, close, link_text, &mut markers.backticks)
             {
                 let (attributes, end) = self.parse_attribute_suffix(
                     content,
@@ -161,6 +163,7 @@ impl<'a> Parser<'a> {
         content: &'a str,
         close: usize,
         link_text: &'a str,
+        backticks: &mut BacktickRuns,
     ) -> Option<ResolvedLink<'a>> {
         let bytes = content.as_bytes();
 
@@ -182,7 +185,7 @@ impl<'a> Parser<'a> {
             && self.has_closer_from(content, close + 2, b']')
         {
             let label_start = close + 2;
-            let (label_end, _) = self.scan_balanced_matched(content, label_start);
+            let (label_end, _) = self.scan_balanced_matched(content, label_start, backticks);
             if label_end < content.len() && bytes[label_end] == b']' {
                 well_formed_reference = true;
                 let raw_label = &content[label_start..label_end];
@@ -254,7 +257,10 @@ impl<'a> Parser<'a> {
         // probe never has to ask it again for this text.
         self.remember_probe_verdict(link_text, made_link);
 
-        if !made_link && let Some(resolved) = self.resolve_link(content, close, link_text) {
+        if !made_link
+            && let Some(resolved) =
+                self.resolve_link(content, close, link_text, &mut markers.backticks)
+        {
             let (attributes, end) = self.parse_attribute_suffix(
                 content,
                 resolved.end,
@@ -378,7 +384,7 @@ impl<'a> Parser<'a> {
                 // Not before the first one is found — a region that bails
                 // out above must not pay for the map.
                 recorded = true;
-                self.record_bracket_matches(content, marker + 1);
+                self.record_bracket_matches(content, marker + 1, &mut markers.backticks);
             }
             if marker > start {
                 Self::push_text(
