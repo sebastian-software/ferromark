@@ -79,6 +79,15 @@ for (const figure of platformValues.figures) {
   }
 }
 
+/** The processor of the measured machine, without its memory and system version. */
+export function measuredCpu(platform: string): string {
+  const figure = platformValues.figures.find((candidate) => candidate.platform === platform);
+  if (figure === undefined) {
+    throw new Error(`Missing benchmark platform ${platform}`);
+  }
+  return figure.machine.split(",")[0].replaceAll(/[()]/gu, "");
+}
+
 /** Every library led on every platform: the copy says Ferromark led all of them. */
 export const libraryCount = projects.length;
 for (const project of projects) {
