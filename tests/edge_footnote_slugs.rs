@@ -150,23 +150,32 @@ fn many_footnotes_cost_linear_time() {
         }
         source
     };
-    let measure = |source: &str| {
+    let measure = |source: &str, runs: u32| {
         let allocator = Allocator::new();
         let document = Parser::with_options(&allocator, source, ParserOptions::gfm())
             .parse()
             .expect("source should parse");
-        let mut renderer = HtmlRenderer::with_options(HtmlRendererOptions {
-            semantic_footnotes: true,
-            ..HtmlRendererOptions::default()
-        });
         let start = Instant::now();
-        let html = renderer.render(&document);
-        assert!(!html.is_empty());
+        for _ in 0..runs {
+            let mut renderer = HtmlRenderer::with_options(HtmlRendererOptions {
+                semantic_footnotes: true,
+                ..HtmlRendererOptions::default()
+            });
+            assert!(!renderer.render(&document).is_empty());
+        }
         start.elapsed()
     };
 
     let small_source = build(2_000);
     let large_source = build(8_000);
-    let estimate = timing::median_of_pairs(5, || measure(&small_source), || measure(&large_source));
-    assert!(estimate.ratio < 8.0, "2,000 vs 8,000 footnotes. {estimate}");
+    let estimate = timing::compare(
+        8.0,
+        4,
+        |runs| measure(&small_source, runs),
+        || measure(&large_source, 1),
+    );
+    assert!(
+        estimate.is_within_bound(),
+        "2,000 vs 8,000 footnotes. {estimate}"
+    );
 }

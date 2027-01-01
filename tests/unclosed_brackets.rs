@@ -53,18 +53,20 @@ fn repeat_to(unit: &str, bytes: usize) -> String {
     out
 }
 
-/// Parses on a worker thread so a regression fails the suite in bounded
-/// time instead of hanging it.
-fn parse_within_budget(source: &str, options: &ParserOptions) -> Duration {
+/// Parses `runs` times in a row on a worker thread, so a regression fails the
+/// suite in bounded time instead of hanging it.
+fn parse_within_budget(source: &str, options: &ParserOptions, runs: u32) -> Duration {
     let owned = source.to_string();
     let options = options.clone();
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let started = Instant::now();
-        let allocator = Allocator::new();
-        let parsed = Parser::with_options(&allocator, &owned, options)
-            .parse()
-            .is_ok();
+        let parsed = (0..runs).all(|_| {
+            let allocator = Allocator::new();
+            Parser::with_options(&allocator, &owned, options.clone())
+                .parse()
+                .is_ok()
+        });
         let _ = sender.send((parsed, started.elapsed()));
     });
     let (parsed, elapsed) = receiver
@@ -77,14 +79,14 @@ fn parse_within_budget(source: &str, options: &ParserOptions) -> Duration {
     elapsed
 }
 
-/// The 32 KiB and 128 KiB runs of `unit`, measured in five paired samples so
-/// an isolated scheduling stall cannot fail the build.
+/// The cost of a 128 KiB run of `unit` compared with a 32 KiB one.
 fn small_and_large(unit: &str, options: &ParserOptions) -> timing::TimingEstimate {
     let (small, large) = (repeat_to(unit, 32 * 1024), repeat_to(unit, 128 * 1024));
-    timing::median_of_pairs(
-        5,
-        || parse_within_budget(&small, options),
-        || parse_within_budget(&large, options),
+    timing::compare(
+        8.0,
+        4,
+        |runs| parse_within_budget(&small, options, runs),
+        || parse_within_budget(&large, options, 1),
     )
 }
 
@@ -99,7 +101,7 @@ fn a_run_of_unclosed_brackets_costs_linear_time() {
         // 4x the input. Linear costs about 4x the time; quadratic costs
         // 16x, which is what every one of these measured before the fix.
         assert!(
-            estimate.ratio < 8.0,
+            estimate.is_within_bound(),
             "{unit:?}: {estimate}. Linear is about x4, quadratic about x16."
         );
     }

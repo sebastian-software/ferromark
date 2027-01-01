@@ -1,14 +1,45 @@
 //! Timing for tests that pin a shape to a relative cost.
 //!
-//! Each guard compares two inputs whose expected relative costs are known. A
-//! burst of runner load can distort a single wall-clock sample, so each size is
-//! measured in five alternating pairs and the median paired ratio is used. For
+//! Each guard compares two inputs whose expected relative costs are known: for
 //! a four-times-larger input, linear work stays near x4 and quadratic work near
-//! x16.
+//! x16. Load on a shared runner only ever adds time, so these rules keep it out
+//! of the ratio:
+//!
+//! - **Equal work on both sides.** The longer a measurement runs, the more
+//!   likely the scheduler interrupts it. One small parse often fits between two
+//!   interruptions while the large one never does, which doubles the ratio in
+//!   every round. The small input therefore runs several times in a row, so
+//!   linear work takes as long on both sides.
+//! - **The fastest measurement of each side.** It is the closest one to the
+//!   real cost, whatever the others met.
+//! - **More rounds while the ratio is out of bounds.** Linear work settles near
+//!   its own ratio as soon as both sides were measured undisturbed once.
+//! - **More rounds while the median round disagrees.** Quadratic work looks
+//!   cheap for as long as load hit every small measurement but not every large
+//!   one. The rounds themselves then still have a high ratio, so the comparison
+//!   goes on until the small side had more chances to run undisturbed.
+//!
+//! No rule makes the answer certain on a machine that is never quiet. They make
+//! both mistakes rare, and each CI run asks on several machines.
 
 use std::fmt::{self, Display, Formatter};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+/// Rounds that every comparison takes.
+pub const ROUNDS: usize = 3;
+
+/// Rounds after which a ratio within bounds counts even if the median round
+/// disagrees.
+pub const CONFIRMED_ROUNDS: usize = 9;
+
+/// Rounds that a comparison takes at most before it stays out of bounds.
+pub const MAX_ROUNDS: usize = 25;
+
+/// After this long, no round beyond the regular ones starts, so a real
+/// regression, whose large input is slow, fails without taking all of them. A
+/// round that already runs still finishes.
+const EXTRA_ROUNDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// The harness runs a binary's tests in parallel, and a measurement that
 /// shares the cores with another one measures the scheduler.
@@ -19,68 +50,103 @@ pub fn measuring() -> MutexGuard<'static, ()> {
     MEASURING.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Measures each input in alternating order and returns median durations plus
-/// the median of the paired large-to-small ratios. An odd number of samples is
-/// required so the ratio comes from one observed pair rather than an average
-/// across samples that may have seen different runner load.
-pub fn median_of_pairs(
-    rounds: usize,
-    mut small: impl FnMut() -> Duration,
+/// Compares the cost of one large input with that of one small input.
+///
+/// `small` receives the number of times to run its input in a row, which is
+/// `small_runs`, and returns the time for all of them. Choose it so that both
+/// closures take about equally long when the cost is as expected. `large` runs
+/// its input once. The order of the two alternates from round to round.
+pub fn compare(
+    bound: f64,
+    small_runs: u32,
+    mut small: impl FnMut(u32) -> Duration,
     mut large: impl FnMut() -> Duration,
 ) -> TimingEstimate {
-    assert!(rounds > 0, "at least one timing pair is required");
-    assert_eq!(rounds % 2, 1, "the number of timing pairs must be odd");
+    assert!(small_runs > 0, "the small input has to run at least once");
 
     let _measuring = measuring();
-    let mut samples = Vec::with_capacity(rounds);
-    for round in 0..rounds {
-        let pair = if round % 2 == 0 {
-            let small = small();
-            let large = large();
-            (small, large)
+    let started = Instant::now();
+    let mut estimate = TimingEstimate {
+        small: Duration::MAX,
+        large: Duration::MAX,
+        ratio: f64::INFINITY,
+        bound,
+        small_runs,
+        rounds: Vec::with_capacity(ROUNDS),
+    };
+    while estimate.rounds.len() < ROUNDS
+        || (!estimate.is_settled() && started.elapsed() < EXTRA_ROUNDS_WITHIN)
+    {
+        let round = if estimate.rounds.len().is_multiple_of(2) {
+            let small = small(small_runs);
+            (small, large())
         } else {
             let large = large();
-            let small = small();
-            (small, large)
+            (small(small_runs), large)
         };
-        samples.push(pair);
+        estimate.add(round);
     }
-
-    let mut small_durations: Vec<_> = samples.iter().map(|(small, _)| *small).collect();
-    let mut large_durations: Vec<_> = samples.iter().map(|(_, large)| *large).collect();
-    let mut ratios: Vec<_> = samples
-        .iter()
-        .map(|(small, large)| ratio(*large, *small))
-        .collect();
-    small_durations.sort_unstable();
-    large_durations.sort_unstable();
-    ratios.sort_unstable_by(f64::total_cmp);
-    let middle = rounds / 2;
-
-    TimingEstimate {
-        small: small_durations[middle],
-        large: large_durations[middle],
-        ratio: ratios[middle],
-        pairs: samples,
-    }
+    estimate
 }
 
-/// Median timings and the ordered samples that produced them.
+/// The fastest time of one run per input, and the rounds that produced them.
 #[derive(Debug)]
 pub struct TimingEstimate {
     pub small: Duration,
     pub large: Duration,
     pub ratio: f64,
-    pairs: Vec<(Duration, Duration)>,
+    bound: f64,
+    small_runs: u32,
+    /// The time of all small runs together, and of the large run.
+    rounds: Vec<(Duration, Duration)>,
+}
+
+impl TimingEstimate {
+    pub fn is_within_bound(&self) -> bool {
+        self.ratio < self.bound
+    }
+
+    /// Whether the comparison has enough evidence to stop, or has used up its
+    /// rounds.
+    fn is_settled(&self) -> bool {
+        if self.is_within_bound() {
+            self.rounds.len() >= CONFIRMED_ROUNDS || self.median_round_ratio() < self.bound
+        } else {
+            self.rounds.len() >= MAX_ROUNDS
+        }
+    }
+
+    fn median_round_ratio(&self) -> f64 {
+        let mut ratios: Vec<_> = self
+            .rounds
+            .iter()
+            .map(|(small, large)| ratio(*large, *small / self.small_runs))
+            .collect();
+        ratios.sort_unstable_by(f64::total_cmp);
+        ratios[ratios.len() / 2]
+    }
+
+    fn add(&mut self, round: (Duration, Duration)) {
+        self.small = self.small.min(round.0 / self.small_runs);
+        self.large = self.large.min(round.1);
+        self.ratio = ratio(self.large, self.small);
+        self.rounds.push(round);
+    }
 }
 
 impl Display for TimingEstimate {
     fn fmt(&self, output: &mut Formatter<'_>) -> fmt::Result {
         write!(
             output,
-            "median paired ratio x{:.1} (small {:?}, large {:?}); pairs (small, large), \
-             measured small first then alternating: {:?}",
-            self.ratio, self.small, self.large, self.pairs,
+            "ratio x{:.1} of the fastest runs, bound x{:.1} (small {:?}, large {:?}); \
+             {} rounds (small x{}, large), measured small first then alternating: {:?}",
+            self.ratio,
+            self.bound,
+            self.small,
+            self.large,
+            self.rounds.len(),
+            self.small_runs,
+            self.rounds,
         )
     }
 }

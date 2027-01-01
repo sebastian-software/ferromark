@@ -9,10 +9,12 @@
 
 use ferromark::allocator::Allocator;
 use ferromark::parser::{Parser, ParserOptions};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 #[path = "support/pretty.rs"]
 mod pretty;
+#[path = "support/timing.rs"]
+mod timing;
 
 fn pretty_ast(source: &str, options: ParserOptions) -> String {
     let allocator = Allocator::new();
@@ -37,30 +39,20 @@ fn repeated_unclosed_jsx_openers_scale_linearly() {
     let small = repeated_unclosed_jsx(8 * 1024);
     let large = repeated_unclosed_jsx(32 * 1024);
 
-    let elapsed = |source: &str| {
+    let elapsed = |source: &str, runs: u32| {
         let started = Instant::now();
-        let allocator = Allocator::new();
-        Parser::with_options(&allocator, source, ParserOptions::mdx())
-            .parse()
-            .expect("unclosed JSX should remain recoverable");
+        for _ in 0..runs {
+            let allocator = Allocator::new();
+            Parser::with_options(&allocator, source, ParserOptions::mdx())
+                .parse()
+                .expect("unclosed JSX should remain recoverable");
+        }
         started.elapsed()
     };
-
-    // One wall-clock sample per size is at the mercy of a shared CI runner:
-    // a load spike during the large parse alone reported ratios of 9 and 24
-    // for this linear code. Interleaved samples spread such spikes over both
-    // sizes, and the fastest sample of each is a stable estimate of the real
-    // cost. A quadratic regression still shows as a ratio near 16.
-    let mut small_time = Duration::MAX;
-    let mut large_time = Duration::MAX;
-    for _ in 0..7 {
-        small_time = small_time.min(elapsed(&small));
-        large_time = large_time.min(elapsed(&large));
-    }
-    let ratio = large_time.as_secs_f64() / small_time.as_secs_f64().max(1e-9);
+    let estimate = timing::compare(8.0, 4, |runs| elapsed(&small, runs), || elapsed(&large, 1));
     assert!(
-        ratio < 8.0,
-        "repeated unclosed JSX should scale linearly: {large_time:?} / {small_time:?} = {ratio:.1}"
+        estimate.is_within_bound(),
+        "repeated unclosed JSX should scale linearly. {estimate}"
     );
 }
 

@@ -51,17 +51,19 @@ fn tree(source: &str) -> String {
     out
 }
 
-/// Parses on a worker thread so a regression fails the suite in bounded
-/// time instead of hanging it.
-fn parse_within_budget(source: &str) -> Duration {
+/// Parses `runs` times in a row on a worker thread, so a regression fails the
+/// suite in bounded time instead of hanging it.
+fn parse_within_budget(source: &str, runs: u32) -> Duration {
     let owned = source.to_string();
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let started = Instant::now();
-        let allocator = Allocator::new();
-        let parsed = Parser::with_options(&allocator, &owned, mdx_options())
-            .parse()
-            .is_ok();
+        let parsed = (0..runs).all(|_| {
+            let allocator = Allocator::new();
+            Parser::with_options(&allocator, &owned, mdx_options())
+                .parse()
+                .is_ok()
+        });
         let _ = sender.send((parsed, started.elapsed()));
     });
     let (parsed, elapsed) = receiver
@@ -72,19 +74,18 @@ fn parse_within_budget(source: &str) -> Duration {
 }
 
 fn assert_linear(name: &str, unit: &str) {
-    // Five paired samples make an isolated scheduling stall insufficient to
-    // fail the build.
     let (small_source, large_source) = (repeat_to(unit, 32 * 1024), repeat_to(unit, 128 * 1024));
-    let estimate = timing::median_of_pairs(
-        5,
-        || parse_within_budget(&small_source),
-        || parse_within_budget(&large_source),
+    let estimate = timing::compare(
+        8.0,
+        4,
+        |runs| parse_within_budget(&small_source, runs),
+        || parse_within_budget(&large_source, 1),
     );
 
     // 4x the input. Linear costs about 4x the time; quadratic costs 16x,
     // which is what every one of these measured before the fix.
     assert!(
-        estimate.ratio < 8.0,
+        estimate.is_within_bound(),
         "{name}: {estimate}. Linear is about x4, quadratic about x16."
     );
 }

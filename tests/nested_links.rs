@@ -64,24 +64,26 @@ fn outcome_within_budget_with(source: String, options: ParserOptions) -> (Durati
     let mut best = BUDGET;
     let mut parsed_all = true;
     for _ in 0..3 {
-        let (elapsed, parsed) = outcome_once(&source, &options);
+        let (elapsed, parsed) = outcome_of_runs(&source, &options, 1);
         parsed_all &= parsed;
         best = best.min(elapsed);
     }
     (best, parsed_all)
 }
 
-/// One bounded parse on a worker thread.
-fn outcome_once(source: &str, options: &ParserOptions) -> (Duration, bool) {
+/// `runs` bounded parses in a row on a worker thread.
+fn outcome_of_runs(source: &str, options: &ParserOptions, runs: u32) -> (Duration, bool) {
     let owned = source.to_owned();
     let options = options.clone();
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let started = Instant::now();
-        let allocator = Allocator::new();
-        let parsed = Parser::with_options(&allocator, &owned, options)
-            .parse()
-            .is_ok();
+        let parsed = (0..runs).all(|_| {
+            let allocator = Allocator::new();
+            Parser::with_options(&allocator, &owned, options.clone())
+                .parse()
+                .is_ok()
+        });
         let _ = sender.send((parsed, started.elapsed()));
     });
     let (parsed, elapsed) = receiver
@@ -90,17 +92,26 @@ fn outcome_once(source: &str, options: &ParserOptions) -> (Duration, bool) {
     (elapsed, parsed)
 }
 
-/// The median of five paired bounded parses of each document, timed in
-/// alternation (see `support/timing.rs`) so an isolated load spike cannot
-/// favor one of them.
-fn paired_within_budget(first: &str, second: &str) -> timing::TimingEstimate {
+/// The cost of `second` compared with `first`, which runs `first_runs` times in
+/// a row (see `support/timing.rs`).
+fn compare_within_budget(
+    bound: f64,
+    first: &str,
+    first_runs: u32,
+    second: &str,
+) -> timing::TimingEstimate {
     let options = ParserOptions::gfm();
-    let parse = |source: &str| {
-        let (elapsed, parsed) = outcome_once(source, &options);
+    let parse = |source: &str, runs: u32| {
+        let (elapsed, parsed) = outcome_of_runs(source, &options, runs);
         assert!(parsed, "nested brackets should parse to a document");
         elapsed
     };
-    timing::median_of_pairs(5, || parse(first), || parse(second))
+    timing::compare(
+        bound,
+        first_runs,
+        |runs| parse(first, runs),
+        || parse(second, 1),
+    )
 }
 
 fn nested_inline_links(depth: usize) -> String {
@@ -180,7 +191,7 @@ fn nested_brackets_with_invalid_mdx_finish_in_bounded_time() {
         mdx_compatible: true,
         ..ParserOptions::gfm()
     };
-    let (_, parsed) = outcome_once(&source, &options);
+    let (_, parsed) = outcome_of_runs(&source, &options, 1);
     assert!(
         !parsed,
         "the unmatched MDX closing tag must remain an error"
@@ -204,8 +215,12 @@ fn nested_bracket_cost_grows_far_slower_than_it_doubles() {
     // Each added level used to double the work. Sixteen more levels would
     // therefore cost 65536x; anything under 100x proves the doubling is
     // gone without pinning an absolute time on a shared runner.
-    let estimate = paired_within_budget(&nested_inline_links(32), &nested_inline_links(48));
-    assert!(estimate.ratio < 100.0, "Depth 32 vs depth 48. {estimate}");
+    let estimate =
+        compare_within_budget(100.0, &nested_inline_links(32), 1, &nested_inline_links(48));
+    assert!(
+        estimate.is_within_bound(),
+        "Depth 32 vs depth 48. {estimate}"
+    );
 }
 
 #[test]
@@ -305,13 +320,15 @@ fn nested_link_groups_cost_the_same_per_byte_at_any_depth() {
     // per-level probe made the cost per byte grow with the depth, so the
     // deep one measured 53 ms against 9 ms for the shallow one at 32 KiB;
     // parsing each level once makes them cost the same per byte.
-    let estimate = paired_within_budget(
+    let estimate = compare_within_budget(
+        3.0,
         &nested_link_groups(25, 32 * 1024),
+        1,
         &nested_link_groups(100, 32 * 1024),
     );
 
     assert!(
-        estimate.ratio < 3.0,
+        estimate.is_within_bound(),
         "Depth 25 vs depth 100. {estimate}. Equal cost per byte is about x1, the per-level probe about x6."
     );
 }
@@ -333,13 +350,15 @@ fn a_run_of_openers_with_one_closer_costs_linear_time() {
     // `[`xN `a](u)`: one bracket closes, so every opener before it walked to
     // the end of the content looking for its own `]`. 100 KB took 2.0 s and
     // grew x4 for every x2 of input.
-    let estimate = paired_within_budget(
+    let estimate = compare_within_budget(
+        8.0,
         &("[".repeat(32 * 1024) + "a](u)"),
+        4,
         &("[".repeat(128 * 1024) + "a](u)"),
     );
 
     assert!(
-        estimate.ratio < 8.0,
+        estimate.is_within_bound(),
         "32 KiB vs 128 KiB. {estimate}. Linear is about x4, quadratic about x16."
     );
 }
