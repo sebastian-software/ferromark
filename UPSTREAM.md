@@ -50,3 +50,4 @@ license and copyright notice:
 | Local path | Source | Taken over | Changed here |
 | --- | --- | --- | --- |
 | `src/renderer/html/escape/one_pass.rs`, `nibble.rs` | `crates/ox_content_renderer/src/html/escape/{fused,short}.rs`, v3.16.4 | One-pass escape loops, padded replacement table, shifted last block | One classification per block, SSE2 instead of SSSE3, a wide step for long clean runs, separate handling of non-ASCII URL text |
+| `src/parser/inline/gfm_autolink/needles.rs` | `crates/ox_content_parser/src/parser/inline/gfm_autolink/gate.rs`, v3.16.4 | The idea of ruling out autolinks by rare pairs of bytes, with an exact test only where one occurs | Own implementation: pairs at even offsets in one load per vector, and a round settled from one mask |

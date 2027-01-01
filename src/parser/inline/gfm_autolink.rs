@@ -11,9 +11,11 @@ use crate::allocator::Vec;
 use crate::ast::{Link, Node, Span, Text};
 
 mod candidate;
+mod needles;
 mod scan;
 
 use self::candidate::find_candidate;
+use self::needles::{AnyScheme, holds_needle};
 pub(super) use self::scan::may_contain_autolink;
 use self::scan::valid_boundary;
 
@@ -127,7 +129,9 @@ impl<'a> Parser<'a> {
                     self.apply_gfm_autolinks(&mut node.children, scan);
                     None
                 }
-                Node::Text(text) => find_candidate(text.value, scan),
+                Node::Text(text) if holds_needle::<AnyScheme>(text.value.as_bytes()) => {
+                    find_candidate(text.value, scan)
+                }
                 _ => None,
             };
 
