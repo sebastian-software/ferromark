@@ -532,10 +532,20 @@ fn normalized_run_len(text: &str) -> usize {
     let mut at = 0;
     while let Some(&byte) = bytes.get(at) {
         let whitespace = match byte {
-            b'!'..=b'~' => false,
-            b' ' => at == 0 || !next_is(at, |next| matches!(next, b'!'..=b'~')),
-            // The only first bytes of non-ASCII whitespace. Continuation
-            // bytes and all other characters are part of a word.
+            b'!'..=b'~' => {
+                at += if at == 0 {
+                    1
+                } else {
+                    ascii_prose_len(&bytes[at..])
+                };
+                continue;
+            }
+            b' ' if at > 0 && next_is(at, |next| matches!(next, b'!'..=b'~')) => {
+                at += 1;
+                continue;
+            }
+            // The only first bytes of non-ASCII whitespace. All other
+            // characters are part of a word.
             0xC2 => true,
             0xE1 => next_is(at, |next| next == 0x9A),
             0xE2 => next_is(at, |next| matches!(next, 0x80 | 0x81)),
@@ -545,9 +555,47 @@ fn normalized_run_len(text: &str) -> usize {
         if whitespace && text[at..].starts_with(char::is_whitespace) {
             break;
         }
-        at += 1;
+        at += match byte {
+            0..0x80 => 1,
+            0x80..0xE0 => 2,
+            0xE0..0xF0 => 3,
+            _ => 4,
+        };
     }
     at
+}
+
+/// Length of a prefix of `bytes` with only ASCII words and single spaces in
+/// front of an ASCII word, for `bytes` that start with such a word.
+///
+/// It takes eight bytes in one step and need not be the longest prefix: near
+/// the end of `bytes` it is only the first byte.
+fn ascii_prose_len(bytes: &[u8]) -> usize {
+    const LOW: u64 = 0x0101_0101_0101_0101;
+    const HIGH: u64 = 0x80 * LOW;
+    // A byte's flag is its high bit. Without their own high bits, all bytes
+    // are at most `0x7F`, so no sum or difference reaches the next byte.
+    let outside_word = |word: u64| {
+        let low = word & !HIGH;
+        (word | ((0xA0 * LOW) - low) | (low + LOW)) & HIGH
+    };
+    let space = |word: u64| {
+        let difference = (word & !HIGH) ^ (0x20 * LOW);
+        !(word | (difference + 0x7F * LOW)) & HIGH
+    };
+    let mut len = 0;
+    // The ninth byte tells what follows a space in the eighth.
+    while let Some(window) = bytes[len..].first_chunk::<9>() {
+        let [word @ .., _] = window;
+        let [_, next @ ..] = window;
+        let (word, next) = (u64::from_le_bytes(*word), u64::from_le_bytes(*next));
+        let stop = outside_word(word) & !(space(word) & !outside_word(next));
+        if stop != 0 {
+            return len + stop.trailing_zeros() as usize / 8;
+        }
+        len += 8;
+    }
+    len.max(1)
 }
 
 #[derive(Default)]
@@ -623,6 +671,37 @@ mod tests {
             let text: &str = ch.encode_utf8(&mut buffer);
             let expected = if ch.is_whitespace() { 0 } else { text.len() };
             assert_eq!(normalized_run_len(text), expected, "{ch:?}");
+        }
+    }
+
+    /// The run length by its definition, one character at a time.
+    fn run_len_by_character(text: &str) -> usize {
+        text.char_indices()
+            .find(|&(at, ch)| {
+                let before_word = text[at..]
+                    .strip_prefix(' ')
+                    .is_some_and(|rest| rest.starts_with(|next: char| next.is_ascii_graphic()));
+                ch.is_whitespace() && (at == 0 || !before_word)
+            })
+            .map_or(text.len(), |(at, _)| at)
+    }
+
+    #[test]
+    fn a_long_run_ends_at_the_same_byte_wherever_it_ends() {
+        // Two full steps of eight bytes and a rest, with single spaces.
+        const PROSE: &str = "words of ~ a b text! in";
+        let specials = ('\0'..='\u{100}').chain(['\u{1680}', '\u{2003}', '\u{3000}', '日', '🧪']);
+        for special in specials {
+            for at in 0..=PROSE.len() {
+                for rest in at..=PROSE.len() {
+                    let text = format!("{}{special}{}", &PROSE[..at], &PROSE[rest..]);
+                    assert_eq!(
+                        normalized_run_len(&text),
+                        run_len_by_character(&text),
+                        "{text:?}"
+                    );
+                }
+            }
         }
     }
 
