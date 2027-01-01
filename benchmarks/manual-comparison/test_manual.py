@@ -40,6 +40,28 @@ class ManualTests(unittest.TestCase):
             shutil.copytree(source, self.folder / (track + '-' + engine))
         shutil.copytree(cli.REPO / 'docs/reports/2026-09-24-native-macos-arm64', self.folder / 'native')
 
+    def test_archived_hardware_is_checked_against_the_profile_it_was_measured_under(self):
+        # Measured on an M4 Pro, which today's profile no longer accepts for new runs.
+        source = cli.REPO / 'docs/reports/2026-10-01-blacksmith-macos-arm64'
+        suite = cli.verify_evidence(source)
+        with self.assertRaises(ValueError):
+            cli.runner_context.validate(suite['runner_context'])
+        archive = self.folder / 'archive'
+        shutil.copytree(source, archive)
+        suite['runner_context']['observed']['cpu'] = cli.runner_context.PROFILES['macos-arm64']['cpu']
+        cli.write(archive / 'suite.json', suite)
+        with self.assertRaises(ValueError):
+            cli.verify_evidence(archive)
+
+    def test_archive_cannot_bring_its_own_hardware_rules(self):
+        archive = self.folder / 'archive'
+        shutil.copytree(cli.REPO / 'docs/reports/2026-10-01-blacksmith-macos-arm64', archive)
+        marker = self.folder / 'executed'
+        (archive / 'runner-context.py').write_text(f'open({str(marker)!r}, "w")\ndef validate(context): pass\n')
+        with self.assertRaises(AssertionError):
+            cli.verify_evidence(archive)
+        self.assertFalse(marker.exists())
+
     def test_all_fourteen_values_are_derived_and_native_direction_is_correct(self):
         self.retained_matrix()
         values = cli.figures(self.folder, 'docs/reports/test')

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -360,9 +361,14 @@ def verify_evidence(folder):
     assert suite['corpus_sha256'] == native.sha(CORPUS)
     context = suite.get('runner_context')
     if context is not None:
-        runner_context.validate(context)
+        source = (folder / 'runner-context.py').read_bytes()
+        assert source == committed(revision, 'benchmarks/manual-comparison/runner_context.py')
+        # Today's profile gates new runs. Recorded hardware answers to the profile it was measured under.
+        # Executing the bytes keeps Python from writing a cache into the archive.
+        recorded = types.ModuleType('recorded_runner_context')
+        exec(compile(source, 'runner-context.py', 'exec'), recorded.__dict__)
+        recorded.validate(context)
         assert context['profile'] == suite['platform'], 'runner profile differs from recorded platform'
-        assert (folder / 'runner-context.py').read_bytes() == committed(revision, 'benchmarks/manual-comparison/runner_context.py')
         provenance = json.loads((folder / 'native/checks/commands.json').read_text())
         assert provenance['host_kind'] == 'managed-runner' and context['run_url'] in provenance['workflow_origin']
     details = platform_details(suite['system'], suite['architecture'])

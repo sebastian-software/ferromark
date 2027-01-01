@@ -205,13 +205,19 @@ URL. It rejects unexpected CPU counts (including automatic upgrades), memory
 sizes, OS versions, architecture or repositories before setup. Linux kernel
 memory reservations allow up to 5% less usable RAM; this is not permission to
 substitute a smaller runner. An OS label pins the major image family, not its
-patch level; actual versions are retained. The expected Mac processor is pinned
-too. Blacksmith replaced the M4 Pro of the October 2026 campaign with the M5 Pro
-under the same label, so the macOS times of the two can't be compared, only
-their ratios with care. Linux CPU models must also be compared between
-independent jobs when reviewing results. Virtualization and shared host activity
-can still affect measurements; fixed VM resources do not establish exclusive
-hardware or stable physical clocks.
+patch level; actual versions are retained.
+
+The expected Mac processor is pinned too. Blacksmith replaced the M4 Pro of the
+October 2026 campaign with the M5 Pro under the same label. Absolute times from
+the two processors can't be compared. Ratios hold within one campaign; comparing
+them across processors needs care, because libraries can gain differently from a
+newer one. Archived evidence is checked against the profile it was measured
+under.
+
+Linux CPU models must also be compared between independent jobs when reviewing
+results. Virtualization and shared host activity can still affect measurements;
+fixed VM resources do not establish exclusive hardware or stable physical
+clocks.
 
 Choose the source branch with the workflow's branch selector or `--ref`. The
 checkout itself is the measured revision. Start with `mode=probe` (the default):
