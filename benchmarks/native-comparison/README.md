@@ -49,7 +49,7 @@ but is not a stock system-malloc comparison. All Rust crates use the same pinned
 nightly compiler, generic CPU baseline, release optimization, fat LTO, one
 codegen unit, and panic abort. `prepare.py` replaces every profile in Bun's
 manifest with this one; Bun turns LTO off there since 1.5.0, because its own
-build runs it at the final link. Before it compiles, `prepare.py` also asks
+build runs it at the final link. Before each Rust build, `prepare.py` also asks
 Cargo how it would build each crate and stops when one differs, for example
 because of a Cargo configuration file in the home directory. C/C++ use clang
 `-O3`; Highway retains runtime target dispatch. The default build enables no PGO

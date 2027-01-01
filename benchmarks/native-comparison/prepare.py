@@ -487,8 +487,9 @@ def check_cargo_plan(plan: dict) -> int:
     The manifest is not the whole story: a Cargo configuration file in the home
     directory or above the build can change a profile or override a package.
     Any other setting Cargo reports, such as extra compiler flags for one
-    package, must be off.  Build scripts and procedural macros run during the
-    build only and are skipped.  Returns the number of crates checked.
+    package, must be off, except for the names in ``unrelated``.  Build scripts
+    and procedural macros run during the build only and are skipped.  Returns
+    the number of crates checked.
     """
     expected = {
         "opt_level": str(RELEASE_PROFILE["opt-level"]),
@@ -496,9 +497,11 @@ def check_cargo_plan(plan: dict) -> int:
         "codegen_units": RELEASE_PROFILE["codegen-units"],
         "panic": RELEASE_PROFILE["panic"],
         "debuginfo": RELEASE_PROFILE["debug"],
+        # Cargo's default. Anything else changes the paths in panic messages.
+        "trim_paths": "none",
     }
-    # Names and debug information only; none of these changes the code.
-    unrelated = {"name", "split_debuginfo", "strip", "trim_paths"}
+    # The profile's name, and where debug information and symbols end up.
+    unrelated = {"name", "split_debuginfo", "strip"}
     units = plan["units"]
     pending, seen = list(plan["roots"]), set()
     while pending:

@@ -100,7 +100,8 @@ class ReleaseProfileTests(unittest.TestCase):
         self.assertEqual(prepare.check_cargo_plan(plan()), 2)
         for change in ({'lto': 'false'}, {'lto': 'thin'}, {'opt_level': '0'}, {'codegen_units': 16},
                        {'panic': 'unwind'}, {'debug_assertions': True}, {'codegen_backend': 'cranelift'},
-                       {'rustflags': ['-Copt-level=0']}, {'hint_mostly_unused': True}):
+                       {'rustflags': ['-Copt-level=0']}, {'hint_mostly_unused': True},
+                       {'trim_paths': 'object'}):
             with self.subTest(change=change), self.assertRaisesRegex(SystemExit, 'would build engine'):
                 prepare.check_cargo_plan(plan(**change))
 
