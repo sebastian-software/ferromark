@@ -14,13 +14,13 @@
 use super::scan::scheme_is_markdown_destination;
 
 /// Which `://` count as needles.
-pub(super) trait Schemes {
+pub(in crate::parser::inline) trait Schemes {
     /// Whether the `://` at `at` counts.
     fn counts(bytes: &[u8], at: usize) -> bool;
 }
 
 /// Every `://`, for the value of a text node.
-pub(super) struct AnyScheme;
+pub(in crate::parser::inline) struct AnyScheme;
 
 impl Schemes for AnyScheme {
     #[inline]
@@ -52,7 +52,7 @@ impl Schemes for NoScheme {
 
 /// Whether `bytes` holds `@`, `www.`, or a `://` that counts for `S`.
 #[inline]
-pub(super) fn holds_needle<S: Schemes>(bytes: &[u8]) -> bool {
+pub(in crate::parser::inline) fn holds_needle<S: Schemes>(bytes: &[u8]) -> bool {
     #[cfg(any(
         target_arch = "aarch64",
         all(target_arch = "x86_64", target_feature = "sse2")

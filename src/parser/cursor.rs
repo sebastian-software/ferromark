@@ -234,13 +234,13 @@ impl<'a> Parser<'a> {
             // ask whether a pipe lives inside it.
             let has_pipe = memchr(b'|', &bytes[line_start..end]).is_some();
             BlockProbe {
-                starts_block: has_pipe && self.try_parse_table(),
+                starts_block: has_pipe && self.try_parse_table().is_some(),
                 line_end: Some(end),
             }
         } else {
             match memchr3(b'|', b'\n', b'\r', &bytes[line_start..]) {
                 Some(off) if bytes[line_start + off] == b'|' => {
-                    if self.try_parse_table() {
+                    if self.try_parse_table().is_some() {
                         return BlockProbe {
                             starts_block: true,
                             line_end: None,

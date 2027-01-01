@@ -6,11 +6,6 @@ use smallvec::SmallVec;
 use super::Parser;
 use super::spans::SpanMap;
 
-pub(super) struct TableCellContent<'a> {
-    pub content: &'a str,
-    pub source_map: Option<TableCellSourceMap>,
-}
-
 const SOURCE_MAP_BLOCK_BYTES: usize = 64;
 
 #[derive(Clone, Copy)]
@@ -80,22 +75,12 @@ impl TableCellSourceMap {
 pub(super) fn unescape_table_pipes<'a>(
     allocator: &'a Allocator,
     content: &'a str,
-) -> TableCellContent<'a> {
+) -> (&'a str, TableCellSourceMap) {
     let bytes = content.as_bytes();
-    // Most cells contain no pipe at all. Search only actual pipe positions
-    // instead of examining every byte, then reuse the first escaped match
-    // when constructing the remapped source below.
-    let Some(first_pipe) = escaped_pipe_scan_start(bytes) else {
-        return TableCellContent {
-            content,
-            source_map: None,
-        };
-    };
-
     let mut unescaped = crate::allocator::String::with_capacity_in(content.len(), allocator.bump());
     let mut source_map = TableCellSourceMap::new();
     let mut copied_through = 0;
-    let mut search_start = first_pipe;
+    let mut search_start = 0;
     while let Some(relative) = memchr(b'|', &bytes[search_start..]) {
         let pipe = search_start + relative;
         if is_escaped_table_pipe(bytes, pipe) {
@@ -108,24 +93,7 @@ pub(super) fn unescape_table_pipes<'a>(
     }
     push_unescaped_table_cell_slice(content, copied_through, content.len(), &mut unescaped);
     source_map.finish(unescaped.len());
-    TableCellContent {
-        content: unescaped.into_bump_str(),
-        source_map: Some(source_map),
-    }
-}
-
-#[inline]
-fn escaped_pipe_scan_start(bytes: &[u8]) -> Option<usize> {
-    // Vector dispatch costs more than the scan for short labels. Keep the
-    // scalar path there; long prose cells benefit from skipping whole runs.
-    if bytes.len() < 64 {
-        return bytes
-            .iter()
-            .enumerate()
-            .any(|(index, &byte)| byte == b'|' && is_escaped_table_pipe(bytes, index))
-            .then_some(0);
-    }
-    memchr::memchr_iter(b'|', bytes).find(|&index| is_escaped_table_pipe(bytes, index))
+    (unescaped.into_bump_str(), source_map)
 }
 
 fn push_unescaped_table_cell_slice(

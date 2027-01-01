@@ -15,7 +15,7 @@ mod needles;
 mod scan;
 
 use self::candidate::find_candidate;
-use self::needles::{AnyScheme, holds_needle};
+pub(super) use self::needles::{AnyScheme, holds_needle};
 pub(super) use self::scan::may_contain_autolink;
 use self::scan::valid_boundary;
 
