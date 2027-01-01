@@ -216,6 +216,9 @@ content resolved afterwards remains the larger, unattempted variant.
    plans heading ids in reusable claim storage. What remains is the slugifier
    (`slugify_heading_into`, about 5% of render on both architectures); a
    table-driven or branchless ASCII slug loop is unmeasured.
+   The tag filter still stops at every `<`: on a page that is one 54 KB HTML table,
+   it takes 35 µs, 18 times the rest of rendering
+   ([runtime profiles](runtime-profiles.md#next-implementation-targets)).
 6. **Other architectures.** x86-64 is measured since round 6. The
    `x86-64 paired benchmark` workflow (#419) runs the paired harness on three
    GitHub-hosted hosts (its A/A control stays within ±0.5% in every stage, with
