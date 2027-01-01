@@ -40,6 +40,34 @@ class ManualTests(unittest.TestCase):
             shutil.copytree(source, self.folder / (track + '-' + engine))
         shutil.copytree(cli.REPO / 'docs/reports/2026-09-24-native-macos-arm64', self.folder / 'native')
 
+    def test_archived_hardware_is_checked_against_the_profile_it_was_measured_under(self):
+        # Measured on an M4 Pro, which today's profile no longer accepts for new runs.
+        archive = cli.REPO / 'docs/reports/2026-10-01-blacksmith-macos-arm64'
+        suite = cli.read(archive, 'suite')
+        cli.verify_runner(archive, suite)
+        with self.assertRaises(ValueError):
+            cli.runner_context.validate(suite['runner_context'])
+        suite['runner_context']['observed']['cpu'] = cli.runner_context.PROFILES['macos-arm64']['cpu']
+        with self.assertRaises(ValueError):
+            cli.verify_runner(archive, suite)
+
+    def test_archive_cannot_bring_its_own_hardware_rules(self):
+        shutil.copy(cli.REPO / 'docs/reports/2026-10-01-blacksmith-macos-arm64/suite.json', self.folder)
+        marker = self.folder / 'executed'
+        (self.folder / 'runner-context.py').write_text(f'open({str(marker)!r}, "w")\ndef validate(context): pass\n')
+        with self.assertRaisesRegex(ValueError, 'differs from its measured revision'):
+            cli.verify_evidence(self.folder)
+        # Publishers import the module instead of running main(), which rejects optimized Python.
+        script = 'import sys; from pathlib import Path; import cli; cli.{}'
+        for call, message in (('verify_evidence(Path(sys.argv[1]))', 'run Python without -O'),
+                              ('verify_runner(Path(sys.argv[1]), cli.read(Path(sys.argv[1]), "suite"))',
+                               'differs from its measured revision')):
+            result = subprocess.run([sys.executable, '-O', '-c', script.format(call), str(self.folder)],
+                                    cwd=Path(cli.__file__).parent, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(message, result.stderr)
+        self.assertFalse(marker.exists())
+
     def test_all_fourteen_values_are_derived_and_native_direction_is_correct(self):
         self.retained_matrix()
         values = cli.figures(self.folder, 'docs/reports/test')

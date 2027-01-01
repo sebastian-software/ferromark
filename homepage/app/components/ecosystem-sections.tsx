@@ -17,6 +17,7 @@ import {
   featured,
   libraryFigure,
   measured,
+  measuredCpu,
   ownAgreement,
   suiteLabels,
 } from "./homepage-data";
@@ -85,9 +86,9 @@ export function RaceMethodology() {
   return (
     <div className="fm-method-copy">
       <p>
-        Measured {measured.date} on Blacksmith VMs: macOS arm64 (Apple M4 Pro Virtual, 6 vCPU) and
-        Linux x86-64 (AMD EPYC, 4 vCPU). Three independent rounds over the same {measured.documents}{" "}
-        frozen documents.
+        Measured {measured.date} on Blacksmith VMs: macOS arm64 ({measuredCpu("macos-arm64")}, 6
+        vCPU) and Linux x86-64 ({measuredCpu("linux-x86-64")}, 4 vCPU). Three independent rounds
+        over the same {measured.documents} frozen documents.
       </p>
       <p>
         Every timed document counts toward the reported multiplier, including inputs where a

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -351,20 +352,33 @@ def suite_pairs(suite):
     return tuple((project['track'], project['id']) for project in suite_projects(suite) if project['lane'] == 'pair')
 
 
+def verify_runner(folder, suite):
+    """Check recorded hardware against the profile it was measured under; today's profile gates only new runs."""
+    context = suite['runner_context']
+    source = (folder / 'runner-context.py').read_bytes()
+    # Executed below, so this must hold however Python runs.
+    if source != committed(suite['revision'], 'benchmarks/manual-comparison/runner_context.py'):
+        raise ValueError('The archived runner profile differs from its measured revision.')
+    # Executing the bytes keeps Python from writing a cache into the archive.
+    recorded = types.ModuleType('recorded_runner_context')
+    exec(compile(source, 'runner-context.py', 'exec'), recorded.__dict__)
+    recorded.validate(context)
+    assert context['profile'] == suite['platform'], 'runner profile differs from recorded platform'
+    provenance = json.loads((folder / 'native/checks/commands.json').read_text())
+    assert provenance['host_kind'] == 'managed-runner' and context['run_url'] in provenance['workflow_origin']
+
+
 def verify_evidence(folder):
+    if sys.flags.optimize:
+        raise ValueError('Evidence checks are assertions; run Python without -O or PYTHONOPTIMIZE.')
     suite = read(folder, 'suite')
     assert suite['schema'] in (2, 3, 4, 5)
     revision = suite['revision']
     timing_profile = suite.get('timing_profile', 'standard')
     assert re.fullmatch(r'[0-9a-f]{40}', revision), 'full source revision required'
     assert suite['corpus_sha256'] == native.sha(CORPUS)
-    context = suite.get('runner_context')
-    if context is not None:
-        runner_context.validate(context)
-        assert context['profile'] == suite['platform'], 'runner profile differs from recorded platform'
-        assert (folder / 'runner-context.py').read_bytes() == committed(revision, 'benchmarks/manual-comparison/runner_context.py')
-        provenance = json.loads((folder / 'native/checks/commands.json').read_text())
-        assert provenance['host_kind'] == 'managed-runner' and context['run_url'] in provenance['workflow_origin']
+    if suite.get('runner_context') is not None:
+        verify_runner(folder, suite)
     details = platform_details(suite['system'], suite['architecture'])
     assert all(suite[key] == value for key, value in details.items()), 'inconsistent recorded platform'
     for track, engine in suite_pairs(suite):
