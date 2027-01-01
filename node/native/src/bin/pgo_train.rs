@@ -16,7 +16,10 @@
 //! The directory holds one `.md` file per corpus case. Every file is run through
 //! the four option combinations the addon reaches, each in the addon's two
 //! lifecycles: a fresh allocator/renderer per document, and a retained allocator
-//! and renderer reused across documents.
+//! and renderer reused across documents. After that, every file goes through the
+//! entry points beyond plain HTML rendering; see [`Workload`]. The corpus is
+//! plain Markdown, so an authored MDX document supplies module syntax,
+//! components, expressions, and text for the native passes to replace.
 
 // This is a build tool driven by a Node script; its progress summary is the only
 // record of what the training run covered in a CI log.
@@ -32,9 +35,23 @@ use std::hint::black_box;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use ferromark::{Allocator, HtmlRenderer, HtmlRendererOptions, ParseError, Parser, ParserOptions};
+use ferromark::{
+    Allocator, HtmlRenderer, HtmlRendererOptions, JsxModuleOptions, JsxRenderer,
+    JsxRendererOptions, MarkdownProjectionOptions, OutlineOptions, ParseError, Parser,
+    ParserOptions, TextExtractionOptions,
+};
+use ferromark_transforms::{
+    EmojiShortcodesPass, GitHubReferencesPass, TransformContext, TransformPipeline,
+    TypographyLanguage, TypographyOptions, TypographyPass,
+};
 
 use crate::options::{CoreOptions, addon_defaults};
+
+/// Module syntax, components, and expressions, which the corpus doesn't have.
+const MDX_SAMPLE: &str = include_str!("../../training/sample.mdx");
+
+/// How many corpus documents' worth of time [`MDX_SAMPLE`] gets.
+const MDX_SAMPLE_WEIGHT: u32 = 16;
 
 /// The option combinations the addon's entry points reach, every one of them
 /// built from [`addon_defaults`] rather than from a core preset:
@@ -94,6 +111,13 @@ fn every_extension() -> CoreOptions {
     parser.definition_lists = true;
     parser.line_comments = true;
     parser.cjk_emphasis = true;
+    parser.image_attributes = true;
+    parser.image_captions = true;
+    parser.extended_attributes = true;
+    parser.bracketed_spans = true;
+    parser.blockquote_attributions = true;
+    parser.insertions = true;
+    parser.guillemet_digraphs = true;
     html.table_colgroup = true;
     html.table_column_names = true;
     html.disallow_raw_html = true;
@@ -144,13 +168,107 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
 
+    for workload in Workload::ALL {
+        for (name, source) in &sources {
+            iterations += workload
+                .train(source, false, budget)
+                .map_err(|error| format!("{name} [{workload:?}]: {error}"))?;
+        }
+        iterations += workload
+            .train(MDX_SAMPLE, true, budget * MDX_SAMPLE_WEIGHT)
+            .map_err(|error| format!("MDX sample [{workload:?}]: {error}"))?;
+    }
+
     println!(
-        "pgo_train: {} files x {} configurations x 2 lifecycles, {iterations} iterations in {:.1}s",
+        "pgo_train: {} files x ({} configurations x 2 lifecycles + {} workloads), \
+         {iterations} iterations in {:.1}s",
         sources.len(),
         configurations.len(),
+        Workload::ALL.len(),
         start.elapsed().as_secs_f64(),
     );
     Ok(())
+}
+
+/// The addon's entry points besides plain HTML rendering.
+#[derive(Clone, Copy, Debug)]
+enum Workload {
+    /// `compileJsx`.
+    Body,
+    /// `compileJsxModule`.
+    Module,
+    /// `metadata`, `extractText`, `projectMarkdown`, and the references of a
+    /// prepared document.
+    Analysis,
+    /// `toHtml` with `passes`.
+    Passes,
+}
+
+impl Workload {
+    const ALL: [Self; 4] = [Self::Body, Self::Module, Self::Analysis, Self::Passes];
+
+    fn train(self, source: &str, mdx: bool, budget: Duration) -> Result<u64, Box<dyn Error>> {
+        let CoreOptions {
+            mut parser, html, ..
+        } = addon_defaults();
+        parser.mdx = mdx;
+        parser.mdx_compatible = mdx;
+        parser.front_matter = mdx;
+        let jsx = || JsxRendererOptions {
+            heading_ids: html.heading_ids,
+            callouts: html.callouts,
+            ..JsxRendererOptions::default()
+        };
+        let mut pipeline = TransformPipeline::new();
+        pipeline.add(GitHubReferencesPass::new("owner/repository")?);
+        pipeline.add(EmojiShortcodesPass::new());
+        pipeline.add(TypographyPass::new(TypographyOptions::new(
+            TypographyLanguage::English,
+        )));
+
+        let start = Instant::now();
+        let mut iterations = 0;
+        loop {
+            let allocator = Allocator::for_source_len(source.len());
+            let mut document =
+                Parser::with_options(&allocator, black_box(source), parser.clone()).parse()?;
+            match self {
+                Self::Body => {
+                    black_box(JsxRenderer::with_options(jsx()).render(&document, source));
+                }
+                Self::Module => {
+                    black_box(JsxRenderer::with_options(jsx()).render_module(
+                        &document,
+                        source,
+                        &JsxModuleOptions {
+                            filename: Some("document.mdx".to_owned()),
+                            ..JsxModuleOptions::default()
+                        },
+                    )?);
+                }
+                Self::Analysis => {
+                    black_box(document.outline(&OutlineOptions::default()));
+                    black_box(document.extract_text(&TextExtractionOptions {
+                        include_block_code: true,
+                        rendering: jsx(),
+                    }));
+                    black_box(document.collect_references(source));
+                    black_box(
+                        document.project_markdown(source, &MarkdownProjectionOptions::default())?,
+                    );
+                }
+                Self::Passes => {
+                    let context = TransformContext::new(&allocator, source, &html);
+                    pipeline.run(&mut document, &context)?;
+                    black_box(HtmlRenderer::with_options(html.clone()).render(&document));
+                }
+            }
+            iterations += 1;
+            if start.elapsed() >= budget {
+                return Ok(iterations);
+            }
+        }
+    }
 }
 
 /// Reads every `.md` file in `directory` in a stable order.

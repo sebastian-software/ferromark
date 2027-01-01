@@ -73,6 +73,10 @@ build is a silent no-op.
 
 ## Coverage limits
 
+The two musl targets have had a profile of their own since the
+[amendment of 2027-01-01](#amendment-2027-01-01-train-the-musl-addons-for-their-own-triple).
+This section describes the state before it.
+
 Four PGO targets — Darwin ARM64, both GNU Linux targets and x86-64 Windows — are
 built on runners of their own architecture, so the host-trained profile applies
 to them. The two musl targets are cross-compiled from `x86_64` GNU runners with
@@ -143,3 +147,20 @@ it without emulation, and the unit hashes match those of the addon. This removes
 the coverage gap of the two musl targets described under Coverage limits, with
 no additional runner and no additional training run. Windows ARM64 stays the
 only published addon without a profile.
+
+## Amendment (2027-01-01): train JSX, MDX, analysis, and passes
+
+The training run covered HTML rendering only. The addon has gained `compileJsx`,
+`compileJsxModule`, text extraction, Markdown projection, and native passes
+since, and none of them had a profile. Each now runs over the same corpus after
+the HTML configurations. The corpus is plain Markdown, so an authored document,
+`node/native/training/sample.mdx`, adds module syntax, components, and
+expressions.
+
+A profile reaches a generic function only if the training binary instantiates it
+with the same types. The JSX renderer was generic over the caller's code hooks,
+which the addon implements with types the training binary can't have. It now
+takes them as a trait object, so the addon and the training binary share one
+copy of it. Code that a caller can parameterize has to keep to that rule to
+benefit from the profile. The HTML renderer's hook path, which
+`toHtmlWithRenderer` uses, still doesn't.
