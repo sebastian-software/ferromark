@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-09-16
-- Last updated: 2026-10-03
+- Last updated: 2027-01-01
 
 ## Context
 
@@ -134,3 +134,12 @@ musl cross-builds. The PGO coverage limitation still applies across libc and
 Cargo unit hashes; no new coverage or performance claim is made. The product
 retains its existing training corpus, matching profile/target requirement and
 Windows arm64 exclusion.
+
+## Amendment (2027-01-01): train the musl addons for their own triple
+
+The musl jobs now build and run the training binary for the musl triple. It
+links its C library statically, so the GNU runner of the same architecture runs
+it without emulation, and the unit hashes match those of the addon. This removes
+the coverage gap of the two musl targets described under Coverage limits, with
+no additional runner and no additional training run. Windows ARM64 stays the
+only published addon without a profile.

@@ -287,9 +287,10 @@ through the musl addon.
 
 Six native jobs set `FERROMARK_PGO=1`. The Windows ARM64 job builds without PGO
 because the pinned toolchain's `llvm-profdata` rejects the counters written on
-that runner; the two cross-compiled musl targets cannot use the host profile
-because a Cargo unit hash covers the target triple. The crates.io crate is
-unaffected. See [ADR-0019](arch/ADR-0019-profile-guided-native-addon.md).
+that runner. The two musl jobs train a musl binary, which the GNU runner of the
+same architecture can run, because a Cargo unit hash covers the target triple.
+The crates.io crate is unaffected. See
+[ADR-0019](arch/ADR-0019-profile-guided-native-addon.md).
 
 `publish.yml` invokes the same Ferramenta native release Action as the assembly
 rehearsal. It verifies commit/digest receipts, package versions and archive
