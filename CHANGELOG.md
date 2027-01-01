@@ -1,5 +1,65 @@
 # Changelog
 
+## [4.2.0](https://github.com/sebastian-software/ferromark/compare/v4.1.0...v4.2.0) (2027-01-01)
+
+
+### Features
+
+* **homepage:** build Ferromark on the shared Ferramenta magazine components ([#639](https://github.com/sebastian-software/ferromark/issues/639)) ([b9520c7](https://github.com/sebastian-software/ferromark/commit/b9520c7485cc9d2db8bbe90178a9eccf2b2c169e))
+* **homepage:** illustrate Ferromark chapters with the field guide in print ([#642](https://github.com/sebastian-software/ferromark/issues/642)) ([24314ba](https://github.com/sebastian-software/ferromark/commit/24314ba9e17a3a2965b12c41fbb52c2e17634f87))
+* **homepage:** open Ferromark with the typesetting press ([#641](https://github.com/sebastian-software/ferromark/issues/641)) ([b97dd20](https://github.com/sebastian-software/ferromark/commit/b97dd208c51b3f7753f0ad1dc6bbf20c5e7e2fcd))
+
+
+### Bug Fixes
+
+* address review findings in rollback, Ferrigura JSX, and autolink ([92748b0](https://github.com/sebastian-software/ferromark/commit/92748b0d8b3ed59b58a708fea7f20470ca69b112))
+* **benchmarks:** bring the runtime-profile harness back to the current core ([#704](https://github.com/sebastian-software/ferromark/issues/704)) ([e5d7996](https://github.com/sebastian-software/ferromark/commit/e5d7996eb6f631f4858cf314d28a58508ded0f2c))
+* **benchmarks:** build the paired workers against the current core ([#671](https://github.com/sebastian-software/ferromark/issues/671)) ([cb7ac5f](https://github.com/sebastian-software/ferromark/commit/cb7ac5f2f32c52ad6cc86f9cb1306da43ed58504))
+* **benchmarks:** expect the M5 Pro that Blacksmith Macs have now ([#706](https://github.com/sebastian-software/ferromark/issues/706)) ([7a20dbc](https://github.com/sebastian-software/ferromark/commit/7a20dbc7e4c01d39cc6ce284fe00cf5bcfefbd55))
+* **ci:** prevent Windows shutdown races in native conversion checks ([#670](https://github.com/sebastian-software/ferromark/issues/670)) ([24ddf69](https://github.com/sebastian-software/ferromark/commit/24ddf69ca4467ca825fa17c24dab96006f88aba7))
+* **deps:** override vite to the patched releases ([74b0527](https://github.com/sebastian-software/ferromark/commit/74b05274512fe16bfe40ecb010f15cd830e0bf78))
+* enforce canonical rollback suffixes and exact Ferrigura JSX fallback ([ab7f5b9](https://github.com/sebastian-software/ferromark/commit/ab7f5b932735f86b1fb677909cdb2754bc63feae))
+* **html,node:** trim oversized heading/footnote buffers and split preset test ([bd10c64](https://github.com/sebastian-software/ferromark/commit/bd10c64e998ea0c0f44d1d8d17fcee60f9ba34e5))
+* **html:** clear document state before shrinking retained renderer buffers ([0ab2f92](https://github.com/sebastian-software/ferromark/commit/0ab2f9292dfa78416e57f1f7edaee35c3a93ba79))
+* keep one-line JSX children inline ([#626](https://github.com/sebastian-software/ferromark/issues/626)) ([004ef44](https://github.com/sebastian-software/ferromark/commit/004ef44724437cc35735592053f35e80df81b9c7))
+* **node:** address PR [#632](https://github.com/sebastian-software/ferromark/issues/632) review findings and typecheck errors ([312be63](https://github.com/sebastian-software/ferromark/commit/312be635f7ea0f273feef0e5fdf2a0ce3a47a165))
+* **parser:** look for a code span's closer once per run length ([#695](https://github.com/sebastian-software/ferromark/issues/695)) ([b3cc378](https://github.com/sebastian-software/ferromark/commit/b3cc37876ccba7666cab3d2d5d38fe8cbad46296))
+* **parser:** search for script span closers in linear time ([#691](https://github.com/sebastian-software/ferromark/issues/691)) ([3d856d6](https://github.com/sebastian-software/ferromark/commit/3d856d6773c45919560722c9c2878f485dcba59d))
+* **transforms:** address review findings on spans, github scan, and arena reuse ([5e50339](https://github.com/sebastian-software/ferromark/commit/5e5033957a8f23da577129a283aa1f8dd2c79096))
+
+
+### Performance Improvements
+
+* eliminate speculative parser work and optimize HTML/JSX renderers ([d58f76a](https://github.com/sebastian-software/ferromark/commit/d58f76aba602ecd1f83e29c15e7ef0e5c90c9316))
+* harden parser scaling and optimize renderers, transforms, and N-API ([#629](https://github.com/sebastian-software/ferromark/issues/629)) ([fef7eed](https://github.com/sebastian-software/ferromark/commit/fef7eed31cf0bac95cf5e421dc1fcabbf7a41b82))
+* **html:** check sanitized URLs with fewer passes ([#678](https://github.com/sebastian-software/ferromark/issues/678)) ([df855a8](https://github.com/sebastian-software/ferromark/commit/df855a8712c937fc9d00cc2c3c9275a3313d1014))
+* **html:** escape text, attributes, and URLs in one pass ([#687](https://github.com/sebastian-software/ferromark/issues/687)) ([fe4607e](https://github.com/sebastian-software/ferromark/commit/fe4607e3f5b017b1b8a11f306446e299065a8465))
+* **html:** find abbreviation starts with a byte table ([#679](https://github.com/sebastian-software/ferromark/issues/679)) ([3e987d7](https://github.com/sebastian-software/ferromark/commit/3e987d7342d396b38f43923d87c50aa7863d5e04))
+* **html:** find bare URLs while escaping text ([#689](https://github.com/sebastian-software/ferromark/issues/689)) ([46d5703](https://github.com/sebastian-software/ferromark/commit/46d5703ad8df33c53c15a58dc0f036389d008b67)), closes [#657](https://github.com/sebastian-software/ferromark/issues/657)
+* **jsx:** escape JavaScript strings in one pass ([#700](https://github.com/sebastian-software/ferromark/issues/700)) ([1a3f0af](https://github.com/sebastian-software/ferromark/commit/1a3f0af55532bc1215d16d90f27cfdc5bc33e88c))
+* **jsx:** resolve source positions in linear time ([#672](https://github.com/sebastian-software/ferromark/issues/672)) ([605fd52](https://github.com/sebastian-software/ferromark/commit/605fd52a1736299ce29e36028c59c7c5c2a9ec9e))
+* **jsx:** stop copying raw HTML before writing it ([#701](https://github.com/sebastian-software/ferromark/issues/701)) ([cd7e19a](https://github.com/sebastian-software/ferromark/commit/cd7e19aff2715e075a889b9ebf3f51080b288f82))
+* **jsx:** write static markup and plain text without rescanning ([#673](https://github.com/sebastian-software/ferromark/issues/673)) ([b5409fc](https://github.com/sebastian-software/ferromark/commit/b5409fceb557ff4fa55c413a4b075950fd40436f))
+* **jsx:** write tags and line feeds without scanning them ([#702](https://github.com/sebastian-software/ferromark/issues/702)) ([37f4116](https://github.com/sebastian-software/ferromark/commit/37f411640c33c5717608b471d819b0d98a2694ff))
+* **mdx:** skip plain text when finding a paragraph's end ([#677](https://github.com/sebastian-software/ferromark/issues/677)) ([da4ca76](https://github.com/sebastian-software/ferromark/commit/da4ca76183d1e7f5ebf8ff67f74ee58ca9e7b9d3))
+* **node:** compile JSX bodies twice as fast by sending mappings as one array ([#696](https://github.com/sebastian-software/ferromark/issues/696)) ([23f7ef9](https://github.com/sebastian-software/ferromark/commit/23f7ef9c96ed6a780f314a887090f8dd4c59baed)), closes [#663](https://github.com/sebastian-software/ferromark/issues/663)
+* **node:** optimize N-API input, hooks, options, and memory retention ([ea5473b](https://github.com/sebastian-software/ferromark/commit/ea5473b64b9cddbcf9ff23b396c604fb287a2d97))
+* **node:** read mostly ASCII strings without N-API's slow encoder ([#681](https://github.com/sebastian-software/ferromark/issues/681)) ([4e99032](https://github.com/sebastian-software/ferromark/commit/4e99032b2ef5a9ad2c31be866b4b6aaef686a6a3))
+* **node:** return long texts without N-API's slow decoder everywhere ([#697](https://github.com/sebastian-software/ferromark/issues/697)) ([f0e9241](https://github.com/sebastian-software/ferromark/commit/f0e9241555dbd3fb98a9650a1366e3c130bfe928))
+* **node:** return non-ASCII HTML without N-API's slow decoder ([#680](https://github.com/sebastian-software/ferromark/issues/680)) ([8119554](https://github.com/sebastian-software/ferromark/commit/81195544cd6716123f6983686b5dfd7add094c45))
+* **node:** train the addons on JSX, MDX, text extraction, and passes ([#694](https://github.com/sebastian-software/ferromark/issues/694)) ([78d510b](https://github.com/sebastian-software/ferromark/commit/78d510b0d51fa54a89b9f967407ae2def8d206b9)), closes [#666](https://github.com/sebastian-software/ferromark/issues/666)
+* **node:** train the musl addons for their own triple ([#693](https://github.com/sebastian-software/ferromark/issues/693)) ([94ea582](https://github.com/sebastian-software/ferromark/commit/94ea58280e3e63e55059278e464c0c22ca036bcc)), closes [#666](https://github.com/sebastian-software/ferromark/issues/666)
+* **parser:** keep what the first look at a table row finds ([#692](https://github.com/sebastian-software/ferromark/issues/692)) ([002f4c2](https://github.com/sebastian-software/ferromark/commit/002f4c2680cf45a001807c5c6cb70c50416b36f8)), closes [#658](https://github.com/sebastian-software/ferromark/issues/658)
+* **parser:** rule out autolinks with one search for rare pairs ([#690](https://github.com/sebastian-software/ferromark/issues/690)) ([1e2c006](https://github.com/sebastian-software/ferromark/commit/1e2c006809046ba75c43efbce9420a31e17cdcee))
+* **projection:** find source lines only for removals ([#698](https://github.com/sebastian-software/ferromark/issues/698)) ([cbfb5de](https://github.com/sebastian-software/ferromark/commit/cbfb5de65490f368b6e4be1ef67850f62e99c1b4))
+* **references:** pass over text that has no link ([#703](https://github.com/sebastian-software/ferromark/issues/703)) ([e31db74](https://github.com/sebastian-software/ferromark/commit/e31db7433b097e2a3920e07a02c185bdce011bb1))
+* reuse footnote slug allocation in outlines ([#624](https://github.com/sebastian-software/ferromark/issues/624)) ([344b6a0](https://github.com/sebastian-software/ferromark/commit/344b6a08584e9d71e0456c665b7c4bd6bc93782c))
+* **text:** copy normalized prose runs in extract_text ([#676](https://github.com/sebastian-software/ferromark/issues/676)) ([d28666c](https://github.com/sebastian-software/ferromark/commit/d28666c0c4ac53b7d115880bedda6620a8f35f3b))
+* **text:** read ordinary prose eight bytes at a time ([#699](https://github.com/sebastian-software/ferromark/issues/699)) ([e1a0e74](https://github.com/sebastian-software/ferromark/commit/e1a0e74cc3aeda0bbb38ee9673fb1cb4191cb511))
+* **transforms:** look up raw HTML text by bisection ([#674](https://github.com/sebastian-software/ferromark/issues/674)) ([aa9ea7a](https://github.com/sebastian-software/ferromark/commit/aa9ea7a4f53bcf4dfcd0653d5fb4323382978da0))
+* **transforms:** pack emoji table and optimize transform passes ([26fcb26](https://github.com/sebastian-software/ferromark/commit/26fcb26cc2881f07c8c79dbbb3f317555a517f44))
+* **transforms:** skip plain text runs in the typography pass ([#675](https://github.com/sebastian-software/ferromark/issues/675)) ([ded3dee](https://github.com/sebastian-software/ferromark/commit/ded3dee31bc320f11b5daf3ac10c905c017e7f0d))
+
 ## [4.1.0](https://github.com/sebastian-software/ferromark/compare/v4.0.0...v4.1.0) (2026-11-11)
 
 
