@@ -257,8 +257,8 @@ test("speed and conformance are separate tables", async () => {
 test("homepage ranges use the measured hosts and reject incomplete examples", async () => {
   assert.equal(
     await renderComparison(completed.figures, { rangeId: "pulldown-cmark" }),
-    "2.3–2.7×",
+    "2.5–3.0×",
   );
-  assert.equal(await renderComparison(completed.figures, { rangeId: "marked" }), "9.5–9.7×");
+  assert.equal(await renderComparison(completed.figures, { rangeId: "marked" }), "10.2–10.5×");
   await assert.rejects(renderComparison(completed.figures.slice(1), { rangeId: "pulldown-cmark" }));
 });

@@ -56,8 +56,9 @@ intentionally stays fixed; it is not a homepage competitor.
 
 ## What changed in the 2027-01-01 refresh
 
-Before this refresh the pins dated from 2026-10-01. Published figures and reports
-keep the versions they measured until a complete new campaign replaces them.
+Before this refresh the pins dated from 2026-10-01. The
+[campaign of 2027-01-01](../../docs/reports/2027-01-01-blacksmith-trials/README.md)
+measured the new ones. Earlier reports keep the versions they measured.
 
 - **Bun 1.4.2 → 1.5.0** replaces Bun's mimalloc fork with its own Rust allocator,
   [`bun_malloc`](https://github.com/oven-sh/bun/tree/bun-v1.5.0/src/malloc), which

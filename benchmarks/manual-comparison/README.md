@@ -6,14 +6,16 @@ architecture. Publishing updates that platform's values and keeps other
 platforms' selections and historical reports intact. No runner registration,
 CI service, or agent is required.
 
-The complete **2026-10-01 Blacksmith campaign** measured all 20 main variants
-on both platforms from commit `9af95fc3`, with the balanced profile and one VM
-allocation per platform. [macOS ARM64 evidence](../../docs/reports/2026-10-01-blacksmith-macos-arm64/README.md)
-and [Linux x86-64 evidence](../../docs/reports/2026-10-01-blacksmith-linux-x86-64/README.md)
-retain the source revision, locks, windows, output checks, and runner metadata.
-The [successful workflow](https://github.com/sebastian-software/ferromark/actions/runs/36822651743)
-took **35:42** on macOS and **34:06** on Linux including setup and builds.
-The complete comparison step took **35:02** and **33:20**, respectively; that
+The complete **2027-01-01 Blacksmith campaign** measured all 20 main variants
+three times on both platforms from commit `7a20dbc7`, with the balanced profile and
+a new VM for every trial. [macOS ARM64 evidence](../../docs/reports/2027-01-01-blacksmith-macos-arm64/README.md)
+and [Linux x86-64 evidence](../../docs/reports/2027-01-01-blacksmith-linux-x86-64/README.md)
+retain the source revision, locks, windows, output checks, and runner metadata of
+one trial each. The [comparison of all trials](../../docs/reports/2027-01-01-blacksmith-trials/README.md)
+explains the choice and what changed since the 2026-10-01 campaign.
+The published trials of the [workflow](https://github.com/sebastian-software/ferromark/actions/runs/53203508513)
+took **32:56** on macOS and **31:30** on Linux including setup and builds.
+The complete comparison step took **32:23** and **30:44**, respectively; that
 step includes preparation, verification, timing, and archive validation. These
 observed durations are separate from the calculated 15-minute sampling budget.
 

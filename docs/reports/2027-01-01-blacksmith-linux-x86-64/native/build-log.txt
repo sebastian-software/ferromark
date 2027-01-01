@@ -1,0 +1,998 @@
+$ /usr/bin/python3 /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/source/benchmarks/native-comparison/prepare.py /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build --bun-source /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/cache/bun --bun-native-cache /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/cache/native --md4c-source /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/cache/md4c --ox-archive /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/cache/ox.tar.gz --ferromark-v1-source /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/source --ferromark-v2-source /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/source --ferromark-v2-revision 7a20dbc7e4c01d39cc6ce284fe00cf5bcfefbd55 --worker /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/source/benchmarks/native-comparison/worker.rs --lockfile /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/source/benchmarks/native-comparison/Cargo.lock --compile
+warning: unused workspace dependency `bcrypt`
+   --> Cargo.toml:175:1
+    |
+175 | bcrypt = "0.19"
+    | ^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `bcrypt`
+warning: unused workspace dependency `bun_analytics`
+   --> Cargo.toml:199:1
+    |
+199 | bun_analytics = { path = "src/analytics" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_analytics`
+warning: unused workspace dependency `bun_aot`
+   --> Cargo.toml:216:1
+    |
+216 | bun_aot = { path = "src/aot" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_aot`
+warning: unused workspace dependency `bun_aot_builtins`
+   --> Cargo.toml:217:1
+    |
+217 | bun_aot_builtins = { path = "src/aot/builtins" }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_aot_builtins`
+warning: unused workspace dependency `bun_aot_interface`
+   --> Cargo.toml:218:1
+    |
+218 | bun_aot_interface = { path = "src/aot/interface" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_aot_interface`
+warning: unused workspace dependency `bun_archive`
+   --> Cargo.toml:211:1
+    |
+211 | bun_archive = { path = "src/archive" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_archive`
+warning: unused workspace dependency `bun_ast`
+   --> Cargo.toml:276:1
+    |
+276 | bun_ast = { path = "src/ast" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_ast`
+warning: unused workspace dependency `bun_ast_jsc`
+   --> Cargo.toml:277:1
+    |
+277 | bun_ast_jsc = { path = "src/ast_jsc" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_ast_jsc`
+warning: unused workspace dependency `bun_base64`
+   --> Cargo.toml:200:1
+    |
+200 | bun_base64 = { path = "src/base64" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_base64`
+warning: unused workspace dependency `bun_boringssl`
+   --> Cargo.toml:298:1
+    |
+298 | bun_boringssl = { path = "src/boringssl" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_boringssl`
+warning: unused workspace dependency `bun_boringssl_sys`
+   --> Cargo.toml:310:1
+    |
+310 | bun_boringssl_sys = { path = "src/boringssl_sys" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_boringssl_sys`
+warning: unused workspace dependency `bun_brotli`
+   --> Cargo.toml:288:1
+    |
+288 | bun_brotli = { path = "src/brotli" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_brotli`
+warning: unused workspace dependency `bun_builtin_sources`
+   --> Cargo.toml:219:1
+    |
+219 | bun_builtin_sources = { path = "src/builtin_sources" }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_builtin_sources`
+warning: unused workspace dependency `bun_bundler`
+   --> Cargo.toml:201:1
+    |
+201 | bun_bundler = { path = "src/bundler" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_bundler`
+warning: unused workspace dependency `bun_bundler_jsc`
+   --> Cargo.toml:289:1
+    |
+289 | bun_bundler_jsc = { path = "src/bundler_jsc" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_bundler_jsc`
+warning: unused workspace dependency `bun_bunfig`
+   --> Cargo.toml:330:1
+    |
+330 | bun_bunfig = { path = "src/bunfig" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_bunfig`
+warning: unused workspace dependency `bun_clap`
+   --> Cargo.toml:249:1
+    |
+249 | bun_clap = { path = "src/clap" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_clap`
+warning: unused workspace dependency `bun_clap_macros`
+   --> Cargo.toml:250:1
+    |
+250 | bun_clap_macros = { path = "src/clap_macros" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_clap_macros`
+warning: unused workspace dependency `bun_crash_handler`
+   --> Cargo.toml:251:1
+    |
+251 | bun_crash_handler = { path = "src/crash_handler" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_crash_handler`
+warning: unused workspace dependency `bun_cron`
+   --> Cargo.toml:252:1
+    |
+252 | bun_cron = { path = "src/cron" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_cron`
+warning: unused workspace dependency `bun_csrf`
+   --> Cargo.toml:253:1
+    |
+253 | bun_csrf = { path = "src/csrf" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_csrf`
+warning: unused workspace dependency `bun_css`
+   --> Cargo.toml:203:1
+    |
+203 | bun_css = { path = "src/css" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_css`
+warning: unused workspace dependency `bun_css_jsc`
+   --> Cargo.toml:254:1
+    |
+254 | bun_css_jsc = { path = "src/css_jsc" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_css_jsc`
+warning: unused workspace dependency `bun_deflate`
+   --> Cargo.toml:275:1
+    |
+275 | bun_deflate = { path = "src/deflate" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_deflate`
+warning: unused workspace dependency `bun_dns`
+   --> Cargo.toml:255:1
+    |
+255 | bun_dns = { path = "src/dns" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_dns`
+warning: unused workspace dependency `bun_dns_client`
+   --> Cargo.toml:256:1
+    |
+256 | bun_dns_client = { path = "src/dns/client" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_dns_client`
+warning: unused workspace dependency `bun_dotenv`
+   --> Cargo.toml:257:1
+    |
+257 | bun_dotenv = { path = "src/dotenv" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_dotenv`
+warning: unused workspace dependency `bun_event_loop`
+   --> Cargo.toml:258:1
+    |
+258 | bun_event_loop = { path = "src/event_loop" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_event_loop`
+warning: unused workspace dependency `bun_exe_format`
+   --> Cargo.toml:259:1
+    |
+259 | bun_exe_format = { path = "src/exe_format" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_exe_format`
+warning: unused workspace dependency `bun_format`
+   --> Cargo.toml:236:1
+    |
+236 | bun_format = { path = "src/format" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_format`
+warning: unused workspace dependency `bun_format_conformance`
+   --> Cargo.toml:237:1
+    |
+237 | bun_format_conformance = { path = "src/format/conformance" }
+    | ^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_format_conformance`
+warning: unused workspace dependency `bun_glob`
+   --> Cargo.toml:205:1
+    |
+205 | bun_glob = { path = "src/glob" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_glob`
+warning: unused workspace dependency `bun_global_allocator`
+   --> Cargo.toml:322:1
+    |
+322 | bun_global_allocator = { path = "src/global_allocator" }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_global_allocator`
+warning: unused workspace dependency `bun_histogram`
+   --> Cargo.toml:264:1
+    |
+264 | bun_histogram = { path = "src/histogram" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_histogram`
+warning: unused workspace dependency `bun_hpack`
+   --> Cargo.toml:265:1
+    |
+265 | bun_hpack = { path = "src/hpack" }
+    | ^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_hpack`
+warning: unused workspace dependency `bun_http`
+   --> Cargo.toml:206:1
+    |
+206 | bun_http = { path = "src/http" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_http`
+warning: unused workspace dependency `bun_http1`
+   --> Cargo.toml:266:1
+    |
+266 | bun_http1 = { path = "src/http1" }
+    | ^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_http1`
+warning: unused workspace dependency `bun_http_jsc`
+   --> Cargo.toml:267:1
+    |
+267 | bun_http_jsc = { path = "src/http_jsc" }
+    | ^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_http_jsc`
+warning: unused workspace dependency `bun_http_types`
+   --> Cargo.toml:268:1
+    |
+268 | bun_http_types = { path = "src/http_types" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_http_types`
+warning: unused workspace dependency `bun_icu`
+   --> Cargo.toml:323:1
+    |
+323 | bun_icu = { path = "src/icu" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_icu`
+warning: unused workspace dependency `bun_icu_data`
+   --> Cargo.toml:324:1
+    |
+324 | bun_icu_data = { path = "src/icu_data" }
+    | ^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_icu_data`
+warning: unused workspace dependency `bun_icu_macros`
+   --> Cargo.toml:325:1
+    |
+325 | bun_icu_macros = { path = "src/icu_macros" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_icu_macros`
+warning: unused workspace dependency `bun_ini`
+   --> Cargo.toml:269:1
+    |
+269 | bun_ini = { path = "src/ini" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_ini`
+warning: unused workspace dependency `bun_install`
+   --> Cargo.toml:207:1
+    |
+207 | bun_install = { path = "src/install" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_install`
+warning: unused workspace dependency `bun_install_jsc`
+   --> Cargo.toml:270:1
+    |
+270 | bun_install_jsc = { path = "src/install_jsc" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_install_jsc`
+warning: unused workspace dependency `bun_install_types`
+   --> Cargo.toml:271:1
+    |
+271 | bun_install_types = { path = "src/install_types" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_install_types`
+warning: unused workspace dependency `bun_io`
+   --> Cargo.toml:209:1
+    |
+209 | bun_io = { path = "src/io" }
+    | ^^^^^^
+    |
+help: consider removing the workspace dependency `bun_io`
+warning: unused workspace dependency `bun_iocp`
+   --> Cargo.toml:210:1
+    |
+210 | bun_iocp = { path = "src/iocp" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_iocp`
+warning: unused workspace dependency `bun_jpeg`
+   --> Cargo.toml:279:1
+    |
+279 | bun_jpeg = { path = "src/jpeg" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_jpeg`
+warning: unused workspace dependency `bun_js_parser`
+   --> Cargo.toml:272:1
+    |
+272 | bun_js_parser = { path = "src/js_parser" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_js_parser`
+warning: unused workspace dependency `bun_js_parser_jsc`
+   --> Cargo.toml:273:1
+    |
+273 | bun_js_parser_jsc = { path = "src/js_parser_jsc" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_js_parser_jsc`
+warning: unused workspace dependency `bun_js_printer`
+   --> Cargo.toml:274:1
+    |
+274 | bun_js_printer = { path = "src/js_printer" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_js_printer`
+warning: unused workspace dependency `bun_jsc`
+   --> Cargo.toml:295:1
+    |
+295 | bun_jsc = { path = "src/jsc" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_jsc`
+warning: unused workspace dependency `bun_jsc_macros`
+   --> Cargo.toml:296:1
+    |
+296 | bun_jsc_macros = { path = "src/jsc_macros" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_jsc_macros`
+warning: unused workspace dependency `bun_lint`
+   --> Cargo.toml:224:1
+    |
+224 | bun_lint = { path = "src/lint" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint`
+warning: unused workspace dependency `bun_lint_conformance`
+   --> Cargo.toml:239:1
+    |
+239 | bun_lint_conformance = { path = "src/lint/conformance" }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_conformance`
+warning: unused workspace dependency `bun_lint_driver`
+   --> Cargo.toml:238:1
+    |
+238 | bun_lint_driver = { path = "src/lint/driver" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_driver`
+warning: unused workspace dependency `bun_lint_eslint`
+   --> Cargo.toml:225:1
+    |
+225 | bun_lint_eslint = { path = "src/lint/eslint" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_eslint`
+warning: unused workspace dependency `bun_lint_graph`
+   --> Cargo.toml:234:1
+    |
+234 | bun_lint_graph = { path = "src/lint/graph" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_graph`
+warning: unused workspace dependency `bun_lint_jest`
+   --> Cargo.toml:231:1
+    |
+231 | bun_lint_jest = { path = "src/lint/jest" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_jest`
+warning: unused workspace dependency `bun_lint_json`
+   --> Cargo.toml:232:1
+    |
+232 | bun_lint_json = { path = "src/lint/json" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_json`
+warning: unused workspace dependency `bun_lint_markdown`
+   --> Cargo.toml:233:1
+    |
+233 | bun_lint_markdown = { path = "src/lint/markdown" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_markdown`
+warning: unused workspace dependency `bun_lint_oxlint`
+   --> Cargo.toml:228:1
+    |
+228 | bun_lint_oxlint = { path = "src/lint/oxlint" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_oxlint`
+warning: unused workspace dependency `bun_lint_plugins`
+   --> Cargo.toml:227:1
+    |
+227 | bun_lint_plugins = { path = "src/lint/plugins" }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_plugins`
+warning: unused workspace dependency `bun_lint_react`
+   --> Cargo.toml:230:1
+    |
+230 | bun_lint_react = { path = "src/lint/react" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_react`
+warning: unused workspace dependency `bun_lint_react_compiler`
+   --> Cargo.toml:235:1
+    |
+235 | bun_lint_react_compiler = { path = "src/lint/react_compiler" }
+    | ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_react_compiler`
+warning: unused workspace dependency `bun_lint_typescript`
+   --> Cargo.toml:226:1
+    |
+226 | bun_lint_typescript = { path = "src/lint/typescript" }
+    | ^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_typescript`
+warning: unused workspace dependency `bun_lint_unicorn`
+   --> Cargo.toml:229:1
+    |
+229 | bun_lint_unicorn = { path = "src/lint/unicorn" }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lint_unicorn`
+warning: unused workspace dependency `bun_lsquic_sys`
+   --> Cargo.toml:321:1
+    |
+321 | bun_lsquic_sys = { path = "src/lsquic_sys" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_lsquic_sys`
+warning: unused workspace dependency `bun_node_path`
+   --> Cargo.toml:306:1
+    |
+306 | bun_node_path = { path = "src/node_path" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_node_path`
+warning: unused workspace dependency `bun_options_types`
+   --> Cargo.toml:329:1
+    |
+329 | bun_options_types = { path = "src/options_types" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_options_types`
+warning: unused workspace dependency `bun_output`
+   --> Cargo.toml:331:1
+    |
+331 | bun_output = { path = "src/output" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_output`
+warning: unused workspace dependency `bun_parsers`
+   --> Cargo.toml:208:1
+    |
+208 | bun_parsers = { path = "src/parsers" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_parsers`
+warning: unused workspace dependency `bun_patch`
+   --> Cargo.toml:283:1
+    |
+283 | bun_patch = { path = "src/patch" }
+    | ^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_patch`
+warning: unused workspace dependency `bun_patch_jsc`
+   --> Cargo.toml:314:1
+    |
+314 | bun_patch_jsc = { path = "src/patch_jsc" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_patch_jsc`
+warning: unused workspace dependency `bun_perf`
+   --> Cargo.toml:290:1
+    |
+290 | bun_perf = { path = "src/perf" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_perf`
+warning: unused workspace dependency `bun_platform`
+   --> Cargo.toml:284:1
+    |
+284 | bun_platform = { path = "src/platform" }
+    | ^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_platform`
+warning: unused workspace dependency `bun_png`
+   --> Cargo.toml:278:1
+    |
+278 | bun_png = { path = "src/png" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_png`
+warning: unused workspace dependency `bun_removable_features`
+   --> Cargo.toml:262:1
+    |
+262 | bun_removable_features = { path = "src/trim/removable_features" }
+    | ^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_removable_features`
+warning: unused workspace dependency `bun_resolve_builtins`
+   --> Cargo.toml:291:1
+    |
+291 | bun_resolve_builtins = { path = "src/resolve_builtins" }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_resolve_builtins`
+warning: unused workspace dependency `bun_resolver`
+   --> Cargo.toml:214:1
+    |
+214 | bun_resolver = { path = "src/resolver" }
+    | ^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_resolver`
+warning: unused workspace dependency `bun_router`
+   --> Cargo.toml:315:1
+    |
+315 | bun_router = { path = "src/router" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_router`
+warning: unused workspace dependency `bun_s3_signing`
+   --> Cargo.toml:280:1
+    |
+280 | bun_s3_signing = { path = "src/s3_signing" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_s3_signing`
+warning: unused workspace dependency `bun_safety`
+   --> Cargo.toml:215:1
+    |
+215 | bun_safety = { path = "src/safety" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_safety`
+warning: unused workspace dependency `bun_sema`
+   --> Cargo.toml:220:1
+    |
+220 | bun_sema = { path = "src/sema" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sema`
+warning: unused workspace dependency `bun_sema_baselines`
+   --> Cargo.toml:221:1
+    |
+221 | bun_sema_baselines = { path = "src/sema/baselines" }
+    | ^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sema_baselines`
+warning: unused workspace dependency `bun_sema_driver`
+   --> Cargo.toml:222:1
+    |
+222 | bun_sema_driver = { path = "src/sema/driver" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sema_driver`
+warning: unused workspace dependency `bun_sema_parser`
+   --> Cargo.toml:223:1
+    |
+223 | bun_sema_parser = { path = "src/sema/parser" }
+    | ^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sema_parser`
+warning: unused workspace dependency `bun_semver`
+   --> Cargo.toml:240:1
+    |
+240 | bun_semver = { path = "src/semver" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_semver`
+warning: unused workspace dependency `bun_semver_jsc`
+   --> Cargo.toml:301:1
+    |
+301 | bun_semver_jsc = { path = "src/semver_jsc" }
+    | ^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_semver_jsc`
+warning: unused workspace dependency `bun_sha_hmac`
+   --> Cargo.toml:285:1
+    |
+285 | bun_sha_hmac = { path = "src/sha_hmac" }
+    | ^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sha_hmac`
+warning: unused workspace dependency `bun_shell_parser`
+   --> Cargo.toml:316:1
+    |
+316 | bun_shell_parser = { path = "src/shell_parser" }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_shell_parser`
+warning: unused workspace dependency `bun_sourcemap`
+   --> Cargo.toml:241:1
+    |
+241 | bun_sourcemap = { path = "src/sourcemap" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sourcemap`
+warning: unused workspace dependency `bun_sourcemap_jsc`
+   --> Cargo.toml:292:1
+    |
+292 | bun_sourcemap_jsc = { path = "src/sourcemap_jsc" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sourcemap_jsc`
+warning: unused workspace dependency `bun_spawn`
+   --> Cargo.toml:317:1
+    |
+317 | bun_spawn = { path = "src/spawn" }
+    | ^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_spawn`
+warning: unused workspace dependency `bun_spawn_sys`
+   --> Cargo.toml:318:1
+    |
+318 | bun_spawn_sys = { path = "src/spawn_sys" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_spawn_sys`
+warning: unused workspace dependency `bun_sql`
+   --> Cargo.toml:242:1
+    |
+242 | bun_sql = { path = "src/sql" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sql`
+warning: unused workspace dependency `bun_sql_jsc`
+   --> Cargo.toml:281:1
+    |
+281 | bun_sql_jsc = { path = "src/sql_jsc" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sql_jsc`
+warning: unused workspace dependency `bun_standalone_graph`
+   --> Cargo.toml:302:1
+    |
+302 | bun_standalone_graph = { path = "src/standalone_graph" }
+    | ^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_standalone_graph`
+warning: unused workspace dependency `bun_sys_jsc`
+   --> Cargo.toml:286:1
+    |
+286 | bun_sys_jsc = { path = "src/sys_jsc" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_sys_jsc`
+warning: unused workspace dependency `bun_tar`
+   --> Cargo.toml:244:1
+    |
+244 | bun_tar = { path = "src/tar" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_tar`
+warning: unused workspace dependency `bun_tcc_sys`
+   --> Cargo.toml:319:1
+    |
+319 | bun_tcc_sys = { path = "src/tcc_sys" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_tcc_sys`
+warning: unused workspace dependency `bun_test_schedule`
+   --> Cargo.toml:307:1
+    |
+307 | bun_test_schedule = { path = "src/test_schedule" }
+    | ^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_test_schedule`
+warning: unused workspace dependency `bun_text_diff`
+   --> Cargo.toml:308:1
+    |
+308 | bun_text_diff = { path = "src/text_diff" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_text_diff`
+warning: unused workspace dependency `bun_threading`
+   --> Cargo.toml:245:1
+    |
+245 | bun_threading = { path = "src/threading" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_threading`
+warning: unused workspace dependency `bun_trim`
+   --> Cargo.toml:261:1
+    |
+261 | bun_trim = { path = "src/trim" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_trim`
+warning: unused workspace dependency `bun_uws`
+   --> Cargo.toml:303:1
+    |
+303 | bun_uws = { path = "src/uws" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_uws`
+warning: unused workspace dependency `bun_uws_sys`
+   --> Cargo.toml:320:1
+    |
+320 | bun_uws_sys = { path = "src/uws_sys" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_uws_sys`
+warning: unused workspace dependency `bun_valkey`
+   --> Cargo.toml:246:1
+    |
+246 | bun_valkey = { path = "src/valkey" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_valkey`
+warning: unused workspace dependency `bun_watcher`
+   --> Cargo.toml:247:1
+    |
+247 | bun_watcher = { path = "src/watcher" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_watcher`
+warning: unused workspace dependency `bun_webp`
+   --> Cargo.toml:333:1
+    |
+333 | bun_webp = { path = "src/webp" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_webp`
+warning: unused workspace dependency `bun_websocket`
+   --> Cargo.toml:334:1
+    |
+334 | bun_websocket = { path = "src/websocket" }
+    | ^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_websocket`
+warning: unused workspace dependency `bun_which`
+   --> Cargo.toml:335:1
+    |
+335 | bun_which = { path = "src/which" }
+    | ^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_which`
+warning: unused workspace dependency `bun_yarr`
+   --> Cargo.toml:305:1
+    |
+305 | bun_yarr = { path = "src/yarr" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_yarr`
+warning: unused workspace dependency `bun_zip`
+   --> Cargo.toml:248:1
+    |
+248 | bun_zip = { path = "src/zip" }
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_zip`
+warning: unused workspace dependency `bun_zlib`
+   --> Cargo.toml:282:1
+    |
+282 | bun_zlib = { path = "src/zlib" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_zlib`
+warning: unused workspace dependency `bun_zstd`
+   --> Cargo.toml:326:1
+    |
+326 | bun_zstd = { path = "src/zstd" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_zstd`
+warning: unused workspace dependency `bun_zstd_decoder`
+   --> Cargo.toml:327:1
+    |
+327 | bun_zstd_decoder = { path = "src/zstd/decoder" }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_zstd_decoder`
+warning: unused workspace dependency `bun_zstd_encoder`
+   --> Cargo.toml:328:1
+    |
+328 | bun_zstd_encoder = { path = "src/zstd/encoder" }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `bun_zstd_encoder`
+warning: unused workspace dependency `encoding_rs`
+   --> Cargo.toml:194:1
+    |
+194 | encoding_rs = "0.8.35"
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `encoding_rs`
+warning: unused workspace dependency `enumset`
+   --> Cargo.toml:186:1
+    |
+186 | enumset = "1"
+    | ^^^^^^^
+    |
+help: consider removing the workspace dependency `enumset`
+warning: unused workspace dependency `getrandom`
+   --> Cargo.toml:176:1
+    |
+176 | getrandom = "0.4"
+    | ^^^^^^^^^
+    |
+help: consider removing the workspace dependency `getrandom`
+warning: unused workspace dependency `lol_html`
+   --> Cargo.toml:196:1
+    |
+196 | lol_html = { path = "vendor/lolhtml" }
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `lol_html`
+warning: unused workspace dependency `rust-argon2`
+   --> Cargo.toml:174:1
+    |
+174 | rust-argon2 = { path = "vendor/rust-argon2" }
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `rust-argon2`
+warning: workspace (manifest) generated 124 warnings
+warning: `package.homepage` is redundant with `package.repository`
+  --> /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_renderer/Cargo.toml:7:1
+   |
+ 7 | homepage.workspace = true
+   | ^^^^^^^^
+...
+10 | repository.workspace = true
+   | ----------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `ox_content_renderer` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> comparison-worker/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+22 ~ serde_json = "1"
+23 + [lints]
+24 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+22 ~ serde_json = "1"
+23 + [lints]
+   |
+warning: `native-comparison-worker` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+  --> /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_allocator/Cargo.toml:7:1
+   |
+ 7 | homepage.workspace = true
+   | ^^^^^^^^
+...
+10 | repository.workspace = true
+   | ----------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `ox_content_allocator` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+  --> /home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_parser/Cargo.toml:7:1
+   |
+ 7 | homepage.workspace = true
+   | ^^^^^^^^
+...
+10 | repository.workspace = true
+   | ----------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `ox_content_parser` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.113
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling memchr v2.8.4
+   Compiling libc v0.2.192
+   Compiling syn v2.0.119
+   Compiling syn v3.0.15
+   Compiling thiserror v2.0.30
+   Compiling rustc-hash v2.1.5
+   Compiling itoa v1.0.19
+   Compiling bun_malloc v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/malloc)
+   Compiling bun_wyhash v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/wyhash)
+   Compiling bun_pod v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/pod)
+   Compiling bstr v1.14.0
+   Compiling unicode-xid v0.2.6
+   Compiling konst_macro_rules v0.2.19
+   Compiling heck v0.5.0
+   Compiling konst v0.2.20
+   Compiling thiserror-impl v2.0.30
+   Compiling const_format_proc_macros v0.2.37
+   Compiling bun_output_tags v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/bun_output_tags)
+   Compiling bun_core v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/bun_core)
+   Compiling const_format v0.2.37
+   Compiling bun_simdutf_sys v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/simdutf_sys)
+   Compiling bun_opaque v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/opaque)
+   Compiling bun_sort v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/sort)
+   Compiling zmij v1.0.23
+   Compiling smallvec v1.16.8
+   Compiling bun_dispatch v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/dispatch)
+   Compiling strum_macros v0.26.4
+   Compiling bun_core_macros v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/bun_core_macros)
+   Compiling bun_alloc v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/bun_alloc)
+   Compiling enum-map-derive v0.17.0
+   Compiling bun_highway v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/highway)
+   Compiling strum v0.26.3
+   Compiling enum-map v2.7.3
+   Compiling paste v1.0.15
+   Compiling bumpalo v3.20.4
+   Compiling serde_core v1.0.230
+   Compiling castaway v0.2.4
+   Compiling serde_json v1.0.158
+   Compiling static_assertions v1.1.0
+   Compiling hashbrown v0.17.2
+   Compiling allocator-api2 v0.2.22
+   Compiling cfg-if v1.0.5
+   Compiling equivalent v1.0.3
+   Compiling bun_hash v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/hash)
+   Compiling compact_str v0.10.0
+   Compiling indexmap v2.15.0
+   Compiling hashbrown v0.15.5
+   Compiling ox_content_allocator v3.16.4 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_allocator)
+   Compiling scopeguard v1.2.0
+   Compiling bitflags v2.13.4
+   Compiling foldhash v0.2.0
+   Compiling ox_content_ast v3.16.4 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_ast)
+   Compiling unicode-width v0.2.3
+   Compiling pulldown-cmark v0.13.6
+   Compiling getopts v0.2.24
+   Compiling pulldown-cmark-escape v0.11.0
+   Compiling unicase v2.10.0
+   Compiling native-comparison-worker v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/comparison-worker)
+   Compiling html-escape v0.2.14
+   Compiling ferromark v0.9.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ferromark_v1)
+   Compiling bun_errno v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/errno)
+   Compiling bun_ptr v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/ptr)
+   Compiling bun_paths v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/paths)
+   Compiling bun_collections v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/collections)
+   Compiling bun_url v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/url)
+   Compiling bun_sys v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/sys)
+   Compiling ferromark v4.1.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ferromark_v2)
+   Compiling bun_md v0.0.0 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/bun/src/md)
+   Compiling ox_content_renderer v3.16.4 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_renderer)
+   Compiling ox_content_parser v3.16.4 (/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/sources/ox_content/crates/ox_content_parser)
+    Finished `release` profile [optimized + debuginfo] target(s) in 23.55s
+/home/runner/_work/_temp/blacksmith-linux-x86-64-2/suite/native-build/build.json

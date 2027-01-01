@@ -54,7 +54,7 @@ Ferromark leads every measured library in our 57-document comparison on Linux
 x86-64 and macOS arm64. CommonMark and GFM, plus opt-in publishing features for
 richer documents. Extra syntax adds parsing work.
 
-Measured 2026-10-01, using the recorded profiles, fresh calls and all 57 frozen
+Measured 2027-01-01, using the recorded profiles, fresh calls and all 57 frozen
 inputs, including different outputs. Node.js measurements include native binding
 overhead. Syntax and API contracts differ.
 [Machines, versions, methods, and raw data](https://ferromark.dev/guide/benchmarks).
