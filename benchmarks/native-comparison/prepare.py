@@ -52,6 +52,17 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
 BASE_RUSTFLAGS = "-C target-cpu=generic"
+# The one profile behind every engine in the executable. The workspace root is
+# Bun's manifest, so the harness writes its own values there: since 1.5.0 Bun
+# turns LTO off in Cargo and leaves it to its own link step.
+RELEASE_PROFILE = {
+    "opt-level": 3,
+    "lto": "fat",
+    "codegen-units": 1,
+    "panic": "abort",
+    "debug": "line-tables-only",
+    "strip": "none",
+}
 # The worker's own engine names, harness syntax profiles, and lifecycles.  The
 # PGO training pass drives this exact matrix so no engine's Rust code is left
 # without profile data in the shared executable.
@@ -378,13 +389,7 @@ def finalize_existing(build: Path, worker_source: Path) -> None:
         "toolchain": BUN_TOOLCHAIN,
         "rustc": subprocess.check_output(["rustc", f"+{BUN_TOOLCHAIN}", "-vV"], text=True),
         "rustflags": "-C target-cpu=generic",
-        "optimization": {
-            "opt_level": 3,
-            "lto": "fat",
-            "codegen_units": 1,
-            "panic": "abort",
-            "debug": "line-tables-only",
-        },
+        "optimization": optimization(build / "bun" / "Cargo.toml"),
         "sources": source_records,
         "native_archives": native_records,
         "binary": str(binary),
@@ -434,6 +439,30 @@ def rewrite_bun_members(cargo: Path, member: str) -> None:
     start = text.index("members = [")
     end = text.index("\n]", start) + 2
     cargo.write_text(text[:start] + "members = " + json.dumps(members) + text[end:])
+
+
+def set_release_profile(cargo: Path) -> None:
+    """Replace the workspace's release profile with the harness's own."""
+    text = cargo.read_text()
+    start = text.index("[profile.release]\n")
+    end = text.find("\n[", start)
+    end = len(text) if end < 0 else end + 1
+    values = "".join(f"{key} = {json.dumps(value)}\n" for key, value in RELEASE_PROFILE.items())
+    cargo.write_text(f"{text[:start]}[profile.release]\n{values}\n{text[end:]}")
+
+
+def optimization(cargo: Path) -> dict:
+    """The profile the workspace builds with, read back for the evidence."""
+    data = tomllib.loads(cargo.read_text())
+    profile = dict(data["profile"]["release"])
+    overrides = set(profile.pop("package", {}))
+    if profile != RELEASE_PROFILE:
+        raise SystemExit(f"unexpected release profile in {cargo}: {profile}")
+    members = [cargo.parent / member / "Cargo.toml" for member in data["workspace"]["members"]]
+    names = {tomllib.loads(path.read_text())["package"]["name"] for path in members}
+    if overrides & names:
+        raise SystemExit(f"package profiles change measured crates: {sorted(overrides & names)}")
+    return {key.replace("-", "_"): profile[key] for key in ("opt-level", "lto", "codegen-units", "panic", "debug")}
 
 
 def compile_native(bun: Path, md4c: Path, native: Path, env: dict[str, str]) -> None:
@@ -729,13 +758,7 @@ def main() -> None:
         "toolchain": BUN_TOOLCHAIN,
         "rustc": rustc_version,
         "rustflags": "-C target-cpu=generic",
-        "optimization": {
-            "opt_level": 3,
-            "lto": "fat",
-            "codegen_units": 1,
-            "panic": "abort",
-            "debug": "line-tables-only",
-        },
+        "optimization": None,
         "platform": platform_record(host, host_triple(rustc_version), linker_env),
         "engines": {},
     }
@@ -767,6 +790,7 @@ def main() -> None:
     # tree mutated by preparation; the checked-out source remains untouched.
     shutil.copytree(sources / "bun", bun, symlinks=True)
     rewrite_bun_members(bun / "Cargo.toml", "comparison-worker")
+    set_release_profile(bun / "Cargo.toml")
     # Seed the generated workspace from the campaign lock. --lockfile requires
     # exact replay; --bun-lock permits explicit refresh/revision preparation.
     # Only this disposable copy can be changed by Cargo.
@@ -824,6 +848,7 @@ serde_json = "1"
     cargo = bun / "comparison-worker" / "Cargo.toml"
     cargo_text = cargo.read_text().replace('path = "../sources/', 'path = "../../sources/')
     cargo.write_text(cargo_text)
+    records["optimization"] = optimization(bun / "Cargo.toml")
 
     env = os.environ.copy()
     env.pop("CARGO_ENCODED_RUSTFLAGS", None)
