@@ -50,7 +50,8 @@ The default is seven alternating-order pairs with 10 ms warmup and 50 ms timing
 windows per side. Job order uses a fixed shuffle seed. Parsing configuration,
 reading inputs, verification, serialization, and IPC are outside the timers.
 
-Ratios are candidate/baseline or enabled/disabled time: above 1 is slower.
+Ratios are candidate/baseline or changed/baseline time: above 1 is slower. Most
+cases switch an option on; `no-refs` switches reference links off.
 `summary.json` reports medians and full paired ranges; `results.json.gz` retains
 raw samples, HTML, debug AST, and allocation-capacity observations. Do not call
 small workstation differences improvements. Repeat runs in independent processes;

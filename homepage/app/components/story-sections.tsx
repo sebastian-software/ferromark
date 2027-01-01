@@ -93,7 +93,7 @@ export function Inside() {
       title="Why it is this fast—and why it stays fast."
       lead={
         <p>
-          Contiguous arena memory, hardware SIMD byte scanning, linear-time guards, and six measured
+          Contiguous arena memory, hardware SIMD byte scanning, linear-time guards, and seven measured
           optimization rounds where bit-identical output was verified before timing. Select any
           stage below to trace a document through the engine.
         </p>
@@ -108,7 +108,7 @@ export function Inside() {
             scalar fallbacks everywhere else.
           </p>
         </MonoAside>
-        <MonoAside label="Six measured rounds, zero guessing">
+        <MonoAside label="Seven measured rounds, zero guessing">
           <p>
             Every optimization had to prove bit-identical AST structure, UTF-8 byte spans, and HTML
             before timing. Losing ideas were reverted and archived instead of shipped on intuition.
@@ -119,10 +119,10 @@ export function Inside() {
           links={<a href="#code">See the code hooks ↓</a>}
         >
           <p>
-            Published addons for macOS arm64, glibc Linux, and Windows x64 use Profile-Guided
-            Optimization, which measured 20–28% faster on unseen documents. Windows arm64 and musl
-            builds do not benefit from it. Every target keeps the 100-level nesting guard against
-            hostile input.
+            Published addons for macOS arm64, Linux, and Windows x64 use Profile-Guided
+            Optimization. It measured 20–28% faster on unseen documents, and 13–14% in the musl
+            build for Alpine Linux. Windows arm64 builds do not benefit from it. Every target keeps
+            the 100-level nesting guard against hostile input.
           </p>
         </MonoAside>
       </MonoAsides>
