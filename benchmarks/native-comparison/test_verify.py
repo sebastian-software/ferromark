@@ -47,6 +47,14 @@ class VerificationTests(unittest.TestCase):
     def test_nonvoid_self_closing_is_not_a_close_tag(self) -> None:
         self.assertEqual(VERIFY.classify("<div/>x", "<div></div>x"), "other")
 
+    def test_empty_comments_end_where_html_ends_them(self) -> None:
+        for comment in ("<!-->", "<!--->"):
+            with self.subTest(comment=comment):
+                escaped, raw = f"<p>a {comment} b --&gt; c</p>", f"<p>a {comment} b --> c</p>"
+                self.assertEqual(VERIFY.classify(escaped, raw), "serialization-equivalent")
+                self.assertEqual(VERIFY.classify(escaped, raw.replace(" b ", " B ")), "other")
+        self.assertEqual(VERIFY.canonical("<!-- a --!>b"), [("comment", " a "), ("text", "b", False)])
+
     def test_heading_only_is_diagnostic_and_not_admitted(self) -> None:
         status = VERIFY.classify('<h2 id="nodejs">Node.js</h2>', '<h2 id="node-js">Node.js</h2>')
         self.assertEqual(status, "heading-id-only")

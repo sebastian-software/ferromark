@@ -28,6 +28,8 @@ BLOCK = {
 LITERAL = {"code", "pre", "script", "style", "textarea"}
 HEADINGS = {f"h{level}" for level in range(1, 7)}
 BOOLEAN = {"checked", "disabled"}
+EMPTY_COMMENT_END = re.compile(r"-?>")
+COMMENT_END = re.compile(r"--!?>")
 
 
 def _unicode_url(value: str) -> str:
@@ -75,7 +77,24 @@ def _attrs(tag: str, attrs: list[tuple[str, str | None]]) -> tuple[tuple[str, ob
     return tuple(sorted(normalized.items()))
 
 
-class CanonicalHTML(HTMLParser):
+class CommentParser(HTMLParser):
+    """End comments where HTML does, whatever the Python release.
+
+    ``<!-->`` and ``<!--->`` are complete comments. Some Python releases look
+    for a later ``-->`` first and swallow the text in between.
+    """
+
+    def parse_comment(self, i: int, report: bool = True) -> int:
+        start = i + len("<!--")
+        end = EMPTY_COMMENT_END.match(self.rawdata, start) or COMMENT_END.search(self.rawdata, start)
+        if end is None:
+            return -1
+        if report:
+            self.handle_comment(self.rawdata[start:end.start()])
+        return end.end()
+
+
+class CanonicalHTML(CommentParser):
     """Tokenize HTML while retaining all semantic content."""
 
     def __init__(self, text: str):

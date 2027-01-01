@@ -4,7 +4,6 @@ import argparse
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib
-from html.parser import HTMLParser
 import importlib.util
 import json
 from pathlib import Path
@@ -80,7 +79,7 @@ def fixtures():
     return {'commonmark': cm, 'gfm': gfm}
 
 
-class UnsafeNormalization(HTMLParser):
+class UnsafeNormalization(verify.CommentParser):
     """Keep known limits of the campaign comparator from admitting differences."""
     def __init__(self, html):
         super().__init__(convert_charrefs=False)
