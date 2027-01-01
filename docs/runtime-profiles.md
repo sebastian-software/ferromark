@@ -5,96 +5,105 @@ option can add a cheap local branch, a scan even when its syntax is absent, or
 substantial work only when a matching construct occurs. A useful profile therefore
 defines both accepted syntax and generated HTML before selecting options.
 
-The first study uses the core at `c57ef45`, one runtime-configured native binary,
-37 individual toggles, three synthetic size targets, and 13 mixed documents from
-37 B to 113,609 B. Parser, renderer, fresh complete processing, and retained
-complete processing are separate measurements. The
+The current numbers come from the
+[January 2027 study](reports/2027-01-01-runtime-profiles/README.md) of the core at
+`1a3f0af5`, after [optimization round 7](reports/2027-01-02-perf-round-7/README.md).
+It measures 46 options at three sizes and six profiles on 13 mixed documents from
+37 B to 113,609 B, on an Apple M1 Ultra. Parsing, rendering, fresh complete
+processing, and retained complete processing are separate measurements. The
 [source cost map](runtime-feature-costs.md) explains every public option and its
 dependencies; the [harness](../benchmarks/runtime-profiles/README.md) records the
 method and exact configurations.
 
-The measurements below are a historical v2.0 snapshot. The inline TOC option
-described in those archived results was removed from the v2.1 core; current
-runtime-profile generation no longer treats TOC injection as a renderer option.
+## Options the document doesn't use
 
-## Measured results
+These options add work to 4,125 bytes of plain prose, although their syntax never
+occurs. HTML and AST are identical with and without them:
 
-The tables below preserve the original `c57ef45` measurements. Definition-list
-and line-comment implementation costs have since been reduced; the
-[follow-up investigation](reports/2026-09-14-feature-scan-optimization/README.md)
-compares unchanged feature settings before and after those optimizations and
-remeasures their remaining off/on overhead. No syntax or defaults changed.
-The subsequent [line-comment dispatch study](reports/2026-09-14-line-comment-dispatch/README.md)
-reduces that option's 4,125-byte plain-prose overhead further: about +1.0% in
-parsing and +0.5% in complete reused processing. Those are unused-syntax costs
-on one input shape, not the cost of removing a comment.
-
-The [full report](reports/2026-09-14-runtime-profiles/README.md) includes all
-37 [feature rows](reports/2026-09-14-runtime-profiles/FEATURES.md),
-[mixed-document profile results](reports/2026-09-14-runtime-profiles/PROFILES.md),
-and [longer confirmation runs](reports/2026-09-14-runtime-profiles/CONFIRMATION.md).
-The main sweep used six paired windows per case/stage; selected findings were
-remeasured with nine longer pairs across three process rounds.
-
-On the 4,125-byte plain-prose probe, these options added work despite their syntax
-being absent. HTML and AST remained identical:
-
-| Enabled option | Isolated stage time change | Complete processing with reuse |
-| --- | ---: | ---: |
-| Definition lists | Parser +217% | +151% |
-| Parser GFM autolinks | Parser +43% | +31% |
-| Line comments | Parser +23% | +14% |
-| Tables | Parser +5% | +3% |
-| Renderer URL autolinks | Renderer +55% | +16% |
-
-Definition lists, parser autolinks, and tables use the longer confirmation run;
-line comments and renderer autolinks use the main sweep. These are costs on this
-specific paragraph shape, not fixed taxes on all documents. Most other options
-were close to the controls when their triggers were absent. In particular,
-math, superscript, and MDX use the fused inline marker classifier without adding
-separate full-text scans for each enabled extension.
-
-Trigger-heavy probes tell a different story. At roughly 4 KiB, heading IDs added
-54% to complete retained processing of repeated short headings; one TOC plus
-many headings added 88% relative to IDs already enabled. Column names added 48%
-on repeated small tables with colgroups already enabled. Code annotations added
-321% on repeated short annotated fences. Each creates additional HTML or performs
-additional semantic work. Those percentages should not be applied to an article
-with two headings, a single table, or one unannotated code block.
-
-Turning features on can also shorten parsing by recognizing a whole construct
-instead of handling it as ordinary Markdown. The negative active-probe ratios
-for task lists, wiki links, or math do not establish a same-output optimization.
-Repeated synthetic footnote labels also affect output deduplication. Original
-input/output bytes and ASTs are archived to make these differences inspectable.
-
-The four use-case ablations keep HTML **and AST exactly equal**, including
-frontmatter and source spans. Only unused parser extensions are removed:
-
-| Tailored recipe | Input bytes | Fresh processing time saved | Reused processing time saved |
+| Enabled option | Parsing or rendering | Complete processing with reuse | Parsing or rendering in 2.0 |
 | --- | ---: | ---: | ---: |
-| Comments | 345 | 15% | 18% |
-| Article | 4,308 | 40% | 41% |
-| Docs | 65,758 | 10% | 9% |
-| MDX docs | 4,163 | 13% | 14% |
+| Parser GFM autolinks | Parser +25% | +18% | +43% |
+| Definition lists | Parser +12% | +8% | +217% |
+| Tables | Parser +12% | +8% | +5% |
+| Line comments | Parser +3% | +2% | +23% |
+| Renderer URL autolinks | Renderer +4% | +1% | +55% |
+| A soft break other than a line feed | Renderer +114% | +30% | No effect in 2.0 |
 
-These confirmed results establish that selecting options can help. Each row is
-one authored use-case probe, not an average gain for every document of that kind.
-The mixed-document matrix separately shows what additional syntax/output costs
-on the existing comments, project documentation, and Wikipedia corpus.
+Highlights, inline footnotes, superscript, math, and MDX add about 2% to parsing
+each. They share one scan for inline markers, so another marker doesn't mean
+another pass. The other options are within the noise. Plain prose shows such
+checks most clearly, because there is little else to do.
 
-There is also a useful cross-stage interaction: after parser GFM autolinks have
-created link nodes, enabling renderer URL detection added 13% to retained
-processing of the 4 KiB plain probe, and 4% to the URL-rich probe, with identical
-HTML and AST. All six sizes/shapes passed equality checks. The candidate recipes
-therefore leave renderer `autolink_urls` off. Applications with custom renderer
-URL patterns or different link policies must evaluate those requirements.
+Tables are the one row that grew. Version 4.1.0 measured about 10% on the same
+probe, so the change is older than round 7.
 
-The active probes' time per byte was broadly stable between 4 KiB and 64 KiB.
-That supports a constant-factor explanation on these shapes; it does not prove
-worst-case linear behavior for malformed delimiters or deeply nested documents.
-Unclosed frontmatter is explicitly checked: it adds a full unsuccessful scan
-before normal Markdown parsing, about 26% complete retained time at 4 KiB.
+A file that doesn't start with front matter pays nothing for the option. If front
+matter is opened and never closed, the search for its end reads the whole file
+before parsing starts. That adds 43% to complete retained processing at 4 KiB.
+
+Source spans write an attribute on every block, so they also cost something on
+plain prose: 47% of complete retained processing.
+
+## Options the document is full of
+
+Enabling an option on text made only of its syntax shows the price of the
+feature. The output differs, so this is not overhead. Complete retained
+processing of about 4 KiB, with the option divided by without it:
+
+| Enabled option | Repeated content | Time, on / off |
+| --- | --- | ---: |
+| Parser GFM autolinks | Bare URLs and email addresses | 12.93× |
+| Code annotations | Short annotated code blocks | 3.60× |
+| Table column names | Small tables, colgroups already on | 1.56× |
+| Heading IDs | Short headings | 1.56× |
+| Table colgroups | Small tables | 1.08× |
+
+Don't apply these factors to an article with two headings, a single table, or
+one code block without annotations.
+
+Enabling a feature can also shorten parsing, because a whole construct is
+recognized at once instead of being handled as ordinary Markdown. The negative
+values for task lists or guillemets in the
+[full table](reports/2027-01-01-runtime-profiles/FEATURES.md) come from that.
+They are not an optimization with the same output.
+
+The time per byte of the active probes stays about the same between 4 KiB and
+64 KiB. That fits linear work on these shapes. It doesn't prove linear time for
+malformed delimiters or deep nesting.
+
+## What a tailored profile saves
+
+Here only parser extensions are removed that the document doesn't use. HTML
+**and AST** stay exactly equal, including front matter and source spans:
+
+| Tailored recipe | Input bytes | Fresh processing time saved | Reused processing time saved | Reused, in 2.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Comments | 345 | 4% | 4% | 18% |
+| Article | 4,308 | 8% | 11% | 41% |
+| Docs | 65,749 | 6% | 7% | 9% |
+| MDX docs | 4,163 | None | None | 14% |
+
+Each row is one authored document, not an average for its kind. The savings have
+shrunk since 2.0 because ruling out unused syntax has become cheaper, not because
+the tailored profiles got slower. So choose a profile for the syntax and HTML you
+want. Speed is now a minor reason.
+
+On eleven of the 13 mixed documents, the GFM recipe takes 3 to 25% longer than
+strict CommonMark. The other two take much longer, for different reasons. In a
+short comment with a table, the table becomes a table (3.3×). A reference page
+that is one large HTML table keeps the same HTML, but the GFM tag filter checks
+each of its tags (2.7×). The
+[profile tables](reports/2027-01-01-runtime-profiles/PROFILES.md) list all
+recipes and document groups.
+
+## Autolinks in the parser and the renderer
+
+After the parser has turned bare URLs into links, the renderer's own URL search
+finds nothing new. It used to cost 13% of retained processing on plain prose.
+Round 7 moved it into the escaping pass, and it now adds 1% or less on all six
+probes. Enabling both is no longer a speed problem, but it is still redundant, so
+the recipes below leave the renderer's `autolink_urls` off. Check your
+requirements if you use custom URL patterns or a different link policy.
 
 ## Candidate use-case recipes
 
@@ -159,37 +168,36 @@ implementations getting faster.
 
 Retained processing resets the arena and renders into a retained borrowed output
 buffer. Fresh processing includes owned option construction/cloning, allocation,
-and teardown. This matters on short inputs. At the time of this study
-`HtmlRenderer::new()` additionally had a static default-options path; the
-configurable fresh benchmark intentionally used owned options on both sides, so
-it does not measure that constructor shortcut. Renderer option strings have
-since become `Cow<'static, str>`, which removes the asymmetry rather than
-changing any number recorded here — see the
-[decision record](decisions/2026-09-15-borrowed-renderer-options.md).
+and teardown. This matters on short inputs.
 
 Profiles do not remove baseline CommonMark reference discovery or source
 normalization. Nesting limits stay enabled. HTML policy and syntax support
 remain product decisions, not settings to remove solely for a score.
 
-At the time of measurement two inherited public renderer fields, `highlight` and
-`soft_break`, had no rendering effect; they were measured as controls rather than
-as functional profile dimensions. The 2.0.0 API freeze then removed
-`HtmlRendererOptions::highlight` and wired `soft_break` through, so the
-configured value is now emitted for every line ending in rendered inline text.
-See the [API surface decision](decisions/2026-09-17-api-surface.md).
-
 ## Next implementation targets
 
-The results suggest two separate follow-ups:
+1. Parser autolinks, definition lists, and tables are the three unused features
+   that still cost more than 4% of parsing.
+2. Text made of bare URLs takes the parser about 5 ns per byte, 15 times as long
+   as without autolinks. Round 7 made it faster to see that a text holds no URL,
+   not to turn a URL into a link.
+3. The GFM tag filter searches raw HTML from one `<` to the next. On the HTML
+   table above, that takes 35 µs for 54 KB, 18 times the rest of rendering.
+4. A soft break other than a line feed searches all text a second time. The
+   escaping pass could look for line endings, as it now does for URLs.
+5. Front matter that never closes is searched to the end of the file.
+6. Once the contract of each use case is settled, a named profile could pair
+   parser and renderer settings. It would keep its documented syntax and output
+   policy while the implementation changes underneath.
 
-1. Definition-list and line-comment rejection has now been optimized in the
-   [feature-scan follow-up](reports/2026-09-14-feature-scan-optimization/README.md).
-   Actual definition bodies and comment-bearing paragraphs still perform
-   necessary parsing, text joining, and source mapping; a late definition marker
-   can retain speculative term probes on earlier paragraphs.
-2. Once each use-case contract is settled, expose a profile that pairs parser
-   and renderer settings. A named profile should preserve its documented syntax
-   and output policy while implementation optimizations evolve underneath it.
+No defaults, parsing rules, or public profiles changed for this study.
 
-No library defaults, parsing semantics, or public profile API changed in this
-study. The current configurations can already be used through existing options.
+## Earlier studies
+
+The first study measured the core at `c57ef45`, shortly before 2.0. Its
+[report](reports/2026-09-14-runtime-profiles/README.md) holds the original
+numbers, including options that no longer exist. Two follow-ups reduced what it
+found: the
+[feature scans](reports/2026-09-14-feature-scan-optimization/README.md) for
+definition lists and line comments, and the
+[line-comment dispatch](reports/2026-09-14-line-comment-dispatch/README.md).

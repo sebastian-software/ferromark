@@ -1,0 +1,36 @@
+{
+  "rounds": 2,
+  "pairs": 3,
+  "window_ms": 20,
+  "warmup_ms": 5,
+  "seed": 20260914,
+  "host_before": {
+    "time_utc": "2027-01-01T21:01:32Z",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "load_average": [
+      4.1904296875,
+      3.625,
+      3.404296875
+    ],
+    "cpu": "Apple M1 Ultra",
+    "power": "Now drawing from 'AC Power'",
+    "thermal": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded"
+  },
+  "runner_sha256": "f97a6aedde71a2ad8eae1a243de1a205e26b9df118bcbdc7abe78d1d46c2f0ef",
+  "shared_runner_sha256": "eba0a2038f1c65479a9555705dc923cc8ff6869725832584161c0646529f1c95",
+  "case_generator_sha256": "c2419e4aac096872aa029278b151cc41ca665a0230c75e76f8675c019cda5bb5",
+  "corpus_sha256": "19f950c0b4b37083353a1184189dfc92ad18f92b84e6571b065342f9dd7d2c8f",
+  "filter": ".*",
+  "host_after": {
+    "time_utc": "2027-01-01T21:09:19Z",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "load_average": [
+      3.126953125,
+      3.67041015625,
+      3.56494140625
+    ],
+    "cpu": "Apple M1 Ultra",
+    "power": "Now drawing from 'AC Power'",
+    "thermal": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded"
+  }
+}

@@ -23,7 +23,59 @@ what was tried without success. This report collects them.
 
 Ratios are the old time divided by the new time. **Above 1.00 is faster.**
 
+## The whole round
+
+The 57 broad documents before (`24ddf69c`) and after (`1a3f0af5`), in three
+setups. The M1 column is elapsed time with four builds per side. The x86-64 column
+comes from the workflow runs for the
+[library options](https://github.com/sebastian-software/ferromark/actions/runs/53198979749),
+[autolinks](https://github.com/sebastian-software/ferromark/actions/runs/53200437533), and
+[Node defaults](https://github.com/sebastian-software/ferromark/actions/runs/53201410911).
+The HTML is identical for every document:
+
+| Setup | Stage | M1 | x86-64, three hosts |
+| --- | --- | ---: | ---: |
+| The options of the library comparison | render | 1.31 | 1.16–1.17 |
+| | parse + render, fresh | 1.12 | 1.09–1.10 |
+| | parse + render, reused | 1.13 | 1.09–1.10 |
+| CommonMark with renderer autolinks | render | 1.69 | 1.40–1.51 |
+| | parse + render, fresh | 1.17 | 1.11–1.14 |
+| | parse + render, reused | 1.19 | 1.10–1.14 |
+| The defaults of the Node package | render | 1.57 | 1.35–1.47 |
+| | parse + render, fresh | 1.17 | 1.11–1.16 |
+| | parse + render, reused | 1.19 | 1.11–1.16 |
+
+The factors are geometric means over the documents. No document got slower on the
+M1: the smallest factor for complete processing is 1.00. On the x86-64 hosts, a
+few short documents scatter between 0.94 and 1.00.
+
+### Against release 4.1.0
+
+Some work landed between 4.1.0 and the start of this round, so the distance to
+the published release is larger. In Rust on the M1, parsing and rendering the
+same documents is 1.13, 1.22, and 1.19 times as fast with a fresh arena in the
+three setups above, and 1.15, 1.21, and 1.21 times with a reused one.
+
+For the Node package, the addon from npm runs against one built from
+`cd7e19af` with the same profile-guided build, on Node 24 and the M1. Both return
+the same result for every document:
+
+| Call without options | Documents | 4.1.0 / now | Smallest | Largest |
+| --- | --- | ---: | ---: | ---: |
+| `toHtml` | 57 | 1.57 | 1.08 | 4.6 |
+| `toHtml` | 30 in plain ASCII | 1.17 | 1.10 | 1.6 |
+| `toHtml` | 27 with other characters | 2.18 | 1.11 | 4.9 |
+| `transform` | 57 | 1.45 | 1.03 | 4.6 |
+| `compileJsx` | 57 | 5.3 | 1.35 | 18.7 |
+
+Text outside ASCII gains the most from `toHtml`, because the result no longer goes
+through N-API's UTF-8 decoder (#680). `compileJsx` gains the most on long articles.
+
 ## HTML parsing and rendering
+
+The single changes are measured on the documents and options they affect, so
+these factors don't multiply to the table above. #689 and #690 run with autolinks
+on, for example.
 
 | Change | M1 | x86-64 |
 | --- | --- | --- |
