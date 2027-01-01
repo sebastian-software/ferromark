@@ -18,7 +18,7 @@ mod scan;
 mod script_span;
 
 pub(in crate::parser) use self::marker_scan::InlineMarkerScan;
-use self::script_span::same_marker_neighbor;
+use self::script_span::{ScriptClosers, same_marker_neighbor};
 use super::line_scan::{is_line_ending_byte, line_terminator_end};
 
 #[derive(Clone, Copy)]
@@ -26,6 +26,14 @@ struct InlineSource<'source, 'ranges> {
     content: &'source str,
     offset: usize,
     protected_urls: &'ranges [(usize, usize)],
+}
+
+/// What one inline slice has found out about its closers so far.
+#[derive(Default)]
+struct CloserMemos {
+    dead_backticks: BacktickDeadEnds,
+    superscript: ScriptClosers,
+    subscript: ScriptClosers,
 }
 
 pub(in crate::parser) use self::autolink::autolink_end;
@@ -205,7 +213,7 @@ impl<'a> Parser<'a> {
             .allocator
             .new_vec_with_capacity(Self::inline_children_capacity(content.len()));
         let mut delimiters = emphasis::DelimiterStack::new();
-        let mut dead_backticks = code_span::BacktickDeadEnds::default();
+        let mut memos = CloserMemos::default();
         let mut pos = 0;
         let mut first_scan = Some(first_special);
         let source = InlineSource {
@@ -261,7 +269,7 @@ impl<'a> Parser<'a> {
                 &mut children,
                 &mut delimiters,
                 &mut markers,
-                &mut dead_backticks,
+                &mut memos,
                 &mut pos,
             )?;
         }
@@ -278,7 +286,7 @@ impl<'a> Parser<'a> {
         children: &mut Vec<'a, Node<'a>>,
         delimiters: &mut emphasis::DelimiterStack,
         markers: &mut InlineMarkerScan,
-        dead_backticks: &mut code_span::BacktickDeadEnds,
+        memos: &mut CloserMemos,
         pos: &mut usize,
     ) -> ParseResult<()> {
         let InlineSource {
@@ -393,7 +401,13 @@ impl<'a> Parser<'a> {
                 // existing single-tilde subscript grammar. Formal GFM leaves
                 // subscript off, so its single tilde is strikethrough.
                 if run_len == 1 && self.options.subscript {
-                    self.parse_subscript_span(content, offset, children, pos)?;
+                    self.parse_subscript_span(
+                        content,
+                        offset,
+                        children,
+                        pos,
+                        &mut memos.subscript,
+                    )?;
                 } else if run_len <= 2 {
                     self.push_delimiter_run(content, offset, children, delimiters, pos);
                 } else {
@@ -438,10 +452,16 @@ impl<'a> Parser<'a> {
                 }
             }
             b'~' if self.options.subscript && !same_marker_neighbor(bytes, *pos, b'~') => {
-                self.parse_subscript_span(content, offset, children, pos)?;
+                self.parse_subscript_span(content, offset, children, pos, &mut memos.subscript)?;
             }
             b'^' if self.options.superscript && !same_marker_neighbor(bytes, *pos, b'^') => {
-                self.parse_superscript_span(content, offset, children, pos)?;
+                self.parse_superscript_span(
+                    content,
+                    offset,
+                    children,
+                    pos,
+                    &mut memos.superscript,
+                )?;
             }
             b'$' if self.options.math => {
                 self.parse_inline_math(content, offset, children, pos);
@@ -449,7 +469,9 @@ impl<'a> Parser<'a> {
             b'*' | b'_' => {
                 self.push_delimiter_run(content, offset, children, delimiters, pos);
             }
-            b'`' => self.parse_inline_code(content, offset, children, pos, dead_backticks),
+            b'`' => {
+                self.parse_inline_code(content, offset, children, pos, &mut memos.dead_backticks);
+            }
             b'[' => {
                 // Whether the bracket became a link only matters to a
                 // bracket around it (`Parser::parse_bracket_text`).
