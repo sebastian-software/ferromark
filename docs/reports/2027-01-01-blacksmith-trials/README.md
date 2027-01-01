@@ -10,20 +10,25 @@ as fast with fresh calls, and 1.10 to 1.16 times with reuse.
 ## Which trial is published
 
 The homepage shows one trial per platform. Averaging three would mix machines, and
-taking the fastest would flatter Ferromark. The published trial is the one whose 40
-factors are closest to the median of all three, on average:
+taking the fastest would flatter Ferromark. The published trial is the typical one.
+Every trial has 40 factors, 20 with fresh calls and 20 with reuse. For each of them,
+the table takes the distance from the median of the three trials in percent, and
+averages the 40 distances. The smallest average wins:
 
 | Platform | Trial 1 | Trial 2 | Trial 3 | Published |
 | --- | ---: | ---: | ---: | --- |
 | macOS arm64 | 2.01% | 0.76% | **0.68%** | [Trial 3](../2027-01-01-blacksmith-macos-arm64/README.md) |
 | Linux x86-64 | 0.87% | **0.39%** | 3.39% | [Trial 2](../2027-01-01-blacksmith-linux-x86-64/README.md) |
 
+The rule was set when the three Mac trials and the first Linux trial were known, and
+before the other two Linux trials finished.
+
 Half of the factors differ by less than 1.8% between the three Mac trials. The
 slowest JavaScript libraries and Goldmark vary the most, micromark by up to 16%.
 
 On Linux, trials 1 and 2 ran on an AMD EPYC and trial 3 on an Intel Xeon.
 The runner label doesn't fix the processor. Single factors on the Xeon are up to
-10% away from the two EPYC trials, but no library overtakes Ferromark there either.
+11% away from an EPYC trial, but no library overtakes Ferromark there either.
 
 The JSON files next to this page hold the factors of all six trials. Only the two
 published ones are archived with their raw measurements.
