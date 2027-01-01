@@ -1,0 +1,891 @@
+{
+  "buildSha256": "9c1a7b4cd8f3e9081a9d913e5d945828aa70b0a82cfe8882cb1247be8e2b5f2f",
+  "schema": 1,
+  "measured": "2027-01-01T18:07:54.022399+00:00",
+  "revision": "253aa5292b48362e1c43a4989ea22448bc703a87",
+  "machine": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+  "suiteLabels": {
+    "commonmark": "CommonMark 0.31.2",
+    "gfm": "GFM extensions"
+  },
+  "inputs": {
+    "benchmarks/compatibility-audit/fixtures/gfm-0.29-2026-09-14.html": "b153d814fdfc8624bb6da7449162c1cd707a637f7d1c1b636eb44b9cf63fa220",
+    "benchmarks/compatibility-audit/run.py": "cde1175414c99ca28311f48aebf2234b219d290d59520e4d56d6d6f98ba81131",
+    "benchmarks/conformance/build.py": "7c31f46b23c1c2ed5449aed618b719623810d06d17fbbd56b04bb8407754e2a9",
+    "benchmarks/conformance/cli.py": "bd95f8e3a258920345e27eb9ec7bd390c6940e0871f932f604ec8e785db0e010",
+    "benchmarks/conformance/cmark-worker.c": "7ac79d6c3715e15df0b39b5422b0534dc37d24cb7cfc230eb89ad9c7cf6d1c6c",
+    "benchmarks/conformance/ecosystem-worker.rs": "7748671f6bf5305737d76b5f3e4416e47b796000e99a7c8737b06c691d38cc67",
+    "benchmarks/conformance/goldmark-worker.go": "2787ea4a8710b1706b97b8c6c2ff776c4f5259e7f52d3213a1a13bc76aea0123",
+    "benchmarks/conformance/native-worker.rs": "13530117e402b6c112e381ec4e0e858909f5550062fd0b2655d90b07d3e28986",
+    "benchmarks/conformance/node-worker.mjs": "50058463665b62949abb31b4aea79a5cb429de7f8150407aaf4cfbdf18eb924c",
+    "benchmarks/conformance/profiles.json": "61580210bb31b1bbc8844af7fa8efcafb87ef0cfcf7ef6be4d25362a634b2341",
+    "benchmarks/markdown-ecosystem/benchmark-facade.mjs": "680e8add3100caa0dd94de5f53bd5c0c3a733a4946467c9a27717423f62cb309",
+    "benchmarks/markdown-ecosystem/benchmark-target.mjs": "06d71dba3fb6408f64ceb63773db906e3067c65ea0963d85ce164f291e66983d",
+    "benchmarks/markdown-ecosystem/conformance-adapters.mjs": "76c2b4af93af9288b5d144f4d7568422dc267439b5e1a653a546d8970446ece6",
+    "benchmarks/markdown-ecosystem/goldmark/go.mod": "7c564ff789fc6fc231ef822ee5114995470d05b1ac8fcb6e7b7e8ef49b996ced",
+    "benchmarks/markdown-ecosystem/goldmark/go.sum": "ef712e722120d407df6bacef6b071f9e48987b51364568cce0d2a6277fda1799",
+    "benchmarks/markdown-ecosystem/native/Cargo.lock": "1735a83684a1b92eac9f4f613f61f9a9011b6ebfe6a787b9b74cae7763ddd6c0",
+    "benchmarks/markdown-ecosystem/native/Cargo.toml": "e317353652217ead607f6699d788adda06fd553e80c6d58760a4d193270be624",
+    "benchmarks/markdown-ecosystem/node-adapters.mjs": "7c044c42ae5affca31bac89f9b27f7889599689fc9839a5957f32e7bbb395cdb",
+    "benchmarks/markdown-ecosystem/package-lock.json": "5ef7261c5337464ca4a885f597c0dffe9cbdbb9b65c0df9e01eba53cc8640e49",
+    "benchmarks/markdown-ecosystem/package.json": "1f13658813b5a0cc8436e360ebf4c4907927701d2661a9ea1e98ad1a438063fe",
+    "benchmarks/markdown-ecosystem/prepare-native.py": "5e232790716488699804df1348ed2f1bfad9ef4a409b9b99145b463938d5b428",
+    "benchmarks/native-comparison/Cargo.lock": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
+    "benchmarks/native-comparison/md4c_alloc.h": "2d6015a36616d7a82f834d70d5c444af71ace7b2a32343afc6df3cf77e545331",
+    "benchmarks/native-comparison/native.h": "9f78841a9bccc1cafebaffab0941bbc72757d8842c09a4e6c5e7dedd027ced77",
+    "benchmarks/native-comparison/prepare.py": "576e2c3853755ebd00ff333e65daa8d43efed0e9af2a53d68782c713630d00c6",
+    "benchmarks/native-comparison/restore.py": "a1ceb7b29dcd5cfcdfec385ecb0259c56ff92d11f948b6eeef67cef1cad9e363",
+    "benchmarks/native-comparison/stack.c": "865b6f8d6e1636eba5346c617b20a183e5f9ea8cecac901a448816c8f8b25957",
+    "benchmarks/native-comparison/verify.py": "35148e312670d05343ecce74b53b2a486cc95dfb25c61b9a6af052c9d0357018",
+    "homepage/app/data/benchmark-projects.json": "02c3ba1dd50efd16f604f13454d1c4cc39631bdb2d09577e4abed79c524466e2",
+    "tests/spec_fixtures/commonmark-0.31.2-spec.txt": "257c41ad946f7a1414a499aca402a1aa8fdac3678532266611348c1cf54f4b80"
+  },
+  "rows": [
+    {
+      "id": "ferromark-native",
+      "label": "Ferromark",
+      "runtime": "Native",
+      "version": "4.1.0",
+      "commonmark": "ParserOptions::commonmark + HtmlRendererOptions::commonmark",
+      "gfm": "ParserOptions::gfm_spec + HtmlRendererOptions::gfm_spec",
+      "notes": "Full spec profiles; GFM adds autolink literals and tagfilter to the timed shared profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 556,
+            "serialization-equivalent": 96
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 28,
+          "total": 28,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 25,
+            "serialization-equivalent": 3
+          }
+        }
+      },
+      "evidence": "ferromark-native.json",
+      "sha256": "57dc8ab917d12478eb1f0f8b7e69bbf6440515bb5657e7b50c660b2444a8cb96"
+    },
+    {
+      "id": "ferromark-node",
+      "label": "Ferromark",
+      "runtime": "Node.js",
+      "version": "4.1.0",
+      "commonmark": "toHtml: trusted, allowHtml, headingIds=false, callouts=false; tables/strike/tasks/autolinkLiterals/disallowedRawHtml=false",
+      "gfm": "Same; tables/strike/tasks/autolinkLiterals/disallowedRawHtml=true",
+      "notes": "The public Node HTML API retains fence metadata handling; other optional syntax uses addon defaults. GFM adds autolinks and tagfilter.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 556,
+            "serialization-equivalent": 96
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 28,
+          "total": 28,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 25,
+            "serialization-equivalent": 3
+          }
+        }
+      },
+      "evidence": "ferromark-node.json",
+      "sha256": "a8a00e629a0dc2fcb9a6a74471506c4fad5dc032d3f9f12e5b1e900a278b19ea"
+    },
+    {
+      "id": "pulldown-cmark",
+      "label": "pulldown-cmark",
+      "runtime": "Native",
+      "backend": "Rust",
+      "github": "https://github.com/pulldown-cmark/pulldown-cmark",
+      "version": "0.13.6",
+      "commonmark": "Parser::new_ext: Options::empty; html::push_html",
+      "gfm": "ENABLE_TABLES | ENABLE_STRIKETHROUGH | ENABLE_TASKLISTS",
+      "notes": "No public literal-autolink or tagfilter switch in 0.13.6. ENABLE_GFM only enables blockquote alerts and is intentionally off.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 630,
+            "serialization-equivalent": 22
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 12,
+          "total": 28,
+          "failed": 16,
+          "errors": 0,
+          "percent": 42.86,
+          "classifications": {
+            "exact": 4,
+            "other": 16,
+            "serialization-equivalent": 8
+          }
+        }
+      },
+      "evidence": "pulldown-cmark.json",
+      "sha256": "d7910ca7bf2afe91977561f5cac26bb89898bf3554fc88aa710300f1cc73f666"
+    },
+    {
+      "id": "md4c",
+      "label": "md4c",
+      "runtime": "Native",
+      "backend": "C",
+      "github": "https://github.com/mity/md4c",
+      "version": "0.6.0",
+      "commonmark": "md_html: parser_flags=0; renderer_flags=0",
+      "gfm": "parser_flags=0x100|0x200|0x800|0x4|0x8|0x400; renderer_flags=0",
+      "notes": "Adds all permissive autolinks. No public tagfilter option; the broader GITHUB preset also enables footnotes and admonitions.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 541,
+            "serialization-equivalent": 111
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 16,
+          "total": 28,
+          "failed": 12,
+          "errors": 0,
+          "percent": 57.14,
+          "classifications": {
+            "exact": 15,
+            "other": 12,
+            "serialization-equivalent": 1
+          }
+        }
+      },
+      "evidence": "md4c.json",
+      "sha256": "886364224b6b1c2b41754f9e3c0d1cfa1ed848936b955783dd89140e57c145b1"
+    },
+    {
+      "id": "bun",
+      "label": "Bun MD",
+      "runtime": "Native",
+      "backend": "Rust",
+      "github": "https://github.com/oven-sh/bun",
+      "version": "1.5.0",
+      "commonmark": "render_to_html_with_options: every Options field off",
+      "gfm": "Only tables, strikethrough, tasklists, permissive_autolinks, tag_filter true",
+      "notes": "Direct native Bun MD implementation, not the JavaScript Bun.markdown boundary. Adds autolinks and tagfilter.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 649,
+            "serialization-equivalent": 3
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 22,
+          "total": 28,
+          "failed": 6,
+          "errors": 0,
+          "percent": 78.57,
+          "classifications": {
+            "exact": 15,
+            "other": 6,
+            "serialization-equivalent": 7
+          }
+        }
+      },
+      "evidence": "bun.json",
+      "sha256": "9510c793dea9ee177b72ee8289ccd74e16d8aef7c54c21fc442f9e9567d0f052"
+    },
+    {
+      "id": "ox-content",
+      "label": "OX-Content",
+      "runtime": "Native",
+      "backend": "Rust",
+      "github": "https://github.com/ubugeeei-prod/ox-content",
+      "version": "3.16.4",
+      "commonmark": "ParserOptions::default; HtmlRendererOptions::new with autolink_urls/autolink_target_blank/link_target_blank=false",
+      "gfm": "Same; parser tables/strikethrough/task_lists/autolinks=true; renderer disallow_raw_html=true",
+      "notes": "Renderer retains built-in IDs, TOC, callouts, and fence handling: the public renderer has no disable switches. Adds parser autolinks and tagfilter.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 605,
+          "total": 652,
+          "failed": 47,
+          "errors": 0,
+          "percent": 92.79,
+          "classifications": {
+            "exact": 507,
+            "heading-id-only": 40,
+            "other": 7,
+            "serialization-equivalent": 98
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 23,
+          "total": 28,
+          "failed": 5,
+          "errors": 0,
+          "percent": 82.14,
+          "classifications": {
+            "exact": 20,
+            "other": 5,
+            "serialization-equivalent": 3
+          }
+        }
+      },
+      "evidence": "ox-content.json",
+      "sha256": "7fb034982fdf2c5da0f902dfbc7c64ca9df94270c5adf1d3087e8f1533673b26"
+    },
+    {
+      "id": "markdown-rs",
+      "label": "markdown-rs",
+      "runtime": "Native",
+      "backend": "Rust",
+      "github": "https://github.com/wooorm/markdown-rs",
+      "version": "1.0.0",
+      "commonmark": "Options::default; allow_dangerous_html/allow_dangerous_protocol=true",
+      "gfm": "Options::gfm; footnote constructs=false; dangerous HTML/protocol=true",
+      "notes": "Full formal GFM features including tagfilter; enables literal autolinks beyond timed profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 652
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 26,
+          "total": 28,
+          "failed": 2,
+          "errors": 0,
+          "percent": 92.86,
+          "classifications": {
+            "exact": 24,
+            "other": 2,
+            "serialization-equivalent": 2
+          }
+        }
+      },
+      "evidence": "markdown-rs.json",
+      "sha256": "b56c84b8a7555ebc8c51e35bab2069c97d7187547fd761089163d865a86fe1a2"
+    },
+    {
+      "id": "comrak",
+      "label": "Comrak",
+      "runtime": "Native",
+      "backend": "Rust",
+      "github": "https://github.com/kivikakk/comrak",
+      "version": "1.5.0",
+      "commonmark": "Options::default; render.unsafe=true",
+      "gfm": "Same; extension table/strikethrough/tasklist/autolink=true",
+      "notes": "Comrak 0.56.0 removed the tagfilter option, so raw HTML passes through. Adds literal autolinks to the timed profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 652
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 25,
+          "total": 28,
+          "failed": 3,
+          "errors": 0,
+          "percent": 89.29,
+          "classifications": {
+            "exact": 23,
+            "other": 3,
+            "serialization-equivalent": 2
+          }
+        }
+      },
+      "evidence": "comrak.json",
+      "sha256": "d737b6f207032003184bf7779f8bf319ee6b851d9f34eadd6b561f6e7018da8b"
+    },
+    {
+      "id": "cmark",
+      "label": "cmark",
+      "runtime": "Native",
+      "backend": "C",
+      "github": "https://github.com/commonmark/cmark",
+      "version": "0.31.2",
+      "commonmark": "cmark_markdown_to_html: CMARK_OPT_UNSAFE",
+      "gfm": null,
+      "notes": "No GFM extension API.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 652
+          }
+        },
+        "gfm": {
+          "status": "unsupported",
+          "reason": "No GFM extension API."
+        }
+      },
+      "evidence": "cmark.json",
+      "sha256": "a6c76758ab198def14a24d77e281038c58d68d98a7cd3af6f806828f2f9407ba"
+    },
+    {
+      "id": "cmark-gfm",
+      "label": "cmark-gfm",
+      "runtime": "Native",
+      "backend": "C",
+      "github": "https://github.com/github/cmark-gfm",
+      "version": "0.29.0.gfm.14",
+      "commonmark": "Parser: CMARK_OPT_UNSAFE, no extensions",
+      "gfm": "Same; attach table, strikethrough, tasklist, autolink, tagfilter",
+      "notes": "Enables full formal extensions. CommonMark implementation targets an older spec; measured against 0.31.2.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 641,
+          "total": 652,
+          "failed": 11,
+          "errors": 0,
+          "percent": 98.31,
+          "classifications": {
+            "exact": 641,
+            "other": 11
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 26,
+          "total": 28,
+          "failed": 2,
+          "errors": 0,
+          "percent": 92.86,
+          "classifications": {
+            "exact": 24,
+            "other": 2,
+            "serialization-equivalent": 2
+          }
+        }
+      },
+      "evidence": "cmark-gfm.json",
+      "sha256": "54a66757e8a34225615e4e79f95732022cd21c7baab26306a77b7b71f2a53754"
+    },
+    {
+      "id": "goldmark",
+      "label": "Goldmark",
+      "runtime": "Native",
+      "backend": "Go",
+      "github": "https://github.com/yuin/goldmark",
+      "version": "2.2.1",
+      "commonmark": "parser.New; html.New(html.WithUnsafe())",
+      "gfm": "Add NewTableParser/NewStrikethroughParser/NewTaskListItemParser/NewLinkifyParser and corresponding HTML renderers",
+      "notes": "No tagfilter option in pinned public v2 API. Adds linkify to the timed profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 594,
+            "serialization-equivalent": 58
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 24,
+          "total": 28,
+          "failed": 4,
+          "errors": 0,
+          "percent": 85.71,
+          "classifications": {
+            "exact": 23,
+            "other": 4,
+            "serialization-equivalent": 1
+          }
+        }
+      },
+      "evidence": "goldmark.json",
+      "sha256": "87c8c999b4aa34c207840905ca7c9e253a17c256c7df37fc03d8bdf62ec963fb"
+    },
+    {
+      "id": "marked",
+      "label": "marked",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/markedjs/marked",
+      "version": "18.4.5",
+      "commonmark": "new Marked({gfm:false,breaks:false,pedantic:false,async:false})",
+      "gfm": "Same with gfm=true",
+      "notes": "Uses stock GFM URL tokenizer, unlike timing. Raw HTML passes through; no tagfilter option.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 643,
+          "total": 652,
+          "failed": 9,
+          "errors": 0,
+          "percent": 98.62,
+          "classifications": {
+            "exact": 529,
+            "other": 9,
+            "serialization-equivalent": 114
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 27,
+          "total": 28,
+          "failed": 1,
+          "errors": 0,
+          "percent": 96.43,
+          "classifications": {
+            "exact": 18,
+            "other": 1,
+            "serialization-equivalent": 9
+          }
+        }
+      },
+      "evidence": "marked.json",
+      "sha256": "b6532285ad56a6cb66bd32eb02877a937a3a8603a503b69c88591c3b1c6a48e9"
+    },
+    {
+      "id": "markdown-it",
+      "label": "markdown-it",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/markdown-it/markdown-it",
+      "version": "15.3.0",
+      "commonmark": "commonmark preset; html=true, linkify=false, typographer=false, validateLink accepts all protocols",
+      "gfm": "Same; linkify=true, enable table/strikethrough/linkify, markdown-it-task-lists defaults; linkify.set({fuzzyLink:true})",
+      "notes": "Task plugin adds CSS classes. Linkify recognizes bare domains beyond formal GFM; fuzzyLink=true enables its public www recognizer, which linkify-it 6 disables by default. No tagfilter option. Adds linkify to timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 649,
+            "serialization-equivalent": 3
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 17,
+          "total": 28,
+          "failed": 11,
+          "errors": 0,
+          "percent": 60.71,
+          "classifications": {
+            "exact": 16,
+            "other": 11,
+            "serialization-equivalent": 1
+          }
+        }
+      },
+      "evidence": "markdown-it.json",
+      "sha256": "8afb003fb8fd9a2609a5794719830a87b9d9bbf02a6ada56c5166edd8ccbc221"
+    },
+    {
+      "id": "remark",
+      "label": "remark / unified",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/remarkjs/remark",
+      "version": "15.0.1",
+      "commonmark": "remark + remark-rehype + rehype-stringify; allowDangerousHtml=true",
+      "gfm": "Same; micromark table/strike/tasks/autolink extensions and corresponding mdast extensions",
+      "notes": "Raw HAST passes through; no tagfilter option in this pipeline. Adds literal autolink extension to timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 2,
+            "serialization-equivalent": 650
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 22,
+          "total": 28,
+          "failed": 6,
+          "errors": 0,
+          "percent": 78.57,
+          "classifications": {
+            "other": 6,
+            "serialization-equivalent": 22
+          }
+        }
+      },
+      "evidence": "remark.json",
+      "sha256": "6c9b0225157513a760bd78705b7a6ddbc6fe50262a48642d8b43af8d84c0d795"
+    },
+    {
+      "id": "micromark",
+      "label": "micromark",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/micromark/micromark",
+      "version": "4.0.3",
+      "commonmark": "micromark: allowDangerousHtml/allowDangerousProtocol=true",
+      "gfm": "Same; table/strike/tasks/autolink syntax and HTML extensions plus tagfilter HTML extension",
+      "notes": "Enables the five formal GFM extensions without footnotes. Adds autolinks and tagfilter to timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 652
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 25,
+          "total": 28,
+          "failed": 3,
+          "errors": 0,
+          "percent": 89.29,
+          "classifications": {
+            "exact": 23,
+            "other": 3,
+            "serialization-equivalent": 2
+          }
+        }
+      },
+      "evidence": "micromark.json",
+      "sha256": "122a4a699d0be48c420bb6687738fbfaf1eb715481b1cfbdb085068b85ceb608"
+    },
+    {
+      "id": "showdown",
+      "label": "Showdown",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/showdownjs/showdown",
+      "version": "2.1.0",
+      "commonmark": "Converter: noHeaderId, ghCodeBlocks, literalMidWordUnderscores; ellipsis/tables/strikethrough/tasklists/simplifiedAutoLink/simpleLineBreaks/parseImgDimensions/encodeEmails/openLinksInNewWindow/metadata/completeHTMLDocument=false; headerLevelStart=1",
+      "gfm": "Same; tables/strikethrough/tasklists/simplifiedAutoLink=true",
+      "notes": "Closest public rendering options; no CommonMark preset or GFM tagfilter. Literal underscores enabled beyond timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 357,
+          "total": 652,
+          "failed": 295,
+          "errors": 0,
+          "percent": 54.75,
+          "classifications": {
+            "other": 295,
+            "serialization-equivalent": 357
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 11,
+          "total": 28,
+          "failed": 17,
+          "errors": 0,
+          "percent": 39.29,
+          "classifications": {
+            "other": 17,
+            "serialization-equivalent": 11
+          }
+        }
+      },
+      "evidence": "showdown.json",
+      "sha256": "db41086178e9805d6cec6dfaf4ba12320462a08353fbc9716afa0b2e9f6914ab"
+    },
+    {
+      "id": "commonmark",
+      "label": "commonmark.js",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/commonmark/commonmark.js",
+      "version": "0.31.2",
+      "commonmark": "Parser({smart:false}); HtmlRenderer({safe:false,softbreak:\"\\n\"})",
+      "gfm": null,
+      "notes": "CommonMark-only public API; same options as timing.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 652
+          }
+        },
+        "gfm": {
+          "status": "unsupported",
+          "reason": "CommonMark-only public API; same options as timing."
+        }
+      },
+      "evidence": "commonmark.json",
+      "sha256": "01349c5b46a4e237ac2b899bf81247b893c0f03c16fd0f7a5b829566a674ae95"
+    },
+    {
+      "id": "remarkable",
+      "label": "Remarkable",
+      "runtime": "Node.js",
+      "backend": "JavaScript",
+      "github": "https://github.com/jonschlinkert/remarkable",
+      "version": "2.0.1",
+      "commonmark": "Remarkable(commonmark,{html:true,breaks:false,typographer:false})",
+      "gfm": null,
+      "notes": "Supports partial extensions but no task-list API/plugin in this pinned workspace; full GFM suite unsupported.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 531,
+          "total": 652,
+          "failed": 121,
+          "errors": 0,
+          "percent": 81.44,
+          "classifications": {
+            "exact": 485,
+            "other": 121,
+            "serialization-equivalent": 46
+          }
+        },
+        "gfm": {
+          "status": "unsupported",
+          "reason": "Supports partial extensions but no task-list API/plugin in this pinned workspace; full GFM suite unsupported."
+        }
+      },
+      "evidence": "remarkable.json",
+      "sha256": "57f0dadb4b2ae5c9bb8cc78fa030ffe3159757534eac8ab184691035bf43ade8"
+    },
+    {
+      "id": "satteri",
+      "label": "Sätteri",
+      "runtime": "Node.js",
+      "backend": "Native addon",
+      "github": "https://github.com/bruits/satteri",
+      "version": "0.12.0",
+      "commonmark": "markdownToHtml: all features=false",
+      "gfm": "features.gfm={footnotes:false}; all other features=false",
+      "notes": "rawHtml=false preserves opaque raw nodes verbatim; true reparses HTML. Uses the public native addon, not a substituted Rust crate. Same as timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 652,
+          "total": 652,
+          "failed": 0,
+          "errors": 0,
+          "percent": 100.0,
+          "classifications": {
+            "exact": 573,
+            "serialization-equivalent": 79
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 22,
+          "total": 28,
+          "failed": 6,
+          "errors": 0,
+          "percent": 78.57,
+          "classifications": {
+            "exact": 21,
+            "other": 6,
+            "serialization-equivalent": 1
+          }
+        }
+      },
+      "evidence": "satteri.json",
+      "sha256": "5099edfb08501433d2c6ff947270674b5ac0942278bf5d6a5db1d5a95012c23a"
+    },
+    {
+      "id": "md4x-napi",
+      "label": "MD4X",
+      "runtime": "Node.js",
+      "backend": "Native addon",
+      "github": "https://github.com/unjs/md4x",
+      "version": "0.0.30",
+      "commonmark": "md4x/napi init; renderToHtml({headingIds:false,full:false,heal:false})",
+      "gfm": "Same fixed parser configuration",
+      "notes": "Public native addon cannot disable its parser extensions or select a formal spec profile. Both suites measured, not relabeled as CommonMark-only.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 649,
+          "total": 652,
+          "failed": 3,
+          "errors": 0,
+          "percent": 99.54,
+          "classifications": {
+            "exact": 591,
+            "other": 3,
+            "serialization-equivalent": 58
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 17,
+          "total": 28,
+          "failed": 11,
+          "errors": 0,
+          "percent": 60.71,
+          "classifications": {
+            "exact": 17,
+            "other": 11
+          }
+        }
+      },
+      "evidence": "md4x-napi.json",
+      "sha256": "e29b9ff7c01702f62d061be295f9d27396dc035dc61ffa5677c1f47c8bfbfb69"
+    },
+    {
+      "id": "ox-content-napi",
+      "label": "OX-Content",
+      "runtime": "Node.js",
+      "backend": "Native addon",
+      "github": "https://github.com/ubugeeei-prod/ox-content",
+      "version": "3.16.4",
+      "commonmark": "parseAndRender: gfm/mdx/footnotes/tables/strikethrough/taskLists/autolinks/superscript/subscript/smartPunctuation/math/definitionLists/headingAttributes/wikiLinks=false",
+      "gfm": "Same; tables/strikethrough/taskLists/autolinks=true",
+      "notes": "Native binding retains renderer builtins and lacks renderer tagfilter options. Adds parser autolinks to timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 596,
+          "total": 652,
+          "failed": 56,
+          "errors": 0,
+          "percent": 91.41,
+          "classifications": {
+            "exact": 498,
+            "heading-id-only": 40,
+            "other": 16,
+            "serialization-equivalent": 98
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 14,
+          "total": 28,
+          "failed": 14,
+          "errors": 0,
+          "percent": 50.0,
+          "classifications": {
+            "exact": 11,
+            "other": 14,
+            "serialization-equivalent": 3
+          }
+        }
+      },
+      "evidence": "ox-content-napi.json",
+      "sha256": "c011b3260b18c06c6de675319cb6165081ac3c08398f057a99a1ad04771dd94f"
+    },
+    {
+      "id": "tanstack-markdown",
+      "label": "TanStack Markdown",
+      "runtime": "Node.js",
+      "backend": "JavaScript (syntax subset)",
+      "github": "https://github.com/TanStack/markdown",
+      "version": "1.2.5",
+      "commonmark": "renderHtml: allowHtml=true, headingIds/headingAnchors/frontmatter/codeLineNumbers=false, extensions=[], urlTransform identity",
+      "gfm": "Same fixed syntax subset",
+      "notes": "Cannot disable built-in tables/strike/tasks/footnotes. Both suites measured. Same options as timing profile.",
+      "suites": {
+        "commonmark": {
+          "status": "measured",
+          "passed": 389,
+          "total": 652,
+          "failed": 263,
+          "errors": 0,
+          "percent": 59.66,
+          "classifications": {
+            "exact": 1,
+            "other": 263,
+            "serialization-equivalent": 388
+          }
+        },
+        "gfm": {
+          "status": "measured",
+          "passed": 13,
+          "total": 28,
+          "failed": 15,
+          "errors": 0,
+          "percent": 46.43,
+          "classifications": {
+            "other": 15,
+            "serialization-equivalent": 13
+          }
+        }
+      },
+      "evidence": "tanstack-markdown.json",
+      "sha256": "55f35d40e963e736a9435665ce102801163412219d19aaae55e0f1c869722c36"
+    }
+  ]
+}
