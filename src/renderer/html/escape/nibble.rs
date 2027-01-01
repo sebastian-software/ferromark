@@ -239,6 +239,9 @@ mod sse2 {
     /// keeps in registers across the loop.
     pub(in crate::renderer::html::escape) struct Classifier<N>(PhantomData<N>);
 
+    // `self` is unused because the constants live in the compares; the methods
+    // take it to match the NEON classifier, which holds its tables.
+    #[allow(clippy::unused_self)]
     impl<N: NeedleSet> Classifier<N> {
         #[inline]
         pub(in crate::renderer::html::escape) fn new() -> Self {

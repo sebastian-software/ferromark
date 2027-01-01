@@ -120,7 +120,13 @@ pub(super) fn replace_each(out: &mut String, bytes: &[u8], table: &[Replacement;
     // ASCII, so `out` stays UTF-8.
     unsafe {
         let vec = out.as_mut_vec();
-        vec.reserve(bytes.len() * LONGEST_REPLACEMENT + 8);
+        // Saturating, so that a length that would overflow fails to reserve.
+        vec.reserve(
+            bytes
+                .len()
+                .saturating_mul(LONGEST_REPLACEMENT)
+                .saturating_add(8),
+        );
         let mut at = vec.len();
         let dst = vec.as_mut_ptr();
         for &byte in bytes {
