@@ -28,7 +28,7 @@
 
 use super::nibble::NeedleSet;
 
-/// The most bytes one replacement takes: `&quot;`.
+/// The most bytes one replacement takes, such as `&quot;`.
 const LONGEST_REPLACEMENT: usize = 6;
 
 /// Strings from this length on look for long clean runs.
@@ -89,6 +89,24 @@ impl Replacement {
                 0,
             ],
             len: 3,
+        }
+    }
+
+    /// The `\u00XX` form of `byte`.
+    pub(super) const fn js_unicode(byte: u8) -> Self {
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        Self {
+            bytes: [
+                b'\\',
+                b'u',
+                b'0',
+                b'0',
+                HEX[(byte >> 4) as usize],
+                HEX[(byte & 0x0F) as usize],
+                0,
+                0,
+            ],
+            len: 6,
         }
     }
 
@@ -190,10 +208,12 @@ pub(super) fn escape_words<N: NeedleSet>(out: &mut String, s: &str) -> usize {
     // bytes it writes.
     //
     // `at` counts only whole input bytes and replacements, so everything
-    // below it is initialized. The length is set at the end of the input or
-    // next to a needle. Needles are ASCII where a pass copies anything that
-    // is not (`NeedleSet`), so neither splits a character, and `out` stays
-    // UTF-8 even if a reservation panics.
+    // below it is initialized. The length is set in three places, none of
+    // which splits a character by the rules of `NeedleSet`: at the end of the
+    // input, in front of a needle that ends the pass, and in `grow`. The last
+    // one only follows an ASCII needle: a needle above `0x7F` is replaced by
+    // itself, which takes one byte off both sides of the bound above and so
+    // needs no more room. `out` stays UTF-8 even if a reservation panics.
     unsafe {
         let vec = out.as_mut_vec();
         vec.reserve(len + 8);
