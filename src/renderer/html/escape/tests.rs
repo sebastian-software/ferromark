@@ -1,54 +1,76 @@
 //! Differential tests: every escape path must agree with a plain
 //! byte-at-a-time reference, including the vector classifiers.
 
+use super::nibble::NeedleSet;
+use super::one_pass::{escape, escape_words};
 use super::url::tests::reference_url;
 use super::*;
 
-/// Straightforward byte-at-a-time escaper the SWAR scanner must match.
-///
-/// Every escaped byte is ASCII, so copying the rest through verbatim at
-/// the byte level keeps multi-byte sequences intact.
-fn reference(s: &str, flags: &[u8; 256], table: &[&'static str; 256]) -> String {
-    let mut out: Vec<u8> = Vec::new();
-    for byte in s.bytes() {
-        if flags[byte as usize] != 0 {
-            out.extend_from_slice(table[byte as usize].as_bytes());
-        } else {
-            out.push(byte);
+/// What a character becomes in text, if it is replaced at all.
+fn text_replacement(ch: char) -> Option<&'static str> {
+    Some(match ch {
+        '&' => "&amp;",
+        '<' => "&lt;",
+        '>' => "&gt;",
+        '"' => "&quot;",
+        '\'' => "&#39;",
+        _ => return None,
+    })
+}
+
+/// What a character becomes in an attribute value, if it is replaced at all.
+fn attribute_replacement(ch: char) -> Option<&'static str> {
+    match ch {
+        '\r' => Some("&#13;"),
+        '\n' => Some("&#10;"),
+        _ => text_replacement(ch),
+    }
+}
+
+/// Straightforward escaper the block loops must match.
+fn reference(s: &str, replacement: fn(char) -> Option<&'static str>) -> String {
+    let mut out = String::new();
+    for ch in s.chars() {
+        match replacement(ch) {
+            Some(text) => out.push_str(text),
+            None => out.push(ch),
         }
     }
-    String::from_utf8(out).expect("escaping only rewrites ASCII bytes")
+    out
+}
+
+/// Runs `s` through the loop this target picks and through the eight-byte
+/// loop, which other targets use for every length.
+///
+/// Both start without spare capacity, so they grow the output on the way.
+fn check_loops<N: NeedleSet>(s: &str, expected: &str) {
+    for (path, escape) in [
+        ("chosen", escape::<N> as fn(&mut String, &str) -> usize),
+        ("words", escape_words::<N>),
+    ] {
+        let mut out = String::from("é:");
+        out.shrink_to_fit();
+        assert_eq!(escape(&mut out, s), s.len(), "{path}: {s:?}");
+        assert_eq!(out.strip_prefix("é:"), Some(expected), "{path}: {s:?}");
+    }
 }
 
 fn check(s: &str) {
-    let mut text = String::new();
-    write_escaped_into(&mut text, s);
-    assert_eq!(
-        text,
-        reference(s, &ESCAPE_FLAG, &ESCAPE_TABLE),
-        "text escape: {s:?}"
-    );
+    let text = reference(s, text_replacement);
+    let mut actual = String::new();
+    write_escaped_into(&mut actual, s);
+    assert_eq!(actual, text, "text escape: {s:?}");
+    check_loops::<Text>(s, &text);
 
     let mut url = String::new();
     write_url_escaped_into(&mut url, s);
     assert_eq!(url, reference_url(s), "url escape: {s:?}");
 
-    let mut attributes = String::from("prefix:");
-    let mut expected = attributes.clone();
-    for ch in s.chars() {
-        match ch {
-            '&' => expected.push_str("&amp;"),
-            '<' => expected.push_str("&lt;"),
-            '>' => expected.push_str("&gt;"),
-            '"' => expected.push_str("&quot;"),
-            '\'' => expected.push_str("&#39;"),
-            '\r' => expected.push_str("&#13;"),
-            '\n' => expected.push_str("&#10;"),
-            _ => expected.push(ch),
-        }
-    }
-    write_attribute_escaped_into(&mut attributes, s);
-    assert_eq!(attributes, expected, "attribute escape: {s:?}");
+    let attribute = reference(s, attribute_replacement);
+    let mut actual = String::new();
+    write_attribute_escaped_into(&mut actual, s);
+    assert_eq!(actual, attribute, "attribute escape: {s:?}");
+    check_loops::<Attribute>(s, &attribute);
 }
 
 #[test]
@@ -91,10 +113,7 @@ fn runs_of_every_length_are_copied_intact() {
             write_escaped_into(&mut out, &source);
             assert_eq!(
                 out,
-                format!(
-                    "existing-content{}",
-                    reference(&source, &ESCAPE_FLAG, &ESCAPE_TABLE)
-                )
+                format!("existing-content{}", reference(&source, text_replacement))
             );
         }
     }
@@ -121,14 +140,12 @@ fn matches_reference_on_borrow_propagation_shapes() {
 }
 
 #[test]
-fn matches_reference_across_the_overlapping_tail_read() {
-    // The sub-word tail is covered by re-reading the last eight bytes
-    // with the already-cleared lanes masked off, which is exactly where
-    // a masked-off match can borrow into the lane above it. The pairs
-    // below are the ones that can do it: after the mask folds, `<`/`>`
-    // leave a `0x01` lane on a following `=` or `?`, and `"` on a
-    // following `#`. One is placed at every offset of every length so
-    // each lands on both sides of the tail boundary.
+fn matches_reference_for_borrowing_pairs_at_every_offset() {
+    // The last block is assembled from overlapping reads. The pairs below
+    // are the ones that can borrow into the lane above a match: after the
+    // mask folds, `<`/`>` leave a `0x01` lane on a following `=` or `?`,
+    // and `"` on a following `#`. One is placed at every offset of every
+    // length so each lands on both sides of the tail boundary.
     for pair in ["<=", "<?", ">=", ">?", "\"#"] {
         for len in 2..40usize {
             for at in 0..len - 1 {
@@ -142,12 +159,11 @@ fn matches_reference_across_the_overlapping_tail_read() {
 
 #[test]
 fn matches_reference_for_every_byte_value_at_every_offset() {
-    // The vector paths classify from nibble pairs rather than the flag
-    // table, so a wrong entry would admit or drop a byte the table
-    // disagrees with. Check all 256 values at every offset of a buffer
-    // long enough to cross the 16-byte step and land in the overlapping
-    // tail, and at lengths below one vector so the word path is covered
-    // too.
+    // Each classifier states its needle set on its own, so a wrong entry
+    // would admit or drop a byte the replacement table disagrees with. Check
+    // all 256 values at every offset of a buffer long enough to cross the
+    // 16-byte step and land in the partial block, and at lengths below one
+    // vector so the word path is covered too.
     for value in 0..=255u8 {
         for len in [1usize, 7, 8, 15, 16, 17, 33] {
             for at in 0..len {
@@ -185,12 +201,11 @@ fn matches_reference_on_multibyte_utf8() {
 }
 
 #[test]
-fn matches_reference_across_the_short_run_copy_boundaries() {
-    // `push_run` copies runs of 16 bytes or fewer with overlapping loads
-    // instead of `memmove`, switching strategy at 1, 4, 8 and 16 bytes. A
-    // run is the gap between two escapes, so bracketing a plain run of
-    // every length puts each of those boundaries through the mid-loop copy,
-    // the leading copy and the trailing copy in turn.
+fn matches_reference_for_runs_of_every_short_length() {
+    // The partial block is read with a different strategy at 1, 4, 8 and 16
+    // bytes. A run is the gap between two escapes, so bracketing a plain run
+    // of every length puts each of those boundaries at the start, the middle
+    // and the end of a pass.
     for len in 0..=40usize {
         let run = "x".repeat(len);
         check(&run);
@@ -202,10 +217,10 @@ fn matches_reference_across_the_short_run_copy_boundaries() {
 }
 
 #[test]
-fn short_run_copy_keeps_multibyte_sequences_intact() {
-    // The overlapping copy is byte-oriented, so anything that split a
-    // multi-byte sequence would surface as invalid UTF-8 rather than a
-    // wrong escape. Sweep lengths that straddle every branch boundary.
+fn blocks_keep_multibyte_sequences_intact() {
+    // The blocks are byte-oriented, so anything that split a multi-byte
+    // sequence would surface as invalid UTF-8 rather than a wrong escape.
+    // Sweep lengths that straddle every branch boundary.
     for filler in ["é", "→", "🙂", "日本語"] {
         for count in 0..=12usize {
             let run = filler.repeat(count);
@@ -215,114 +230,117 @@ fn short_run_copy_keeps_multibyte_sequences_intact() {
     }
 }
 
-/// Whether this target scans inputs of 16 bytes or more with a vector
-/// classifier (NEON or SSE2) rather than the word scan alone.
-const VECTOR_SCAN: bool = cfg!(any(
+/// Checks the classifiers of `N` against its needles, given as bytes: every
+/// byte value in every lane, once among clean bytes, once among needles and
+/// once in a run of consecutive values, so that each value also meets every
+/// lane between its neighbors.
+pub(super) fn assert_classifiers_match<N: NeedleSet>(is_needle: fn(u8) -> bool) {
+    let clean = b'x';
+    let needle = b'&';
+    assert!(!is_needle(0) && !is_needle(clean) && is_needle(needle));
+    for value in 0..=255u8 {
+        let run = std::array::from_fn(|lane| value.wrapping_add(u8::try_from(lane).unwrap()));
+        assert_block_matches::<N>(run, is_needle);
+        for background in [clean, needle] {
+            for lane in 0..16 {
+                let mut block = [background; 16];
+                block[lane] = value;
+                assert_block_matches::<N>(block, is_needle);
+            }
+        }
+    }
+}
+
+fn assert_block_matches<N: NeedleSet>(block: [u8; 16], is_needle: fn(u8) -> bool) {
+    for half in [&block[..8], &block[8..]] {
+        let mask = N::word_mask(u64::from_le_bytes(half.try_into().unwrap()));
+        // Lanes above the first needle may be wrong, which the loop never
+        // looks at.
+        assert_eq!(
+            (mask != 0).then(|| mask.trailing_zeros()),
+            half.iter()
+                .position(|&byte| is_needle(byte))
+                .map(|lane| u32::try_from(lane).unwrap() * 8 + 7),
+            "word mask of {half:02x?}"
+        );
+    }
+    #[cfg(any(
+        target_arch = "aarch64",
+        all(target_arch = "x86_64", target_feature = "sse2")
+    ))]
+    vector::assert_block_matches::<N>(block, is_needle);
+}
+
+#[cfg(any(
     target_arch = "aarch64",
     all(target_arch = "x86_64", target_feature = "sse2")
-));
-
-/// Checks one escaper's scanner against its flag table, which is the
-/// definition of its needle set.
-///
-/// `first_flagged` must report the first flagged byte at or after `from`
-/// (or the length), and the vector path on its own must answer the same for
-/// every input of at least 16 bytes and step aside below that. Every length
-/// up to 200 is scanned clean from every start, then with one of `members`
-/// at each 16-byte step edge and anywhere in the final 17 bytes, where the
-/// overlapping tail re-reads what the loop cleared — starting before, at
-/// and just after the member, so a member before `from` must be ignored —
-/// and finally made of nothing but one member.
-pub(super) fn assert_scan_matches_flags(
-    mask_of: impl Fn(u64) -> u64 + Copy,
-    flags: &[u8; 256],
-    needles: impl NeedleSet,
-    members: &[u8],
-) {
-    const FILLER: u8 = b'x';
-    assert_eq!(flags[usize::from(FILLER)], 0);
-    let check = |bytes: &[u8], from: usize| {
-        let len = bytes.len();
-        let expected = (from..len)
-            .find(|&at| flags[usize::from(bytes[at])] != 0)
-            .unwrap_or(len);
-        assert_eq!(
-            first_flagged(bytes, from, mask_of, flags, needles),
-            expected,
-            "scan from {from} of {bytes:?}"
-        );
-        assert_eq!(
-            first_flagged_simd(bytes, from, needles),
-            (VECTOR_SCAN && len >= 16).then_some(expected),
-            "vector scan from {from} of {bytes:?}"
-        );
-    };
-    for len in 0..=200usize {
-        let mut buffer = vec![FILLER; len];
-        for from in 0..=len {
-            check(&buffer, from);
-        }
-        for at in (0..len).filter(|&at| at % 16 == 0 || at % 16 == 15 || at + 17 >= len) {
-            for &member in members {
-                assert_ne!(flags[usize::from(member)], 0, "{member:#04x}");
-                buffer[at] = member;
-                for from in [0, at.saturating_sub(1), at, at + 1] {
-                    check(&buffer, from);
-                }
-            }
-            buffer[at] = FILLER;
-        }
-        for &member in members {
-            let dense = vec![member; len];
-            for from in 0..=len {
-                check(&dense, from);
-            }
-        }
-    }
-}
-
-/// Checks a needle set's SSE2 classifier against its flag table: every
-/// byte value in every lane, once among non-members and once among members,
-/// and every run of sixteen consecutive values, so each value also meets
-/// every lane between its neighbours.
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+))]
 #[allow(unsafe_code)]
-pub(super) fn assert_lanes_match_flags(needles: impl NeedleSet, flags: &[u8; 256]) {
-    let check = |bytes: [u8; 16]| {
-        // SAFETY: an unaligned load of exactly the sixteen bytes of `bytes`.
-        let vector = unsafe { std::arch::x86_64::_mm_loadu_si128(bytes.as_ptr().cast()) };
+mod vector {
+    use super::super::nibble::{Classifier, LANE_BITS, NeedleSet, load, load_last, store};
+
+    pub(super) fn assert_block_matches<N: NeedleSet>(block: [u8; 16], is_needle: fn(u8) -> bool) {
+        let classifier = Classifier::<N>::new();
         let expected = (0..16)
-            .filter(|&lane| flags[usize::from(bytes[lane])] != 0)
-            .fold(0u32, |mask, lane| mask | 1 << lane);
-        assert_eq!(needles.lanes(vector), expected, "lanes of {bytes:02x?}");
-    };
-    let member = (0..=255u8).find(|&b| flags[usize::from(b)] != 0).unwrap();
-    let non_member = (0..=255u8).find(|&b| flags[usize::from(b)] == 0).unwrap();
-    for background in [non_member, member] {
-        for value in 0..=255u8 {
-            for lane in 0..16 {
-                let mut bytes = [background; 16];
-                bytes[lane] = value;
-                check(bytes);
-            }
+            .filter(|&lane| is_needle(block[lane]))
+            .fold(0u64, |mask, lane| {
+                mask | ((1 << LANE_BITS) - 1) << (u32::try_from(lane).unwrap() * LANE_BITS)
+            });
+        // SAFETY: unaligned loads of sixteen-byte arrays.
+        let (vector, clean) = unsafe { (load(block.as_ptr()), load([b'x'; 16].as_ptr())) };
+        assert_eq!(classifier.lanes(vector), expected, "lanes of {block:02x?}");
+        for at in 0..4 {
+            let mut blocks = [clean; 4];
+            blocks[at] = vector;
+            assert_eq!(
+                classifier.all_clean(blocks),
+                expected == 0,
+                "{block:02x?} at {at}"
+            );
         }
     }
-    for start in 0..=255u8 {
-        check(std::array::from_fn(|lane| {
-            start.wrapping_add(u8::try_from(lane).unwrap())
-        }));
+
+    #[test]
+    fn last_block_is_shifted_down_over_zeros() {
+        let block: [u8; 16] = std::array::from_fn(|lane| u8::try_from(lane).unwrap() + 1);
+        for rest in 1..=16 {
+            let mut shifted = [0xAA; 16];
+            // SAFETY: both arrays are sixteen bytes long, and `rest` is in
+            // `1..=16`.
+            unsafe { store(shifted.as_mut_ptr(), load_last(block.as_ptr(), rest)) };
+            assert_eq!(shifted[..rest], block[16 - rest..], "{rest}");
+            assert!(shifted[rest..].iter().all(|&byte| byte == 0), "{rest}");
+        }
     }
 }
 
 #[test]
-fn text_scan_matches_flag_table_across_vector_steps_and_tails() {
-    assert_scan_matches_flags(escape_mask, &ESCAPE_FLAG, EscapeNeedles, b"&<>\"'");
+fn text_and_attribute_classifiers_match_their_needles_in_every_lane() {
+    assert_classifiers_match::<Text>(|byte| text_replacement(byte.into()).is_some());
+    assert_classifiers_match::<Attribute>(|byte| attribute_replacement(byte.into()).is_some());
 }
 
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[test]
-fn text_sse2_classifier_matches_flag_table_in_every_lane() {
-    assert_lanes_match_flags(EscapeNeedles, &ESCAPE_FLAG);
+fn long_clean_runs_between_needles_match_reference() {
+    // Strings of 256 bytes or more copy clean runs 64 bytes at a time once
+    // four blocks in a row were clean. Two needles at every distance that
+    // matters for that, in front of tails of several lengths.
+    for run in (40..=200).chain([255, 256, 257, 320, 321, 511, 512, 513]) {
+        for tail in [0, 1, 15, 16, 17, 250, 300] {
+            let run = "é".repeat(run / 2) + &"r".repeat(run % 2);
+            check(&format!("<{run}&{}", "t".repeat(tail)));
+            check(&format!("{run}\"\n{run}{}", "t".repeat(tail)));
+        }
+    }
+}
+
+#[test]
+fn output_grows_for_dense_needles_of_every_length() {
+    for len in 0..=300 {
+        check(&"\"".repeat(len));
+        check(&"\"x".repeat(len / 2));
+        check(&"& [é\n".repeat(len / 6));
+    }
 }
 
 #[test]
@@ -330,9 +348,9 @@ fn every_needle_matches_reference_across_vector_steps_and_tails() {
     // Each byte either escaper replaces, and UTF-8 sequences of two, three
     // and four bytes, which URL escaping percent encodes, placed at the
     // 16-byte step edges and anywhere in the final vector of every length
-    // up to 200: the vector loop, its overlapping tail and the word scan
-    // below 16 bytes each meet every needle, both when a scan starts at
-    // the beginning and when it resumes after a replacement.
+    // up to 200: the vector loop, its partial block and the word loop below
+    // 16 bytes each meet every needle, both at the start of a pass and behind
+    // a replacement.
     for needle in [
         "&", "<", ">", "\"", "'", " ", "[", "\\", "]", "`", "é", "中", "🙂",
     ] {

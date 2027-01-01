@@ -1,41 +1,21 @@
-//! HTML text/attribute escaping and shared scan/copy primitives.
+//! HTML text and attribute escaping.
 //! URL-specific replacement and authority rules live in `url`.
 //!
-//! These routines are on the renderer's hottest path — escaping accounts for
-//! roughly a seventh of a full parse+render pipeline on the bundled corpora.
-//! They scan for the handful of bytes that must be replaced using SWAR
-//! (SIMD-within-a-register) word tests, so long runs of safe text are proven
-//! clean eight bytes at a time and then copied with one `push_str`.
-
-// Replacement strings for the bytes that must be escaped. `ESCAPE_FLAG[b]`
-// answers "does byte `b` need replacing" for the scalar tail; the hot loop
-// uses the SWAR word tests below instead of per-byte lookups.
-static ESCAPE_TABLE: [&str; 256] = {
-    let mut table: [&str; 256] = [""; 256];
-    table[b'&' as usize] = "&amp;";
-    table[b'<' as usize] = "&lt;";
-    table[b'>' as usize] = "&gt;";
-    table[b'"' as usize] = "&quot;";
-    table[b'\'' as usize] = "&#39;";
-    table
-};
-
-static ESCAPE_FLAG: [u8; 256] = {
-    let mut t = [0u8; 256];
-    t[b'&' as usize] = 1;
-    t[b'<' as usize] = 1;
-    t[b'>' as usize] = 1;
-    t[b'"' as usize] = 1;
-    t[b'\'' as usize] = 1;
-    t
-};
+//! These routines are on the renderer's hottest path, and the strings they
+//! get are short: half the text nodes of the bundled corpora are under
+//! sixteen bytes. `one_pass` holds the loops, which classify and copy each
+//! block in one step; the needle sets here say what each escaper replaces.
 
 mod nibble;
+mod one_pass;
 mod url;
 
-use url::write_url_segment;
+use nibble::NeedleSet;
+#[cfg(target_arch = "aarch64")]
+use nibble::NibbleTables;
+use one_pass::{Replacement, escape};
 
-use nibble::{EscapeNeedles, NeedleSet, first_flagged_simd};
+pub(super) use url::write_url_escaped_into;
 
 const ONES: u64 = 0x0101_0101_0101_0101;
 const HIGH: u64 = 0x8080_8080_8080_8080;
@@ -64,253 +44,120 @@ const fn has_zero(word: u64) -> u64 {
 /// {0x26, 0x27} and `y | 0x02 == 0x3E` for exactly {0x3C, 0x3E}, so the fold
 /// admits no bytes beyond the five.
 #[inline]
-const fn escape_mask(word: u64) -> u64 {
+const fn text_mask(word: u64) -> u64 {
     has_zero((word | splat(0x01)) ^ splat(b'\''))
         | has_zero((word | splat(0x02)) ^ splat(b'>'))
         | has_zero(word ^ splat(b'"'))
 }
 
-/// Byte offset of the lowest flagged lane in a nonzero mask.
-#[inline]
-const fn first_flagged_lane(mask: u64) -> usize {
-    (mask.trailing_zeros() / 8) as usize
-}
+const TEXT_REPLACEMENTS: [Replacement; 256] = {
+    let mut table = [Replacement::NONE; 256];
+    table[b'&' as usize] = Replacement::new("&amp;");
+    table[b'<' as usize] = Replacement::new("&lt;");
+    table[b'>' as usize] = Replacement::new("&gt;");
+    table[b'"' as usize] = Replacement::new("&quot;");
+    table[b'\'' as usize] = Replacement::new("&#39;");
+    table
+};
 
-/// Offset of the first byte at or after `from` that needs replacing, or
-/// `bytes.len()` when the rest is clean.
-///
-/// Inputs of 16 bytes or more are answered by the vector scan of `needles`
-/// on aarch64 (NEON) and x86-64 (SSE2); the word scan below serves shorter
-/// inputs and every other target.
-///
-/// Whole words are cleared by `mask_of`. What is left over when the length
-/// is not a multiple of eight used to be walked a byte at a time, and that
-/// walk is most of the work: the strings reaching these escapers have a
-/// median length of 15 bytes on the bundled corpora, so a *typical* call
-/// tested one word and then seven bytes one by one, ending on a loop the
-/// branch predictor cannot learn. Re-reading the final eight bytes and
-/// discarding the lanes the loop already cleared replaces that walk with
-/// one more word test.
-///
-/// Masking off the low lanes gives up `has_zero`'s "lowest set bit is
-/// always a true match" guarantee — a masked-off lane that *is* a match can
-/// borrow into the lane above it — so surviving lanes are confirmed against
-/// `flags` before being reported. That check is off the hot path: it only
-/// runs on the sub-word tail of a string that still holds a match.
-#[inline]
-fn first_flagged(
-    bytes: &[u8],
-    from: usize,
-    mask_of: impl Fn(u64) -> u64,
-    flags: &[u8; 256],
-    needles: impl NeedleSet,
-) -> usize {
-    if let Some(found) = first_flagged_simd(bytes, from, needles) {
-        return found;
+/// The HTML text set: `&`, `<`, `>`, `"`, `'`.
+struct Text;
+
+impl NeedleSet for Text {
+    const REPLACEMENTS: &'static [Replacement; 256] = {
+        static TABLE: [Replacement; 256] = TEXT_REPLACEMENTS;
+        &TABLE
+    };
+
+    #[inline]
+    fn word_mask(word: u64) -> u64 {
+        text_mask(word)
     }
-    let len = bytes.len();
-    let mut i = from;
 
-    while i + 8 <= len {
-        let word = u64::from_le_bytes(copy_eight(bytes, i));
-        let mask = mask_of(word);
-        if mask != 0 {
-            return i + first_flagged_lane(mask);
+    #[cfg(target_arch = "aarch64")]
+    const NIBBLES: &'static NibbleTables = &NibbleTables {
+        //          0     1     2     3  4  5     6     7  8  9  A  B     C  D     E  F
+        low: [
+            0, 0, 0x01, 0, 0, 0, 0x01, 0x01, 0, 0, 0, 0, 0x02, 0, 0x02, 0,
+        ],
+        high: [0, 0, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    };
+
+    /// The fold of [`text_mask`], sixteen lanes at a time. Every compare
+    /// needs its lane to equal an ASCII value, so bytes at or above `0x80`
+    /// never match.
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(unsafe_code)]
+    #[inline]
+    fn flag_lanes(v: nibble::Vector) -> nibble::Vector {
+        use std::arch::x86_64::*;
+        // SAFETY: the `cfg` above admits only builds with SSE2 enabled, and
+        // these intrinsics compute on registers only.
+        unsafe {
+            let amp_apos =
+                _mm_cmpeq_epi8(_mm_or_si128(v, _mm_set1_epi8(0x01)), _mm_set1_epi8(0x27));
+            let angle = _mm_cmpeq_epi8(_mm_or_si128(v, _mm_set1_epi8(0x02)), _mm_set1_epi8(0x3E));
+            let quote = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x22));
+            _mm_or_si128(_mm_or_si128(amp_apos, angle), quote)
         }
-        i += 8;
-    }
-
-    if i < len && len >= 8 {
-        // `base < i` here: the loop above only stops with bytes left when
-        // fewer than eight remain, so the re-read always overlaps.
-        let base = len - 8;
-        let word = u64::from_le_bytes(copy_eight(bytes, base));
-        let mut mask = mask_of(word) & (u64::MAX << ((i - base) * 8));
-        while mask != 0 {
-            let lane = base + first_flagged_lane(mask);
-            if flags[bytes[lane] as usize] != 0 {
-                return lane;
-            }
-            mask &= mask - 1;
-        }
-        return len;
-    }
-
-    while i < len && flags[bytes[i] as usize] == 0 {
-        i += 1;
-    }
-    i
-}
-
-#[inline]
-fn copy_eight(bytes: &[u8], from: usize) -> [u8; 8] {
-    let mut chunk = [0u8; 8];
-    chunk.copy_from_slice(&bytes[from..from + 8]);
-    chunk
-}
-
-/// Appends `src` to `out`, copying short runs inline instead of handing them
-/// to `memmove`.
-///
-/// Half of the byte runs this module copies are under 16 bytes long — text
-/// nodes are short, and every escape replacement is 5 bytes or fewer. At that
-/// size libc's `memmove` spends most of its time picking a strategy, and
-/// `push_str` cannot avoid it: any length the compiler cannot see lowers to a
-/// `memcpy` call. Two overlapping loads and stores cover every run up to 16
-/// bytes with no length-dependent branching inside the copy.
-#[allow(unsafe_code)]
-#[inline]
-fn push_run(out: &mut String, src: &str) {
-    let len = src.len();
-    if len > 16 {
-        push_run_long(out, src);
-        return;
-    }
-    out.reserve(len);
-
-    // SAFETY: `reserve` above guarantees `len` spare bytes past the current
-    // length, and every write below lands inside `[0, len)` of that spare
-    // region, so `set_len` covers exactly the bytes written. `src` is a `&str`
-    // appended at the end of `out`, which is a char boundary, so the result
-    // stays valid UTF-8. The two pointers cannot overlap: `out` is borrowed
-    // uniquely, so no live `&str` can alias its buffer.
-    unsafe {
-        let vec = out.as_mut_vec();
-        let at = vec.len();
-        let dst = vec.as_mut_ptr().add(at);
-        let src = src.as_ptr();
-        if len >= 8 {
-            std::ptr::copy_nonoverlapping(src, dst, 8);
-            std::ptr::copy_nonoverlapping(src.add(len - 8), dst.add(len - 8), 8);
-        } else if len >= 4 {
-            std::ptr::copy_nonoverlapping(src, dst, 4);
-            std::ptr::copy_nonoverlapping(src.add(len - 4), dst.add(len - 4), 4);
-        } else if len > 0 {
-            *dst = *src;
-            *dst.add(len / 2) = *src.add(len / 2);
-            *dst.add(len - 1) = *src.add(len - 1);
-        }
-        vec.set_len(at + len);
     }
 }
 
-/// Appends a run longer than 16 bytes.
-///
-/// Runs of 17-64 bytes -- the prose between two escaped bytes, most `href`
-/// values -- are still short enough that `memmove` spends most of its time
-/// choosing a strategy, so they are copied with two or four overlapping
-/// 16-byte moves instead. Longer runs go to `push_str`. This stays out of
-/// line on purpose: inlining the wider copies into the escape loops made
-/// their bodies larger and measurably slowed escape-dense code blocks.
-#[allow(unsafe_code)]
-#[inline(never)]
-fn push_run_long(out: &mut String, src: &str) {
-    let len = src.len();
-    if len > 64 {
-        out.push_str(src);
-        return;
-    }
-    out.reserve(len);
+/// [`Text`] plus the line endings, which attribute values keep as references.
+struct Attribute;
 
-    // SAFETY: `reserve` above guarantees `len` spare bytes past the current
-    // length; `len` is in 17..=64, so every 16-byte block below lands inside
-    // `[0, len)` of that spare region and `set_len` covers exactly the bytes
-    // written. `src` is a `&str` appended at a char boundary, so the result
-    // stays valid UTF-8, and the buffers cannot overlap because `out` is
-    // borrowed uniquely.
-    unsafe {
-        let vec = out.as_mut_vec();
-        let at = vec.len();
-        let dst = vec.as_mut_ptr().add(at);
-        let src = src.as_ptr();
-        std::ptr::copy_nonoverlapping(src, dst, 16);
-        std::ptr::copy_nonoverlapping(src.add(len - 16), dst.add(len - 16), 16);
-        if len > 32 {
-            std::ptr::copy_nonoverlapping(src.add(16), dst.add(16), 16);
-            std::ptr::copy_nonoverlapping(src.add(len - 32), dst.add(len - 32), 16);
-        }
-        vec.set_len(at + len);
-    }
-}
+impl NeedleSet for Attribute {
+    const REPLACEMENTS: &'static [Replacement; 256] = {
+        static TABLE: [Replacement; 256] = {
+            let mut table = TEXT_REPLACEMENTS;
+            table[b'\n' as usize] = Replacement::new("&#10;");
+            table[b'\r' as usize] = Replacement::new("&#13;");
+            table
+        };
+        &TABLE
+    };
 
-/// Scan/copy loop for HTML text escaping.
-///
-/// `mask_of` proves a whole 8-byte word clean in one test; when a word is
-/// dirty its mask names the exact byte, so no byte is ever examined twice.
-/// `flags`/`table` drive the sub-word tail and the replacement itself.
-#[inline]
-fn escape_into(
-    out: &mut String,
-    s: &str,
-    mask_of: impl Fn(u64) -> u64,
-    flags: &[u8; 256],
-    table: &[&'static str; 256],
-    needles: impl NeedleSet,
-) {
-    // The invariant: bytes in `s[start..i]` have not been copied yet, and
-    // everything before `start` has already been emitted in escaped form.
-    let bytes = s.as_bytes();
-    let mut start = 0usize;
-
-    loop {
-        let i = first_flagged(bytes, start, &mask_of, flags, needles);
-        if i >= bytes.len() {
-            break;
-        }
-        if start < i {
-            push_run(out, &s[start..i]);
-        }
-        push_run(out, table[bytes[i] as usize]);
-        start = i + 1;
+    #[inline]
+    fn word_mask(word: u64) -> u64 {
+        text_mask(word) | has_zero(word ^ splat(b'\n')) | has_zero(word ^ splat(b'\r'))
     }
 
-    if start < bytes.len() {
-        push_run(out, &s[start..]);
+    #[cfg(target_arch = "aarch64")]
+    const NIBBLES: &'static NibbleTables = &NibbleTables {
+        // 0x04: the line endings' row, which shares no low nibble bit with
+        // the other two.
+        low: [
+            0, 0, 0x01, 0, 0, 0, 0x01, 0x01, 0, 0, 0x04, 0, 0x02, 0x04, 0x02, 0,
+        ],
+        high: [0x04, 0, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    };
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(unsafe_code)]
+    #[inline]
+    fn flag_lanes(v: nibble::Vector) -> nibble::Vector {
+        use std::arch::x86_64::*;
+        // SAFETY: as for `Text`.
+        unsafe {
+            let line_feed = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x0A));
+            let carriage_return = _mm_cmpeq_epi8(v, _mm_set1_epi8(0x0D));
+            _mm_or_si128(
+                Text::flag_lanes(v),
+                _mm_or_si128(line_feed, carriage_return),
+            )
+        }
     }
 }
 
 #[inline]
 pub(super) fn write_escaped_into(out: &mut String, s: &str) {
-    // `reserve(s.len())` covers the no-escape case exactly and reduces growth
-    // even when replacements make the final output longer.
-    out.reserve(s.len());
-    escape_into(
-        out,
-        s,
-        escape_mask,
-        &ESCAPE_FLAG,
-        &ESCAPE_TABLE,
-        EscapeNeedles,
-    );
-}
-
-pub(super) fn write_url_escaped_into(out: &mut String, s: &str) {
-    // Same scanner as `write_escaped_into`, but with URL attribute semantics.
-    // Ampersand stays HTML-escaped because the result is written inside an
-    // HTML attribute, while spaces and tag delimiters are percent encoded to
-    // keep the URL value itself stable. IPv6 authority brackets are checked
-    // lazily inside `write_url_segment` only when a `[` byte is encountered.
-    out.reserve(s.len());
-    write_url_segment(out, s);
+    escape::<Text>(out, s);
 }
 
 /// Escapes attribute values, including line endings, directly into the output.
 /// Separate field borrows let heading IDs stay in their reusable scratch buffer.
 pub(super) fn write_attribute_escaped_into(out: &mut String, s: &str) {
-    // Attribute escaping differs from text escaping only at CR/LF. Split
-    // at those ASCII boundaries and reuse the vectorized text escaper for
-    // whole runs, preserving UTF-8 without decoding and pushing each char.
-    let mut start = 0;
-    for index in memchr::memchr2_iter(b'\r', b'\n', s.as_bytes()) {
-        write_escaped_into(out, &s[start..index]);
-        out.push_str(if s.as_bytes()[index] == b'\r' {
-            "&#13;"
-        } else {
-            "&#10;"
-        });
-        start = index + 1;
-    }
-    write_escaped_into(out, &s[start..]);
+    escape::<Attribute>(out, s);
 }
 
 #[cfg(test)]
