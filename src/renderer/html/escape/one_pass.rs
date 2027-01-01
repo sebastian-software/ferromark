@@ -336,9 +336,9 @@ mod vector {
         let len = bytes.len();
         debug_assert!(len >= 16);
         let src = bytes.as_ptr();
-        // SAFETY: `load_rest` reads sixteen bytes at `i` when that many are
-        // left and the last sixteen of the string otherwise, which
-        // `len >= 16` puts in bounds. Stores, lengths and UTF-8 are as in
+        // SAFETY: loads read sixteen bytes at `i` when that many are left and
+        // the last sixteen of the string otherwise, which `len >= 16` puts in
+        // bounds. Stores, lengths and UTF-8 are as in
         // `escape_words`, with sixteen bytes for a block and `copy_clean_run`
         // writing no more than it takes off the input.
         unsafe {
@@ -357,17 +357,34 @@ mod vector {
             let mut capacity = vec.capacity();
             let classifier = Classifier::<N>::new();
             let mut i = 0;
+            // Where the last full block starts.
+            let last = len - 16;
             let mut clean_blocks = 0;
-            'blocks: while i < len {
-                let block = load_rest(i);
-                store(dst.add(at), block);
-                let mut mask = classifier.lanes(block);
-                if mask == 0 {
-                    // Two exits, as in `escape_words`.
-                    if len - i < 16 {
-                        at += len - i;
-                        i = len;
-                        break;
+            'blocks: loop {
+                // Clean blocks, up to one with a needle or the end. This loop
+                // decides the speed of ordinary prose, so it does nothing but
+                // move both ends forward.
+                let mut mask = loop {
+                    if i > last {
+                        let rest = len - i;
+                        if rest == 0 {
+                            break 'blocks;
+                        }
+                        let block = load_last(src.add(last), rest);
+                        store(dst.add(at), block);
+                        let mask = classifier.lanes(block);
+                        if mask == 0 {
+                            at += rest;
+                            i = len;
+                            break 'blocks;
+                        }
+                        break mask;
+                    }
+                    let block = load(src.add(i));
+                    store(dst.add(at), block);
+                    let mask = classifier.lanes(block);
+                    if mask != 0 {
+                        break mask;
                     }
                     at += 16;
                     i += 16;
@@ -380,8 +397,7 @@ mod vector {
                             i += step;
                         }
                     }
-                    continue;
-                }
+                };
                 clean_blocks = 0;
                 loop {
                     let lane_bit = mask.trailing_zeros();
