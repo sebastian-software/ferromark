@@ -2,7 +2,7 @@
 //!
 //! Each guard compares two inputs whose expected relative costs are known: for
 //! a four-times-larger input, linear work stays near x4 and quadratic work near
-//! x16. Load on a shared runner only ever adds time, so three rules keep it out
+//! x16. Load on a shared runner only ever adds time, so these rules keep it out
 //! of the ratio:
 //!
 //! - **Equal work on both sides.** The longer a measurement runs, the more
@@ -14,7 +14,13 @@
 //!   real cost, whatever the others met.
 //! - **More rounds while the ratio is out of bounds.** Linear work settles near
 //!   its own ratio as soon as both sides were measured undisturbed once.
-//!   Quadratic work stays out of bounds however often it is measured.
+//! - **More rounds while the median round disagrees.** Quadratic work looks
+//!   cheap for as long as load hit every small measurement but not every large
+//!   one. The rounds themselves then still have a high ratio, so the comparison
+//!   goes on until the small side had more chances to run undisturbed.
+//!
+//! No rule makes the answer certain on a machine that is never quiet. They make
+//! both mistakes rare, and each CI run asks on several machines.
 
 use std::fmt::{self, Display, Formatter};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -23,11 +29,16 @@ use std::time::{Duration, Instant};
 /// Rounds that every comparison takes.
 pub const ROUNDS: usize = 3;
 
+/// Rounds after which a ratio within bounds counts even if the median round
+/// disagrees.
+pub const CONFIRMED_ROUNDS: usize = 9;
+
 /// Rounds that a comparison takes at most before it stays out of bounds.
 pub const MAX_ROUNDS: usize = 25;
 
-/// No further round starts after this long, so a real regression, whose large
-/// input is slow, still fails soon.
+/// After this long, no round beyond the regular ones starts, so a real
+/// regression, whose large input is slow, fails without taking all of them. A
+/// round that already runs still finishes.
 const EXTRA_ROUNDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// The harness runs a binary's tests in parallel, and a measurement that
@@ -64,9 +75,7 @@ pub fn compare(
         rounds: Vec::with_capacity(ROUNDS),
     };
     while estimate.rounds.len() < ROUNDS
-        || (!estimate.is_within_bound()
-            && estimate.rounds.len() < MAX_ROUNDS
-            && started.elapsed() < EXTRA_ROUNDS_WITHIN)
+        || (!estimate.is_settled() && started.elapsed() < EXTRA_ROUNDS_WITHIN)
     {
         let round = if estimate.rounds.len().is_multiple_of(2) {
             let small = small(small_runs);
@@ -97,10 +106,29 @@ impl TimingEstimate {
         self.ratio < self.bound
     }
 
+    /// Whether further rounds could not change the answer, or had their chance.
+    fn is_settled(&self) -> bool {
+        if self.is_within_bound() {
+            self.rounds.len() >= CONFIRMED_ROUNDS || self.median_round_ratio() < self.bound
+        } else {
+            self.rounds.len() >= MAX_ROUNDS
+        }
+    }
+
+    fn median_round_ratio(&self) -> f64 {
+        let mut ratios: Vec<_> = self
+            .rounds
+            .iter()
+            .map(|(small, large)| ratio(*large, *small / self.small_runs))
+            .collect();
+        ratios.sort_unstable_by(f64::total_cmp);
+        ratios[ratios.len() / 2]
+    }
+
     fn add(&mut self, round: (Duration, Duration)) {
         self.small = self.small.min(round.0 / self.small_runs);
         self.large = self.large.min(round.1);
-        self.ratio = self.large.as_secs_f64() / self.small.as_secs_f64().max(1e-9);
+        self.ratio = ratio(self.large, self.small);
         self.rounds.push(round);
     }
 }
@@ -120,4 +148,8 @@ impl Display for TimingEstimate {
             self.rounds,
         )
     }
+}
+
+fn ratio(large: Duration, small: Duration) -> f64 {
+    large.as_secs_f64() / small.as_secs_f64().max(1e-9)
 }

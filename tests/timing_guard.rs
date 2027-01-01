@@ -3,7 +3,7 @@ mod timing;
 
 use std::time::Duration;
 
-use timing::{MAX_ROUNDS, ROUNDS, TimingEstimate};
+use timing::{CONFIRMED_ROUNDS, MAX_ROUNDS, ROUNDS, TimingEstimate};
 
 /// Compares recorded rounds of (all small runs, large run), in microseconds.
 /// The last round repeats for as long as the comparison asks for more. Returns
@@ -67,17 +67,17 @@ fn a_loaded_runner_does_not_fail_linear_work() {
     ] {
         let (estimate, rounds) = replay(1, &recorded);
         assert!(estimate.is_within_bound(), "{estimate}");
-        assert_eq!(rounds, ROUNDS);
+        assert!(rounds <= CONFIRMED_ROUNDS, "{estimate}");
     }
 }
 
 #[test]
 fn a_disturbed_comparison_goes_on_until_one_undisturbed_round() {
-    let mut recorded = vec![(40, 90); ROUNDS + 3];
+    let mut recorded = vec![(40, 90); CONFIRMED_ROUNDS + 3];
     recorded.push((40, 40));
     let (estimate, rounds) = replay(4, &recorded);
     assert!(estimate.is_within_bound(), "{estimate}");
-    assert_eq!(rounds, ROUNDS + 4);
+    assert_eq!(rounds, CONFIRMED_ROUNDS + 4);
 }
 
 #[test]
@@ -90,6 +90,22 @@ fn quadratic_work_stays_out_of_bounds() {
     // Load on either side, in any round, does not hide it.
     let (estimate, _) = replay(4, &[(90, 160), (40, 400), (70, 170), (45, 300), (200, 900)]);
     assert!(!estimate.is_within_bound(), "{estimate}");
+}
+
+#[test]
+fn a_ratio_that_the_median_round_contradicts_is_measured_again() {
+    // Quadratic work whose small side was slowed in every regular round, while
+    // the large side ran undisturbed once: x7.1 by the fastest times so far.
+    let (estimate, rounds) = replay(4, &[(90, 360), (90, 360), (90, 160), (40, 160)]);
+    assert!((estimate.ratio - 16.0).abs() < 1e-9);
+    assert!(!estimate.is_within_bound());
+    assert_eq!(rounds, MAX_ROUNDS);
+
+    // Linear work whose large side was slowed passes, but not before the small
+    // side had those additional rounds as well.
+    let (estimate, rounds) = replay(4, &[(40, 90), (40, 90), (40, 40), (40, 90)]);
+    assert!(estimate.is_within_bound(), "{estimate}");
+    assert_eq!(rounds, CONFIRMED_ROUNDS);
 }
 
 #[test]

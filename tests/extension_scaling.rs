@@ -44,8 +44,9 @@ mod timing;
 const BUDGET: Duration = Duration::from_secs(30);
 
 /// Every shape here is a few milliseconds of real work at 128 KiB, in a
-/// debug build too. A second is an absolute floor under the ratio test, so
-/// a uniformly slow machine cannot pass by being slow at both sizes.
+/// debug build too. This is an absolute limit next to the ratio, so a parser
+/// that is slow at both sizes cannot pass. It applies to the fastest parse,
+/// because the others also measure the load of the machine.
 const SANITY: Duration = Duration::from_secs(5);
 
 const SMALL: usize = 32 * 1024;
