@@ -1,5 +1,6 @@
 //! Direct AST-to-JSX renderer.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use crate::ast::{
@@ -993,9 +994,9 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 if cursor < end {
                     let content = &raw[cursor..end];
                     let decoded = if matches!(tag, "script" | "style") {
-                        content.to_owned()
+                        Cow::Borrowed(content)
                     } else {
-                        decode_html_entities(content)
+                        without_html_entities(content)
                     };
                     self.push_string_child(&decoded);
                     cursor = end;
@@ -1005,10 +1006,10 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 }
             }
 
-            let Some(relative_open) = raw[cursor..].find('<') else {
+            let Some(relative_open) = memchr::memchr(b'<', &bytes[cursor..]) else {
                 let tail = &raw[cursor..];
                 if !tail.is_empty() {
-                    self.push_string_child(&decode_html_entities(tail));
+                    self.push_string_child(&without_html_entities(tail));
                 }
                 break;
             };
@@ -1016,8 +1017,8 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             if open > cursor {
                 let text = &raw[cursor..open];
                 let decoded = match self.raw_text_element.as_deref() {
-                    Some("script" | "style") => text.to_owned(),
-                    _ => decode_html_entities(text),
+                    Some("script" | "style") => Cow::Borrowed(text),
+                    _ => without_html_entities(text),
                 };
                 self.push_string_child(&decoded);
             }
@@ -1084,9 +1085,12 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
 
         self.push_markup("<");
         self.push(&raw_tag_name(tag.name));
-        let svg = is_svg_element_name(tag.name) && !is_html_element_name(tag.name);
+        // Only attribute names depend on this.
+        let svg = !tag.attributes.is_empty()
+            && is_svg_element_name(tag.name)
+            && !is_html_element_name(tag.name);
         for attribute in &tag.attributes {
-            let normalized_name = attribute.name.to_ascii_lowercase();
+            let normalized_name = ascii_lowercase(attribute.name);
             let svg_name;
             let name = if svg {
                 svg_name = svg_jsx_attribute_name(attribute.name);
@@ -1096,7 +1100,7 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
             };
             if attribute.name.eq_ignore_ascii_case("style") {
                 if let Some(value) = attribute.value {
-                    self.write_style_attribute(&decode_html_entities(value));
+                    self.write_style_attribute(&without_html_entities(value));
                 } else {
                     self.write_style_attribute("");
                 }
@@ -1106,12 +1110,13 @@ impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> 
                 if let Some(value) = attribute.value {
                     self.push_markup("=");
                     if attribute.quoted {
-                        self.push(&attribute.quote.to_string());
+                        let quote = if attribute.quote == '"' { "\"" } else { "'" };
+                        self.push_markup(quote);
                         self.push(value);
-                        self.push(&attribute.quote.to_string());
+                        self.push_markup(quote);
                     } else {
                         self.push_markup("{");
-                        self.push_js_string(&decode_html_entities(value));
+                        self.push_js_string(&without_html_entities(value));
                         self.push_markup("}");
                     }
                 }
@@ -2120,8 +2125,13 @@ fn decode_numeric_html_entity(rest: &str) -> Option<(char, usize)> {
 }
 
 pub fn decode_html_entities(value: &str) -> String {
+    without_html_entities(value).into_owned()
+}
+
+/// [`decode_html_entities`] without a copy of a text that has none.
+fn without_html_entities(value: &str) -> Cow<'_, str> {
     let Some(first) = memchr::memchr(b'&', value.as_bytes()) else {
-        return value.to_owned();
+        return Cow::Borrowed(value);
     };
     let mut output = String::with_capacity(value.len());
     output.push_str(&value[..first]);
@@ -2153,14 +2163,23 @@ pub fn decode_html_entities(value: &str) -> String {
             cursor = ampersand + 1;
         }
     }
-    output
+    Cow::Owned(output)
 }
 
-fn raw_tag_name(name: &str) -> String {
-    if is_html_element_name(name) || !is_svg_element_name(name) {
-        name.to_ascii_lowercase()
+fn raw_tag_name(name: &str) -> Cow<'_, str> {
+    let lower = ascii_lowercase(name);
+    // Only a name with capitals can change, and SVG has names with capitals.
+    if matches!(lower, Cow::Owned(_)) && is_svg_element_name(name) && !is_html_element_name(name) {
+        return Cow::Borrowed(name);
+    }
+    lower
+}
+
+fn ascii_lowercase(name: &str) -> Cow<'_, str> {
+    if name.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        Cow::Owned(name.to_ascii_lowercase())
     } else {
-        name.to_owned()
+        Cow::Borrowed(name)
     }
 }
 
