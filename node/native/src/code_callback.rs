@@ -15,6 +15,8 @@ use ferromark::{
 use napi::bindgen_prelude::{Either, Error, FnArgs, Function, Result, Status};
 use napi_derive::napi;
 
+use crate::output::OutputText;
+
 /// The rendering stage and original location of one code block.
 #[napi(object)]
 pub struct CodeBlockStage {
@@ -45,7 +47,7 @@ pub(crate) type CodeCallbackResult = Option<Either<String, CodeHookResult>>;
 
 pub(crate) type CodeCallback<'a> = Function<
     'a,
-    FnArgs<(String, Option<String>, Option<String>, CodeBlockStage)>,
+    FnArgs<(OutputText, Option<String>, Option<String>, CodeBlockStage)>,
     CodeCallbackResult,
 >;
 
@@ -84,7 +86,7 @@ impl<'a> JsCodeHooks<'a> {
             end: span.end,
         };
         match self.callback.call(FnArgs::from((
-            code.to_owned(),
+            OutputText::from(code.to_owned()),
             language.map(str::to_owned),
             meta.map(str::to_owned),
             stage,

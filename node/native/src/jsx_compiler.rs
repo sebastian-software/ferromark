@@ -59,12 +59,12 @@ impl CodeCompiler {
     }
 
     /// Renders HTML without calling JavaScript for any code block.
-    #[napi(catch_unwind)]
+    #[napi(catch_unwind, ts_return_type = "string")]
     pub fn to_html(
         &self,
         #[napi(ts_arg_type = "string | Uint8Array")] markdown: Utf8Input,
         options: Option<Options>,
-    ) -> Result<String> {
+    ) -> Result<crate::output::OutputText> {
         Ok(self.render_html(markdown, options, false)?.html)
     }
 

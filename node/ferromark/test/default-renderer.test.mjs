@@ -11,10 +11,15 @@ import { Worker } from "node:worker_threads";
 import { gunzipSync } from "node:zlib";
 
 import {
+  CodeCompiler,
+  compileJsx,
+  prepareDocument,
   Renderer,
   toHtml,
   toHtmlBuffer,
+  toHtmlWithCodeRenderer,
   toHtmlWithHighlighter,
+  transform,
   transformWithHighlighter,
 } from "../index.mjs";
 
@@ -269,6 +274,61 @@ test("a string holds the characters of the HTML whatever their width", () => {
         assert.equal(renderer.toHtml(markdown), expected);
       }
     }
+  }
+});
+
+/** Words of several lengths and character widths, below a heading, as text and as code. */
+function* wordsOfEveryWidth() {
+  for (const sample of ["a", "ü", "ÿ", "\u0100", "“日本”", "🧪"]) {
+    for (const length of [0, 15, 16, 4000]) {
+      const word = `${"x".repeat(length)}${sample}z`;
+      yield { word, markdown: `# T\n\n${word}\n\n~~~\n${word}\n~~~\n` };
+    }
+  }
+}
+
+test("every function that returns HTML holds the same characters", () => {
+  const compiler = new CodeCompiler();
+  for (const { word, markdown } of wordsOfEveryWidth()) {
+    const html = toHtmlBuffer(markdown).toString("utf8");
+    assert.ok(html.includes(`<p>${word}</p>\n`));
+    assert.equal(transform(markdown).html, html);
+    assert.equal(compiler.transform(markdown).html, html);
+    assert.equal(compiler.toHtml(markdown), html);
+    assert.equal(
+      toHtmlWithCodeRenderer(markdown, () => {}),
+      html,
+    );
+  }
+});
+
+test("JSX, modules, and static text hold the same characters", () => {
+  for (const { word, markdown } of wordsOfEveryWidth()) {
+    const { body, codeBlocks } = compileJsx(markdown);
+    assert.ok(body.includes(`<p>{"${word}"}</p>`));
+    assert.equal(codeBlocks[0].code, `${word}\n`);
+    const { code, map } = compileJsx(markdown, { output: "module" });
+    assert.ok(code.includes(`{"${word}"}`));
+    assert.deepEqual(map.sourcesContent, [markdown]);
+
+    const prepared = prepareDocument(markdown);
+    assert.equal(prepared.metadata.codeBlocks[0].code, `${word}\n`);
+    assert.equal(prepared.projectMarkdown().markdown, markdown);
+    const { text, sections } = prepared.extractText();
+    assert.equal(text, `T\n\n${word}\n\n${word}`);
+    assert.equal(sections[0].text, text);
+  }
+});
+
+test("code hooks and standalone blocks get the same characters", () => {
+  const compiler = new CodeCompiler();
+  for (const { word, markdown } of wordsOfEveryWidth()) {
+    const seen = [];
+    toHtmlWithCodeRenderer(markdown, (code) => {
+      seen.push(code);
+    });
+    assert.deepEqual([...new Set(seen)], [`${word}\n`]);
+    assert.ok(compiler.renderCodeBlock({ code: word }).jsx.includes(word));
   }
 });
 

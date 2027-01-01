@@ -1,17 +1,17 @@
-//! Conversion of rendered HTML to a JavaScript string.
+//! Conversion of rendered HTML and other long texts to JavaScript strings.
 //!
 //! V8 stores a string as Latin-1 if every character fits, and as UTF-16
 //! otherwise. `napi_create_string_utf8` leaves both the choice and the
-//! decoding to V8, whose decoder costs more than parsing and rendering
-//! together once the HTML holds a single non-ASCII character. So the HTML is
+//! decoding to V8, whose decoder is slow from the first non-ASCII character
+//! on and can cost more than parsing and rendering together. So the HTML is
 //! decoded here, and N-API only copies the units V8 stores anyway:
 //!
 //! - ASCII is Latin-1 already.
 //! - Characters up to U+00FF become one Latin-1 byte each.
 //! - Everything else becomes UTF-16.
 
-use napi::bindgen_prelude::{Error, Result};
-use napi::{Env, JsString};
+use napi::bindgen_prelude::{Error, Result, ToNapiValue, TypeName};
+use napi::{Env, JsString, JsValue, ValueType, sys};
 
 /// The largest lead byte of a character up to U+00FF.
 const LAST_LATIN1_LEAD: u8 = 0xC3;
@@ -20,6 +20,45 @@ const LAST_LATIN1_LEAD: u8 = 0xC3;
 /// encoded copy, and keeps V8's limit for strings, which it applies to the
 /// UTF-8 length.
 const MAX_ENCODED_LEN: usize = 16 * 1024 * 1024;
+
+/// A text in a result object, which becomes a JavaScript string through
+/// [`js_string`]. Fields and functions of this type need `string` as their
+/// declared TypeScript type.
+#[derive(Clone)]
+pub struct OutputText(String);
+
+impl From<String> for OutputText {
+    fn from(text: String) -> Self {
+        Self(text)
+    }
+}
+
+impl TypeName for OutputText {
+    fn type_name() -> &'static str {
+        "String"
+    }
+
+    fn value_type() -> ValueType {
+        ValueType::String
+    }
+}
+
+#[allow(
+    unsafe_code,
+    reason = "napi-rs declares the conversion of a field as an unsafe function"
+)]
+impl ToNapiValue for OutputText {
+    unsafe fn to_napi_value(env: sys::napi_env, text: Self) -> Result<sys::napi_value> {
+        let env = Env::from_raw(env);
+        let string = js_string(&env, &text.0).map_err(|error| {
+            Error::new(
+                error.status,
+                "Failed to convert rust `String` into napi `string`",
+            )
+        })?;
+        Ok(string.raw())
+    }
+}
 
 /// Copies HTML into a JavaScript string.
 pub fn js_string<'env>(env: &'env Env, html: &str) -> Result<JsString<'env>> {
