@@ -382,6 +382,19 @@ mod tests {
 
     use super::*;
 
+    /// The original destination test, one scheme after the other, kept as the
+    /// oracle.
+    fn reference_destination(bytes: &[u8], colon_slash_slash: usize) -> bool {
+        SCHEMES.iter().any(|name| {
+            colon_slash_slash
+                .checked_sub(name.len())
+                .is_some_and(|start| {
+                    bytes[..start].ends_with(b"](")
+                        && bytes[start..colon_slash_slash].eq_ignore_ascii_case(name.as_bytes())
+                })
+        })
+    }
+
     /// The original three-search pre-flight, kept as the oracle.
     fn reference(content: &str) -> Option<(bool, bool)> {
         let bytes = content.as_bytes();
@@ -393,7 +406,7 @@ mod tests {
         let mut from = 0;
         while let Some(offset) = SCHEME_FINDER.find(&bytes[from..]) {
             let at = from + offset;
-            if !scheme_is_markdown_destination(bytes, at) {
+            if !reference_destination(bytes, at) {
                 has_bare_scheme = true;
                 break;
             }
@@ -407,6 +420,52 @@ mod tests {
         let actual =
             may_contain_autolink(content).map(|scan| (scan.may_have_www, scan.may_have_extended));
         assert_eq!(actual, reference(content), "input: {content:?}");
+    }
+
+    #[test]
+    fn destinations_match_the_reference_for_every_changed_byte() {
+        for (destination, expected) in [
+            ("](https", true),
+            ("](HtTpS", true),
+            ("](http", true),
+            ("](hTTp", true),
+            ("](ftp", true),
+            ("](FtP", true),
+            ("](", false),
+            ("](httpx", false),
+            ("](xhttp", false),
+            ("](mailto", false),
+            ("(http", false),
+            ("}(http", false),
+            ("] (http", false),
+            ("https", false),
+        ] {
+            for front in ["", "x", "text", "a longer piece of text ["] {
+                let mut bytes = format!("{front}{destination}").into_bytes();
+                let len = bytes.len();
+                bytes.extend_from_slice(b"://");
+                assert_eq!(
+                    scheme_is_markdown_destination(&bytes, len),
+                    expected,
+                    "{front}{destination}"
+                );
+                // One byte replaced by every other value, at every position
+                // that can matter and one in front of them.
+                for at in len.saturating_sub(9)..len {
+                    let original = bytes[at];
+                    for byte in 0..=u8::MAX {
+                        bytes[at] = byte;
+                        assert_eq!(
+                            scheme_is_markdown_destination(&bytes, len),
+                            reference_destination(&bytes, len),
+                            "{}",
+                            bytes.escape_ascii()
+                        );
+                    }
+                    bytes[at] = original;
+                }
+            }
+        }
     }
 
     #[test]

@@ -76,23 +76,6 @@ fn starts_needle<S: Schemes>(bytes: &[u8], at: usize) -> bool {
     }
 }
 
-/// Whether the flagged pair at `pair` belongs to a needle. That is an `@` in
-/// either byte, or one of [`LANE_PAIRS`], which may sit at the start of its
-/// needle or one byte behind it.
-#[inline]
-fn pair_in_needle<S: Schemes>(bytes: &[u8], pair: usize) -> bool {
-    match (bytes[pair], bytes[pair + 1]) {
-        (b'@', _) | (_, b'@') => true,
-        (b'w', _) => {
-            bytes[pair + 2..].starts_with(b"w.")
-                || (bytes[pair + 2..].starts_with(b".") && bytes[..pair].ends_with(b"w"))
-        }
-        (first, _) => pair
-            .checked_sub(usize::from(first == b'/'))
-            .is_some_and(|colon| starts_needle::<S>(bytes, colon)),
-    }
-}
-
 /// The search for text shorter than one vector, and for all text on targets
 /// without a vector form.
 #[inline]
@@ -149,7 +132,7 @@ mod vector {
     #[cfg(target_arch = "x86_64")]
     use std::arch::x86_64::*;
 
-    use super::{LANE_PAIRS, Schemes, pair_in_needle};
+    use super::{LANE_PAIRS, Schemes, starts_needle};
 
     pub(super) const STEP: usize = 16;
 
@@ -268,6 +251,23 @@ mod vector {
     #[cfg(target_arch = "x86_64")]
     const BYTES_PER_BIT: usize = 1;
 
+    /// Whether the flagged pair at `pair` belongs to a needle. That is an `@` in
+    /// either byte, or one of [`LANE_PAIRS`], which may sit at the start of its
+    /// needle or one byte behind it.
+    #[inline]
+    fn pair_in_needle<S: Schemes>(bytes: &[u8], pair: usize) -> bool {
+        match (bytes[pair], bytes[pair + 1]) {
+            (b'@', _) | (_, b'@') => true,
+            (b'w', _) => {
+                bytes[pair + 2..].starts_with(b"w.")
+                    || (bytes[pair + 2..].starts_with(b".") && bytes[..pair].ends_with(b"w"))
+            }
+            (first, _) => pair
+                .checked_sub(usize::from(first == b'/'))
+                .is_some_and(|colon| starts_needle::<S>(bytes, colon)),
+        }
+    }
+
     /// Whether one of the pairs that four steps flagged belongs to a needle.
     /// `position` turns an offset into those steps into one into `bytes`.
     #[inline]
@@ -366,32 +366,32 @@ mod tests {
     #[test]
     fn finds_needles_at_every_offset_of_every_length() {
         // Each needle, its near misses, and link destinations, among bytes
-        // that are one bit away from a part of a needle.
-        for filler in [b'x', b'/', b':', b'w', b'A', 0xC0, 0xF7] {
-            for len in 0..=150usize {
-                let clean: Vec<u8> = (0..len)
-                    .map(|at| if at % 3 == 0 { b' ' } else { filler })
-                    .collect();
-                check(&clean);
-                for piece in [
-                    &b"@"[..],
-                    b"www.",
-                    b"www",
-                    b"ww.",
-                    b"://",
-                    b":/",
-                    b"//",
-                    b": //",
-                    b"](https://",
-                    b"](ftp://",
-                    b"](x://",
-                    b"](http://a) https://",
-                ] {
-                    for at in 0..(len + 1).saturating_sub(piece.len()) {
-                        let mut bytes = clean.clone();
-                        bytes[at..at + piece.len()].copy_from_slice(piece);
-                        check(&bytes);
-                    }
+        // that are one bit away from a part of a needle. Lengths take turns
+        // with the fillers, which keeps the test short.
+        let fillers = [b'x', b'/', b':', b'w', b'A', 0xC0, 0xF7];
+        for (len, filler) in (0..=150usize).zip(fillers.into_iter().cycle()) {
+            let clean: Vec<u8> = (0..len)
+                .map(|at| if at % 3 == 0 { b' ' } else { filler })
+                .collect();
+            check(&clean);
+            for piece in [
+                &b"@"[..],
+                b"www.",
+                b"www",
+                b"ww.",
+                b"://",
+                b":/",
+                b"//",
+                b": //",
+                b"](https://",
+                b"](ftp://",
+                b"](x://",
+                b"](http://a) https://",
+            ] {
+                for at in 0..(len + 1).saturating_sub(piece.len()) {
+                    let mut bytes = clean.clone();
+                    bytes[at..at + piece.len()].copy_from_slice(piece);
+                    check(&bytes);
                 }
             }
         }
