@@ -45,17 +45,18 @@ redirected by `md4c_alloc.h` to that same allocator. Bun 1.5.0 replaced its
 mimalloc fork with the Rust crate `bun_malloc`, which keeps mimalloc's `mi_*`
 interface. Reports up to Bun 1.4.2 therefore measured with mimalloc. The parser
 and renderer algorithms remain unchanged. This controls allocator differences,
-but is not a stock system-malloc comparison. All Rust crates use the same pinned nightly compiler, generic CPU
-baseline, release optimization, fat LTO, one codegen unit, and panic abort.
-`prepare.py` writes this profile into the shared workspace instead of using the
-one in Bun's manifest, which turns LTO off since 1.5.0 because Bun's own build
-runs it at the final link. `build.json` records the profile it reads back.
-C/C++ use clang `-O3`; Highway retains runtime target dispatch. The default
-build enables no PGO and no cross-language LTO; `prepare.py --pgo` adds the
-separate, clearly labeled build described in
-[Profile-guided optimization](#profile-guided-optimization) below. The build
-runs on macOS (Apple Silicon) and Linux (x86-64); the few platform differences
-are listed under [Platforms](#platforms).
+but is not a stock system-malloc comparison. All Rust crates use the same pinned
+nightly compiler, generic CPU baseline, release optimization, fat LTO, one
+codegen unit, and panic abort. `prepare.py` replaces every profile in Bun's
+manifest with this one; Bun turns LTO off there since 1.5.0, because its own
+build runs it at the final link. Before it compiles, `prepare.py` also asks
+Cargo how it would build each crate and stops when one differs, for example
+because of a Cargo configuration file in the home directory. C/C++ use clang
+`-O3`; Highway retains runtime target dispatch. The default build enables no PGO
+and no cross-language LTO; `prepare.py --pgo` adds the separate, clearly labeled
+build described in [Profile-guided optimization](#profile-guided-optimization)
+below. The build runs on macOS (Apple Silicon) and Linux (x86-64); the few
+platform differences are listed under [Platforms](#platforms).
 
 The single Cargo workspace also uses a common pinned dependency resolution,
 seeded from the committed campaign lock. This differs from individual

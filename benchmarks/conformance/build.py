@@ -115,7 +115,7 @@ def prepare(root, inputs):
     addon_env = dict(env)
     addon_env.pop('RUSTFLAGS', None)
     run(['cargo', 'build', '-p', 'ferromark-node', '--profile', 'release-node', '--locked'], override=addon_env)
-    target = subprocess.check_output(['node', '--input-type=module', '-e', 'import {benchmarkTarget} from "./benchmarks/markdown-ecosystem/benchmark-target.mjs"; console.log(benchmarkTarget(process.platform,process.arch));'], cwd=REPO, text=True).strip()
+    target = subprocess.check_output(['node', '--input-type=module', '-e', 'import {localTarget} from "./benchmarks/markdown-ecosystem/benchmark-target.mjs"; console.log(localTarget());'], cwd=REPO, text=True).strip()
     lib = 'libferromark_node.dylib' if sys.platform == 'darwin' else ('ferromark_node.dll' if sys.platform == 'win32' else 'libferromark_node.so')
     addon = REPO / 'node/ferromark' / ('ferromark.' + target + '.node')
     shutil.copyfile(REPO / 'target/release-node' / lib, addon)

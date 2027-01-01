@@ -442,27 +442,78 @@ def rewrite_bun_members(cargo: Path, member: str) -> None:
 
 
 def set_release_profile(cargo: Path) -> None:
-    """Replace the workspace's release profile with the harness's own."""
+    """Replace every profile in the workspace manifest with the harness's own."""
     text = cargo.read_text()
-    start = text.index("[profile.release]\n")
-    end = text.find("\n[", start)
-    end = len(text) if end < 0 else end + 1
+    expected = {**tomllib.loads(text), "profile": {"release": RELEASE_PROFILE}}
+    kept, dropping = [], False
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith("["):
+            try:
+                dropping = "profile" in tomllib.loads(line)
+            except tomllib.TOMLDecodeError:
+                pass  # An array inside a table, not a table header.
+        if not dropping:
+            kept.append(line)
     values = "".join(f"{key} = {json.dumps(value)}\n" for key, value in RELEASE_PROFILE.items())
-    cargo.write_text(f"{text[:start]}[profile.release]\n{values}\n{text[end:]}")
+    text = "".join(kept).rstrip() + "\n\n[profile.release]\n" + values
+    if tomllib.loads(text) != expected:
+        raise SystemExit(f"cannot replace the profiles in {cargo}")
+    cargo.write_text(text)
 
 
 def optimization(cargo: Path) -> dict:
     """The profile the workspace builds with, read back for the evidence."""
-    data = tomllib.loads(cargo.read_text())
-    profile = dict(data["profile"]["release"])
-    overrides = set(profile.pop("package", {}))
-    if profile != RELEASE_PROFILE:
-        raise SystemExit(f"unexpected release profile in {cargo}: {profile}")
-    members = [cargo.parent / member / "Cargo.toml" for member in data["workspace"]["members"]]
-    names = {tomllib.loads(path.read_text())["package"]["name"] for path in members}
-    if overrides & names:
-        raise SystemExit(f"package profiles change measured crates: {sorted(overrides & names)}")
-    return {key.replace("-", "_"): profile[key] for key in ("opt-level", "lto", "codegen-units", "panic", "debug")}
+    profiles = tomllib.loads(cargo.read_text()).get("profile")
+    if profiles != {"release": RELEASE_PROFILE}:
+        raise SystemExit(f"unexpected profiles in {cargo}: {profiles}")
+    return {
+        key.replace("-", "_"): RELEASE_PROFILE[key]
+        for key in ("opt-level", "lto", "codegen-units", "panic", "debug")
+    }
+
+
+def cargo_plan(command: list[str], bun: Path, env: dict[str, str]) -> dict:
+    """What Cargo would build, with the settings it resolved for every crate."""
+    result = subprocess.run(
+        [*command, "-Z", "unstable-options", "--unit-graph"], cwd=bun, env=env, capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit(f"Cargo cannot plan the build:\n{result.stderr}")
+    return json.loads(result.stdout)
+
+
+def check_cargo_plan(plan: dict) -> int:
+    """Check every crate in the executable against the recorded profile.
+
+    The manifest is not the whole story: a Cargo configuration file in the home
+    directory or above the build can change a profile or override a package.
+    Build scripts and procedural macros run during the build only and are
+    skipped.  Returns the number of crates checked.
+    """
+    expected = {
+        "opt_level": str(RELEASE_PROFILE["opt-level"]),
+        "lto": RELEASE_PROFILE["lto"],
+        "codegen_units": RELEASE_PROFILE["codegen-units"],
+        "panic": RELEASE_PROFILE["panic"],
+        "debuginfo": RELEASE_PROFILE["debug"],
+        "codegen_backend": None,
+        "debug_assertions": False,
+        "overflow_checks": False,
+        "incremental": False,
+    }
+    units = plan["units"]
+    pending, seen = list(plan["roots"]), set()
+    while pending:
+        index = pending.pop()
+        unit = units[index]
+        if index in seen or {"custom-build", "proc-macro"} & set(unit["target"]["kind"]):
+            continue
+        seen.add(index)
+        actual = {key: unit["profile"][key] for key in expected}
+        if actual != expected:
+            raise SystemExit(f"Cargo would build {unit['target']['name']} with {actual}, expected {expected}; "
+                             "look for a [profile] in a Cargo configuration file")
+        pending.extend(dependency["index"] for dependency in unit["dependencies"])
+    return len(seen)
 
 
 def compile_native(bun: Path, md4c: Path, native: Path, env: dict[str, str]) -> None:
@@ -897,6 +948,7 @@ serde_json = "1"
         command = ["cargo", f"+{BUN_TOOLCHAIN}", "build", "--release", "--offline", "-p", "native-comparison-worker"]
         if args.lockfile:
             command.append("--locked")
+        records["optimization_checked_crates"] = check_cargo_plan(cargo_plan(command, bun, env))
         if args.pgo:
             records["pgo"] = run_pgo(args, build, bun, command, env, records["rustc"])
             env["RUSTFLAGS"] = (
