@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 PINS = {
     'cmark': ('https://github.com/commonmark/cmark.git', 'eec0eeba6d31189fd828314576494566d539b1e3', '0.31.2'),
-    'cmark-gfm': ('https://github.com/github/cmark-gfm.git', '587a12bb54d95ac37241377e6ddc93ea0e45439b', '0.29.0.gfm.13'),
+    'cmark-gfm': ('https://github.com/github/cmark-gfm.git', '7fe8904ee31fa24b772ae565c4908b1394850de6', '0.29.0.gfm.14'),
 }
 
 
@@ -29,7 +29,7 @@ def main():
     go_env = {key: value for key, value in os.environ.items() if key not in ('GOFLAGS', 'GOOS', 'GOARCH', 'GOGC', 'GOMEMLIMIT', 'GOMAXPROCS', 'GOEXPERIMENT') and not key.startswith(('GOAMD', 'GOARM', 'GOPPC', 'GOMIPS', 'GOWASM'))}
     go_env.update(CGO_ENABLED='0', GOTOOLCHAIN='local', GOWORK='off')
     go_version = subprocess.check_output(['go', 'version'], text=True, env=go_env).strip()
-    assert go_version.split()[2] == 'go1.27.1', 'Use the pinned Go 1.27.1 compiler'
+    assert go_version.split()[2] == 'go1.27.5', 'Use the pinned Go 1.27.5 compiler'
     def run(command, env=None):
         commands.append(command)
         subprocess.run(command, check=True, env=env, cwd=REPO)
@@ -41,7 +41,7 @@ def main():
     # Use Go's native target, without CPU architecture-specific code generation.
     goldmark = root / 'goldmark-worker'
     run(['go', '-C', str(HERE / 'goldmark'), 'build', '-mod=readonly', '-trimpath', '-o', str(goldmark), '.'], go_env)
-    binaries['goldmark'] = {'path': str(goldmark), 'sha256': sha(goldmark), 'version': '2.1.6',
+    binaries['goldmark'] = {'path': str(goldmark), 'sha256': sha(goldmark), 'version': '2.2.1',
                             'runtime': go_version, 'gc': 'GOMAXPROCS=1; GOGC=100; no memory limit; GC included'}
     for engine, (url, revision, version) in PINS.items():
         source, build = root / (engine + '-source'), root / (engine + '-build')

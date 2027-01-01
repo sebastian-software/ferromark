@@ -10,43 +10,36 @@ managed runner platform still needs its own resource and output checks.
 
 ## Current inventory
 
-Latest stable releases checked on 2026-09-30 through npm, crates.io, and upstream
-GitHub tags/releases. Supporting Node adapters and extensions are all at their
+Latest stable releases checked on 2027-01-01 through npm, crates.io, the Go module
+proxy, and upstream GitHub tags/releases. Supporting Node adapters and extensions are all at their
 latest stable direct versions compatible with these projects.
 
 | Track | Project | Current pin | Release authority |
 | --- | --- | --- | --- |
-| Native | pulldown-cmark | 0.13.4 | [crates.io](https://crates.io/crates/pulldown-cmark) |
+| Native | pulldown-cmark | 0.13.6 | [crates.io](https://crates.io/crates/pulldown-cmark) |
 | Native | md4c | v0.6.0 / `7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4` | [upstream tag](https://github.com/mity/md4c/tree/v0.6.0) |
-| Native | Bun MD | bun-v1.4.2 / `744846f844374847c902b5e7fd59b4342a51ef99` | [release](https://github.com/oven-sh/bun/releases/tag/bun-v1.4.2) |
-| Native | OX-Content | v3.2.13 / `616cc793d4d1b2256098d9775d62a3f3baef524f` | [release](https://github.com/ubugeeei-prod/ox-content/releases/tag/v3.2.13) |
+| Native | Bun MD | bun-v1.5.0 / `9749a871ac9f4fec0bc51eea60116890314e5e37` | [release](https://github.com/oven-sh/bun/releases/tag/bun-v1.5.0) |
+| Native | OX-Content | v3.16.4 / `24ffb2577c8ffeac3bff19fdeaa4d2c854b667e2` | [release](https://github.com/ubugeeei-prod/ox-content/releases/tag/v3.16.4) |
 | Native | markdown-rs | markdown crate 1.0.0 | [crates.io](https://crates.io/crates/markdown) |
-| Native | Comrak | 0.55.0 | [crates.io](https://crates.io/crates/comrak) |
+| Native | Comrak | 1.5.0 | [crates.io](https://crates.io/crates/comrak) |
 | Native | cmark | 0.31.2 | [release](https://github.com/commonmark/cmark/releases/tag/0.31.2) |
-| Native | cmark-gfm | 0.29.0.gfm.13 | [release](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.13) |
-| Node.js | marked | 18.0.14 | [npm](https://www.npmjs.com/package/marked) |
-| Node.js | markdown-it | 15.0.2 | [npm](https://www.npmjs.com/package/markdown-it) |
+| Native | cmark-gfm | 0.29.0.gfm.14 | [release](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.14) |
+| Node.js | marked | 18.4.5 | [npm](https://www.npmjs.com/package/marked) |
+| Node.js | markdown-it | 15.3.0 | [npm](https://www.npmjs.com/package/markdown-it) |
 | Node.js | remark / unified | remark 15.0.1 | [npm](https://www.npmjs.com/package/remark) |
 | Node.js | micromark | 4.0.3 | [release](https://github.com/micromark/micromark/releases/tag/4.0.3) |
 | Node.js | Showdown | 2.1.0 | [npm](https://www.npmjs.com/package/showdown) |
 | Node.js | commonmark.js | 0.31.2 | [npm](https://www.npmjs.com/package/commonmark) |
 
-Additional current pins: Goldmark v2.1.6 (Go module `github.com/yuin/goldmark/v2`),
-Go 1.27.1; Remarkable 2.0.1; markdown-exit 1.3.0; markdown-it-ts 1.1.2;
-Sätteri 0.10.5; MD4X 0.0.30 in explicit NAPI and WASM lanes; @ox-content/napi 3.2.13.
-TanStack Markdown is pinned to @tanstack/markdown 1.0.0, rechecked on 2026-10-01.
-Its direct HTML entry point has no runtime dependencies. It is a documented syntax
-subset, not another complete CommonMark implementation.
+Additional current pins: Goldmark v2.2.1 (Go module `github.com/yuin/goldmark/v2`),
+Go 1.27.5; Remarkable 2.0.1; markdown-exit 2.3.0; markdown-it-ts 1.1.8;
+Sätteri 0.12.0; MD4X 0.0.30 in explicit NAPI and WASM lanes; @ox-content/napi 3.16.4;
+@tanstack/markdown 1.2.5. TanStack's direct HTML entry point has no runtime
+dependencies. It is a documented syntax subset, not another complete CommonMark
+implementation.
 The [Go module and sum file](../markdown-ecosystem/goldmark/go.mod) and npm lockfile
 pin the released implementations. Public API constraints and readiness of this
 extension are separate from the immutable original 14-row preflight report.
-
-The 2026-10-01 registry/release recheck found only TanStack changed among the
-direct candidate/tooling pins. Its [1.0.0 release](https://github.com/TanStack/markdown/releases/tag/v1.0.0)
-documents the supported APIs and adds opt-in inline extension parsing; existing
-0.0.16 calls require no migration. The benchmark keeps the same direct HTML API,
-trusted-content options and empty extensions. Historical readiness records and
-measurements remain tied to 0.0.16; the new pin needs its own full prepare/verify.
 
 The [2026-10-01 balanced readiness report](../../docs/reports/2026-10-01-balanced-comparison-readiness/README.md)
 retains that fresh clean-clone build and all-input verification on macOS arm64,
@@ -55,38 +48,45 @@ the exact tested source, updated pins and the managed campaign link. A single
 local pair is not a completed homepage campaign or proof of other platforms.
 
 Exact Node extension, conversion pipeline and transitive versions are in
-[package-lock.json](../markdown-ecosystem/package-lock.json). In particular,
-micromark-extension-gfm-table is 2.1.2; the other direct dependencies needed no
-release update. Use `npm view PACKAGE version` to recheck every direct dependency,
-not just the visible project names. Keep prereleases separate from stable
+[package-lock.json](../markdown-ecosystem/package-lock.json). Use
+`npm view PACKAGE version` to recheck every direct dependency, not just the
+visible project names. Keep prereleases separate from stable
 registry versions. The historical Ferromark v1 pin is an internal control and
 intentionally stays fixed; it is not a homepage competitor.
 
-## What changed in this refresh
+## What changed in the 2027-01-01 refresh
 
-- micromark 4.0.2 → 4.0.3 and its table extension 2.1.1 → 2.1.2. The micromark
-  release fixes attention/flanking handling and changes token-list processing
-  for performance. Existing CommonMark/GFM options and output classification
-  must therefore be exercised with the new release.
-- md4c moved from development commit `65c6c9d` to the latest released tag.
-  [The intervening changes](https://github.com/mity/md4c/compare/65c6c9d72cebd9a731aaa5597414ce04d9ea5de3...7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4)
-  include parser, table/pipe handling, allocation error fixes, optional extensions
-  and CMake changes. The benchmark keeps its existing shared syntax flags.
-- OX-Content v3.2.3 → v3.2.13 includes
-  [native parsing/rendering optimizations](https://github.com/ubugeeei-prod/ox-content/compare/v3.2.3...v3.2.13).
-  Its public arena/parser/renderer APIs still build with the existing adapter.
-  This updates the external competitor only; Ferromark's upstream import and
-  attribution remain those recorded in `UPSTREAM.md`.
-- Bun moved from a development commit to the released bun-v1.4.2 sources.
-  Build version metadata follows that pin. Bun's required nightly-2026-07-20
-  stays fixed. Highway and Bun's mimalloc fork retain the upstream native recipe
-  and verified archive hashes, rather than substituting unrelated latest versions.
+Before this refresh the pins dated from 2026-10-01. Published figures and reports
+keep the versions they measured until a complete new campaign replaces them.
+
+- **Bun 1.4.2 → 1.5.0** replaces Bun's mimalloc fork with its own Rust allocator,
+  [`bun_malloc`](https://github.com/oven-sh/bun/tree/bun-v1.5.0/src/malloc), which
+  keeps the `mi_*` interface. The shared native executable continues to use the
+  allocator of the pinned Bun release for all six engines, so the allocator changes
+  for every engine. The mimalloc archive is no longer restored or built. Bun also
+  requires nightly-2026-11-14 now, and its option struct lost the generic field
+  setters; the adapter names the three shared extensions directly.
+- **OX-Content 3.2.13 → 3.16.4**, native core and Node binding, includes many
+  parser and renderer optimizations. The public arena/parser/renderer APIs and the
+  adapters' options are unchanged. Ferromark's own upstream import and attribution
+  stay as recorded in `UPSTREAM.md`.
+- **Comrak 0.55.0 → 1.5.0** removed the tag filter in 0.56.0. The timed profile never
+  enabled it; the conformance adapter no longer does either.
+- **Sätteri 0.10.5 → 0.12.0** replaces its pulldown-derived parser with its own
+  `satteri-parser`.
+- **markdown-exit 1.3.0 → 2.3.0** is a major release. The synchronous `render` call
+  and the options in use are unchanged.
+- **Goldmark 2.1.6 → 2.2.1** together with Go 1.27.1 → 1.27.5; **pulldown-cmark
+  0.13.4 → 0.13.6**, **cmark-gfm .13 → .14**, **marked 18.0.14 → 18.4.5**,
+  **markdown-it 15.0.2 → 15.3.0**, **markdown-it-ts 1.1.2 → 1.1.8**, and **TanStack
+  Markdown 1.0.0 → 1.2.5** keep their public calls and options. Three
+  `mdast-util-gfm-*` packages received patch or minor releases.
+- md4c, cmark, markdown-rs, remark, micromark, Showdown, commonmark.js, Remarkable,
+  and MD4X have no newer stable release.
 - Both Rust benchmark locks were refreshed with Cargo to their latest compatible
-  registry dependencies. The main application lock is unchanged. A dedicated
-  [native campaign lock](../native-comparison/Cargo.lock) replaces the old report
-  lock as the source for current preparation and CI. Fetching and compilation
-  use `--locked`; the native compilation also remains offline and checks its
-  registry checksum union.
+  registry dependencies. The main application lock is unchanged. Fetching and
+  compilation use `--locked`; the native compilation also remains offline and
+  checks its registry checksum union.
 
 ## Refresh and check
 
@@ -118,7 +118,7 @@ intentionally stays fixed; it is not a homepage competitor.
    and dependency audits before a Blacksmith verification run. Only complete
    official measurements can replace homepage figures.
 
-Showdown 2.1.0 is still upstream's latest stable release. npm reports three
+Showdown 2.1.0 is still upstream's latest stable release. npm reported the same three
 moderate advisories for that package (GHSA-rmmh-p597-ppvv,
 GHSA-cr32-g25g-vxjj, GHSA-22g5-r2x5-97cx), with no available fixed release.
 It is a private benchmark dependency using frozen inputs, not a dependency of

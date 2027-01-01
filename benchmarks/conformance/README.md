@@ -16,7 +16,7 @@ Native addons use their released Node API, not a substituted Rust API.
 ## Run locally
 
 On macOS or Linux, use Python 3.11+, the repository Rust toolchain,
-`nightly-2026-07-20`, Go 1.27.1, Node, npm, CMake, clang, git, and curl. A full
+`nightly-2026-11-14`, Go 1.27.5, Node, npm, CMake, clang, git, and curl. A full
 run needs network access for pinned sources and package archives. Commit the
 adapter changes first so the native build archives that source revision.
 

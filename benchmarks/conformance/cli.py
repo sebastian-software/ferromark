@@ -17,7 +17,7 @@ import tomllib
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-REPORT = 'docs/reports/2026-10-10-comparison-conformance'
+REPORT = 'docs/reports/2027-01-01-comparison-conformance'
 DATA = REPO / 'homepage/app/data/comparison-conformance.json'
 SUITES = {'commonmark': ('CommonMark 0.31.2', 652), 'gfm': ('GFM extensions', 28)}
 

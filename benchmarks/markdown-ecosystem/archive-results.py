@@ -96,7 +96,10 @@ def validate(source, revision=None):
         assert config['comparison']['track'] == config['track']
         if engine == 'goldmark':
             assert config['build_metadata']['go'] == config['runtime']
-            assert config['build_metadata']['binaries']['goldmark']['version'] == '2.1.6'
+            # Reports keep the release their own revision pinned.
+            module = subprocess.check_output(['git', 'show', config['git_head'] + ':benchmarks/markdown-ecosystem/goldmark/go.mod'], cwd=REPO, text=True)
+            pinned = next(line.split()[-1] for line in module.splitlines() if 'yuin/goldmark' in line)
+            assert 'v' + config['build_metadata']['binaries']['goldmark']['version'] == pinned
     files = {'run.py': ('benchmarks/markdown-ecosystem/run.py', 'runner_sha256'),
              'verify.py': ('benchmarks/native-comparison/verify.py', 'verifier_sha256'),
              'native-run.py': ('benchmarks/native-comparison/run.py', 'guards_sha256')}

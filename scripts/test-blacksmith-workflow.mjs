@@ -99,7 +99,7 @@ test("managed and per-pair workflows select main or extended candidates without 
   for (const job of [workflow.jobs.compare, pairs.jobs.compare]) {
     const go = job.steps.find((step) => step.uses?.startsWith("actions/setup-go@"));
     assert.ok(go);
-    assert.equal(go.with["go-version"], "1.27.1");
+    assert.equal(go.with["go-version"], "1.27.5");
     assert.equal(go.with.cache, false);
     assert.ok(!go.with.architecture);
   }

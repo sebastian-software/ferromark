@@ -33,19 +33,19 @@ import tarfile
 import tomllib
 
 
-BUN_REVISION = "744846f844374847c902b5e7fd59b4342a51ef99"
+BUN_REVISION = "9749a871ac9f4fec0bc51eea60116890314e5e37"
 # Released competitor sources; historical reports retain their own pins.
-BUN_VERSION = "1.4.2"
-OX_VERSION = "3.2.13"
+BUN_VERSION = "1.5.0"
+OX_VERSION = "3.16.4"
 MD4C_VERSION = "0.6.0"
-BUN_TOOLCHAIN = "nightly-2026-07-20"
+BUN_TOOLCHAIN = "nightly-2026-11-14"
 FERROMARK_V1_REVISION = "4e151415a15c67e9d3735f719b0bed3e25d8cff8"
 FERROMARK_V2_REVISION = "e93394ee4c2d5e3022eaf3fd0c3b542bcd5eb97a"
-OX_REVISION = "616cc793d4d1b2256098d9775d62a3f3baef524f"
+OX_REVISION = "24ffb2577c8ffeac3bff19fdeaa4d2c854b667e2"
 MD4C_REVISION = "7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4"
-OX_ARCHIVE_SHA256 = "acf5720ed792c10d1f94b47719f26d14d567fc457a0384bad445d720cfe6fee1"
+OX_ARCHIVE_SHA256 = "0565643e88a5583f71f61ac1c857f0b96dc3c778d769e821c351f8638d592acf"
+PULLDOWN_VERSION = "0.13.6"
 
-MI_ARCHIVE_SHA256 = "f36343416ad823dfcca61bd18ad4bb7f0d8814ab77e0fd5ef169f4a9cddeb8b8"
 HWY_ARCHIVE_SHA256 = "741d705781e0b3e406beda8f1f994fbae01321237ce8023a1ad90fbaf7940c25"
 
 HERE = Path(__file__).resolve().parent
@@ -73,7 +73,7 @@ ENGINE_PROFILE_DATA = {
 
 # Everything that differs between the supported build hosts.  Both use clang
 # and clang++ with the same flags, the same sources and adapters, the same
-# mimalloc configuration, and `-C target-cpu=generic` (generic AArch64 on Apple
+# allocator, and `-C target-cpu=generic` (generic AArch64 on Apple
 # Silicon, the x86-64 baseline on x86-64).  The C++ runtime and the pthread
 # stack query are the platform's own; Bun's Highway search selects its own
 # OS(DARWIN)/OS(LINUX) branch through native.h.
@@ -255,7 +255,7 @@ def sha_tree(root: Path) -> str:
 def copy_native_archives(cache: Path, native: Path) -> dict[str, str]:
     native.mkdir(parents=True, exist_ok=True)
     result: dict[str, str] = {}
-    for name, expected in (("mimalloc", MI_ARCHIVE_SHA256), ("highway", HWY_ARCHIVE_SHA256)):
+    for name, expected in (("highway", HWY_ARCHIVE_SHA256),):
         source = cache / f"{name}.tar.gz"
         if not source.is_file():
             raise SystemExit(f"missing pinned local native archive: {source}")
@@ -437,21 +437,16 @@ def rewrite_bun_members(cargo: Path, member: str) -> None:
 
 
 def compile_native(bun: Path, md4c: Path, native: Path, env: dict[str, str]) -> None:
-    mi = native / "mimalloc"
     hwy = native / "highway"
-    run([
-        "clang", "-O3", "-DNDEBUG", "-DMI_STATIC_LIB", "-DMI_SKIP_COLLECT_ON_EXIT=1",
-        "-DMI_NO_PROCESS_DETACH=1", "-DMI_BUILD_RELEASE", "-DMI_CMAKE_BUILD_TYPE=release",
-        "-fvisibility=hidden", "-ftls-model=initial-exec", f"-I{mi}/include", "-c",
-        mi / "src/static.c", "-o", native / "mimalloc.o",
-    ], env=env)
-    run(["ar", "rcs", native / "libmimalloc.a", native / "mimalloc.o"], env=env)
+    # Since 1.5.0 Bun's allocator is the Rust crate `bun_malloc`. Cargo builds it
+    # with the worker; md4c only needs Bun's own header for its C interface.
+    allocator_header = bun / "src/malloc/include"
 
     md_objects = []
     for name in ("md4c", "md4c-html", "entity"):
         obj = native / f"{name}.o"
         run([
-            "clang", "-O3", "-DNDEBUG", "-std=c99", f"-I{mi}/include", "-include",
+            "clang", "-O3", "-DNDEBUG", "-std=c99", f"-I{allocator_header}", "-include",
             HERE / "md4c_alloc.h", "-c", md4c / "src" / f"{name}.c", "-o", obj,
         ], env=env)
         md_objects.append(obj)
@@ -812,17 +807,17 @@ path = "worker.rs"
 
 [dependencies]
 bun_md.workspace = true
-bun_alloc.workspace = true
+bun_malloc.workspace = true
 bun_core.workspace = true
 ferromark_v1 = { package = "ferromark", path = "../sources/ferromark_v1" }
 ferromark_v2 = { package = "ferromark", path = "FERROMARK_V2" }
 ox_content_allocator = { package = "ox_content_allocator", path = "../sources/ox_content/crates/ox_content_allocator" }
 ox_content_parser = { package = "ox_content_parser", path = "../sources/ox_content/crates/ox_content_parser" }
 ox_content_renderer = { package = "ox_content_renderer", path = "../sources/ox_content/crates/ox_content_renderer" }
-pulldown-cmark = "=0.13.4"
+pulldown-cmark = "=PULLDOWN_VERSION"
 html-escape = "=0.2.14"
 serde_json = "1"
-""".replace("FERROMARK_V2", ferromark_v2))
+""".replace("FERROMARK_V2", ferromark_v2).replace("PULLDOWN_VERSION", PULLDOWN_VERSION))
     # These source paths are relative to the Bun checkout after it is copied.
     # Keep all source trees under build/sources so the generated workspace is
     # relocatable as one unit.
@@ -859,7 +854,6 @@ serde_json = "1"
     println!("cargo:rustc-link-search=native={{}}", {json.dumps(str(native))});
     println!("cargo:rustc-link-lib=static=bun_bench_native");
     println!("cargo:rustc-link-lib=static=md4c");
-    println!("cargo:rustc-link-lib=static=mimalloc");
     println!("cargo:rustc-link-lib={host["cxx_runtime"]}");
 }}
 ''')

@@ -37,7 +37,7 @@ CONTRIBUTING.md for checks and PR conventions.
   output verification, then complete measurements on independent allocations.
   Download the portable evidence and review all trials before importing one.
   Preserve recorded provider/run metadata; a VM is not a local physical host.
-- Use the committed `comparisons.json` inventory and Go 1.27.1. Review the
+- Use the committed `comparisons.json` inventory and Go 1.27.5. Review the
   documented unavoidable syntax defaults and mandatory rotating-document controls
   before interpreting repeated-input factors as parsing throughput.
 - All nine Native and eleven Node.js main execution variants must finish. Use

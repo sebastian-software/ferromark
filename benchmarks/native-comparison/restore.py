@@ -31,7 +31,6 @@ def restore(root):
     ]
     archives = [
         ('ox.tar.gz', f'https://api.github.com/repos/ubugeeei-prod/ox-content/tarball/{pins.OX_REVISION}', pins.OX_ARCHIVE_SHA256),
-        ('native/mimalloc.tar.gz', 'https://codeload.github.com/oven-sh/mimalloc/tar.gz/6a64e1ba7f5b2130d4efccb67ec87fd0003f0f6a', pins.MI_ARCHIVE_SHA256),
         ('native/highway.tar.gz', 'https://codeload.github.com/google/highway/tar.gz/2607d3b5b0113992fe84d3848859eae13b3b52c1', pins.HWY_ARCHIVE_SHA256),
     ]
     # Refuse before downloading anything, retaining failed attempts for diagnosis.

@@ -10,7 +10,6 @@ fn main() {
     comrak.extension.strikethrough = gfm;
     comrak.extension.tasklist = gfm;
     comrak.extension.autolink = gfm;
-    comrak.extension.tagfilter = gfm;
     comrak.render.r#unsafe = true;
     let mut markdown = if gfm {
         markdown::Options::gfm()

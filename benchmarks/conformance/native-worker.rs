@@ -2,7 +2,7 @@
 use std::io::{self, BufRead, Write};
 
 #[global_allocator]
-static ALLOC: bun_alloc::Mimalloc = bun_alloc::Mimalloc;
+static ALLOC: bun_malloc::Global = bun_malloc::Global;
 
 fn render(engine: &str, gfm: bool, source: &str) -> Vec<u8> {
     match engine {
@@ -51,20 +51,20 @@ fn render(engine: &str, gfm: bool, source: &str) -> Vec<u8> {
                 .into_bytes()
         }
         "bun" => {
-            let mut options = bun_md::root::Options::default();
-            for (name, _, setter) in bun_md::root::Options::BOOL_FIELD_SETTERS {
-                setter(
-                    &mut options,
-                    gfm && matches!(
-                        *name,
-                        "tables"
-                            | "strikethrough"
-                            | "tasklists"
-                            | "permissive_autolinks"
-                            | "tag_filter"
-                    ),
-                );
-            }
+            use bun_md::root::{Options, Strikethrough};
+            // The default leaves every other extension off.
+            let options = Options {
+                tables: gfm,
+                strikethrough: if gfm {
+                    Strikethrough::OneOrTwoTildes
+                } else {
+                    Strikethrough::Off
+                },
+                tasklists: gfm,
+                permissive_autolinks: gfm,
+                tag_filter: gfm,
+                ..Options::default()
+            };
             bun_md::root::render_to_html_with_options(source.as_bytes(), options)
                 .expect("Bun render")
                 .as_ref()

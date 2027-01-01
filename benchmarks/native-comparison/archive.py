@@ -440,6 +440,8 @@ def write_provenance(out: Path, facts: dict) -> None:
     engines = build["engines"]
     source = facts["source"]
     registry = facts["registry"]
+    pulldown = next((name.rpartition("@")[2] for name in build.get("registry_resolved", {})
+                     if name.startswith("pulldown-cmark@")), "the release")
     audit = facts["source_audit"]
     darwin, linux = prepare.PLATFORMS["Darwin"], prepare.PLATFORMS["Linux"]
     rows = [
@@ -520,11 +522,11 @@ def write_provenance(out: Path, facts: dict) -> None:
         f"`{engines['ox_content'].get('archive_sha256', 'n/a')}`) |",
         f"| md4c | `{engines['md4c']['revision']}` |",
         f"| Bun | `{engines['bun']['revision']}` |",
-        "| pulldown-cmark | 0.13.4 from the seeded lock |",
+        f"| pulldown-cmark | {pulldown} from the seeded lock |",
         "",
         "This report records the comparison pins above; older reports retain their own pins. "
         "[restore.py](restore.py) restored the sources from their upstream "
-        "URLs and checked the OX, mimalloc, and Highway archive checksums "
+        "URLs and checked the OX and Highway archive checksums "
         "([restore.json](restore.json)).",
         "",
         "## Build conditions",
@@ -536,7 +538,7 @@ def write_provenance(out: Path, facts: dict) -> None:
         f"- `RUSTFLAGS`: `{build['rustflags']}`; optimization level {build['optimization']['opt_level']}, "
         f"{build['optimization']['lto']} LTO, {build['optimization']['codegen_units']} codegen unit, "
         f"panic {build['optimization']['panic']}. No PGO in the default build.",
-        "- C/C++ flags, mimalloc defines, and the md4c allocator redirection are the ones in "
+        "- C/C++ flags and the md4c allocator redirection are the ones in "
         "`harness/prepare.py`, identical on both platforms.",
         f"- Executable SHA-256: `{build['binary_sha256']}`.",
         f"- Final Cargo lock SHA-256: `{build['lock_sha256']}`.",
@@ -547,10 +549,10 @@ def write_provenance(out: Path, facts: dict) -> None:
         "",
         *table,
         "",
-        "Bun's own Linux release build also turns on mimalloc's global `malloc` override and "
-        "disables transparent huge pages for mimalloc arenas. The harness applies neither on either "
-        "platform: every engine already allocates through the same mimalloc, Rust through Bun's "
-        "global allocator and md4c through `md4c_alloc.h`, and one mimalloc configuration keeps the "
+        "Bun's own Linux release build also gives its allocator the names `malloc` and "
+        "`operator new` for the whole executable. The harness does not, on either platform: every "
+        "engine already allocates through Bun's allocator, Rust through its global allocator and "
+        "md4c through `md4c_alloc.h`, and one allocator configuration keeps the "
         f"platforms comparable.{host_file}",
         "",
         "### The lock was seeded, not replayed with `--locked`",

@@ -35,7 +35,7 @@ completed preflight.
 
 ## First setup
 
-Install Git, curl, clang/clang++, CMake, Python 3.11 or newer, Node.js **24**, npm, Go **1.27.1**,
+Install Git, curl, clang/clang++, CMake, Python 3.11 or newer, Node.js **24**, npm, Go **1.27.5**,
 and Rust through rustup. On macOS, install Xcode Command Line Tools with
 `xcode-select --install`. On Linux, install your distribution's compiler and
 linker development packages too. Prevent sleep/suspend during Linux runs;
@@ -151,7 +151,7 @@ regenerates homepage values and the benchmark guide. A newly measured platform
 adds its own table column, such as macOS x86-64. Existing platforms and reports
 are preserved. No Git commit, push, PR, or deployment happens automatically.
 
-The original native harness uses shared mimalloc and a pinned Bun toolchain;
+The original native harness shares Bun's released allocator and a pinned Bun toolchain;
 its four displayed libraries use all 57 documents in new manual campaigns.
 Historical reports retain their original five/six-engine matching sets. It still
 measures v1 internally as a control but does not publish a v1 homepage row. Other Rust/C pairs use system malloc; Goldmark uses the Go allocator and GC

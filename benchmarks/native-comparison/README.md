@@ -31,17 +31,19 @@ measurement loop. Each worker loads its input before accepting commands.
 
 The standalone Bun integration is adapted from Ferromark v1's
 `benchmarks/bun-comparison` (MIT OR Apache-2.0). Its original Rust parser,
-renderer, internal crates, Highway search implementation, and mimalloc sources
-are compiled directly. The stack adapter supplies the actual cached pthread
+renderer, internal crates, allocator, and Highway search implementation are
+compiled directly. The stack adapter supplies the actual cached pthread
 stack boundary on macOS and Linux; recursion checks remain active. A forced
 header supplies platform/release assertion macros in place of Bun's WebKit
 umbrella header.
 The resulting executable is **not the full Bun runtime** and these timings do
 not estimate the JavaScript-facing `Bun.markdown.html()` call.
 
-All six engines share one native executable and Bun's mimalloc environment.
-Rust uses Bun's global allocator; md4c's C allocation calls are redirected by
-`md4c_alloc.h` to that same allocator. The parser and renderer algorithms remain
+All six engines share one native executable and the allocator of the pinned Bun
+release. Rust uses Bun's global allocator; md4c's C allocation calls are
+redirected by `md4c_alloc.h` to that same allocator. Bun 1.5.0 replaced its
+mimalloc fork with the Rust crate `bun_malloc`, which keeps mimalloc's `mi_*`
+interface. Reports up to Bun 1.4.2 therefore measured with mimalloc. The parser and renderer algorithms remain
 unchanged. This controls allocator differences, but is not a stock system-malloc
 comparison. All Rust crates use the same pinned nightly compiler, generic CPU
 baseline, release optimization, fat LTO, one codegen unit, and panic abort.
@@ -126,7 +128,7 @@ statistical significance claim. Raw windows and process-round ranges are retaine
 
 `prepare.py` builds on macOS and Linux and refuses other hosts. Both platforms
 use clang and clang++ with the same flags, the same pinned sources and
-adapters, the same mimalloc configuration and md4c allocator redirection, the
+adapters, the same allocator and md4c allocator redirection, the
 same pinned nightly Rust toolchain, and the same `RUSTFLAGS`. What differs is
 listed in `prepare.PLATFORMS` and recorded in every `build.json` under
 `platform`, together with the host triple and both clang versions:
@@ -143,11 +145,13 @@ listed in `prepare.PLATFORMS` and recorded in every `build.json` under
 
 On macOS, the adapters compile to byte-identical objects and `prepare.py`
 passes Cargo the same environment as before Linux support, so the macOS
-executable is unchanged. Bun's own Linux release build also turns on
-mimalloc's global `malloc` override and disables transparent huge pages for
-mimalloc arenas. The harness applies neither, on either platform: every engine
-already allocates through the same mimalloc, and one mimalloc configuration
-keeps the platforms comparable.
+executable is unchanged. Bun's own Linux release build also gives its allocator
+the names `malloc` and `operator new` for the whole executable
+(`src/global_allocator`). The harness does not, on either platform: every engine
+already allocates through the same allocator, and one configuration keeps the
+platforms comparable. Bun also patches Highway's run-time check for Arm SVE2,
+which no supported benchmark host reaches; the harness compiles the unpatched
+pinned archive.
 
 The Linux path is exercised on GitHub's x86-64 runners by the
 [workflow](#linux-x86-64-workflow) below. `run.py` records `pmset` power and
@@ -275,7 +279,7 @@ Adjust source paths below for your checkout layout;
 on Linux, use a directory under `/tmp` instead of `/private/tmp`. The commands
 are the same on both platforms. The builds run with `--offline`, so on a
 machine whose Cargo registry cache lacks the locked crates, fill it first with
-`cargo +nightly-2026-07-20 fetch` in the `bun/` directory of a throwaway
+`cargo +nightly-2026-11-14 fetch` in the `bun/` directory of a throwaway
 `prepare.py` run without `--compile`, as the workflow does.
 
 ```sh

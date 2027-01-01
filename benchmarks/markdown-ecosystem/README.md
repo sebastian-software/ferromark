@@ -97,9 +97,9 @@ archived aggregates; `publish.py --check` rejects drift.
 
 ## Node adapter contracts and project coverage
 
-- **marked 18.0.14:** retained `Marked` instance, synchronous `parse`; its public
+- **marked 18.4.5:** retained `Marked` instance, synchronous `parse`; its public
   URL tokenizer override disables bare-URL autolinking in the extension lane.
-- **markdown-it 15.0.2:** CommonMark preset, HTML enabled, linkify and typographer
+- **markdown-it 15.3.0:** CommonMark preset, HTML enabled, linkify and typographer
   off; enable table/strikethrough rules and markdown-it-task-lists 2.1.1 only in
   the extension lane. Trusted link protocols pass through. Its `<s>` tags and
   plugin classes remain in verification and do not exclude documents from scoring.
@@ -145,9 +145,9 @@ python3 benchmarks/markdown-ecosystem/publish.py
 
 ## Complete native and Linux values
 
-`prepare-native.py` builds Comrak 0.55.0 together with Ferromark and markdown-rs,
+`prepare-native.py` builds Comrak 1.5.0 together with Ferromark and markdown-rs,
 and two separate C API workers pinned to cmark 0.31.2 and cmark-gfm
-0.29.0.gfm.13. The process dispatcher runs before the worker command loop; no
+0.29.0.gfm.14. The process dispatcher runs before the worker command loop; no
 process startup or dispatcher code is timed. C libraries and adapters use clang
 `-O3` and system malloc, with no PGO, allocator overrides, or cross-language LTO.
 C HTML is consumed with `strlen` and freed inside timing. Rust owned HTML uses
@@ -194,15 +194,15 @@ complete campaign. Existing archives retain their original versions and scope.
 
 | Adapter | Pin and complete public call | Effective contract |
 | --- | --- | --- |
-| Goldmark | Go module v2.1.6; `parser.Parse` then `html.Render` into a fresh bytes.Buffer | Native Go 1.27.1, CGO off, native generic target; raw HTML enabled; only table, strike, and task extensions, without Linkify. Configuration retained; output allocation and Go GC included, GOMAXPROCS=1, GOGC=100, no memory limit. |
+| Goldmark | Go module v2.2.1; `parser.Parse` then `html.Render` into a fresh bytes.Buffer | Native Go 1.27.5, CGO off, native generic target; raw HTML enabled; only table, strike, and task extensions, without Linkify. Configuration retained; output allocation and Go GC included, GOMAXPROCS=1, GOGC=100, no memory limit. |
 | Remarkable | npm 2.0.1; retained Remarkable `render` | CommonMark preset on all 57 inputs in both engines. Its default bundle lacks task lists; no custom task plugin is invented. HTML on, typography/break conversion off. |
-| markdown-exit | npm 1.3.0; retained parser `render` | CommonMark preset plus table/strike rules and pinned task-list plugin in the shared profile; `<s>` and plugin classes remain in verification. |
-| markdown-it-ts | npm 1.1.2; ordinary full-document `render` | Same shared rules/plugin; streaming and chunked fallback explicitly disabled. Public repeated-input caches are not flushed inside timing; alternating-document guards and rotating controls remain mandatory. |
-| Sätteri | npm 0.10.5; `markdownToHtml(...).html` | Native Node pipeline without MDX/plugins. Other extensions off. Public GFM also enables literal autolinks; there is no individual public switch, so the difference remains. `rawHtml: false` disables the extra AST conversion feature, while ordinary raw HTML remains verified. |
+| markdown-exit | npm 2.3.0; retained parser `render` | CommonMark preset plus table/strike rules and pinned task-list plugin in the shared profile; `<s>` and plugin classes remain in verification. |
+| markdown-it-ts | npm 1.1.8; ordinary full-document `render` | Same shared rules/plugin; streaming and chunked fallback explicitly disabled. Public repeated-input caches are not flushed inside timing; alternating-document guards and rotating controls remain mandatory. |
+| Sätteri | npm 0.12.0; `markdownToHtml(...).html` | Native Node pipeline without MDX/plugins. Other extensions off. Public GFM also enables literal autolinks; there is no individual public switch, so the difference remains. `rawHtml: false` disables the extra AST conversion feature, while ordinary raw HTML remains verified. |
 | MD4X NAPI | npm 0.0.30; explicit `md4x/napi` init then `renderToHtml` | Native Node addon with no WASM fallback. `headingIds`, `full`, `heal` off. Public API has no parser-feature flags; tables, strike, tasks, autolinks, footnotes, callouts, and frontmatter extraction remain enabled even for CommonMark-profile inputs. |
 | MD4X WASM | npm 0.0.30; explicit `md4x/wasm` init with installed WASM bytes then `renderToHtml` | WASM initialization is untimed; identical public parser contract, separately timed JS/WASM boundary. No NAPI fallback. |
-| TanStack Markdown | @tanstack/markdown 1.0.0; public `renderHtml(source, options)` from `/html` | Trusted raw HTML and unchanged URLs; heading IDs/anchors, frontmatter, highlighting, docs/AI extensions off. No public switches for tables, strike, tasks, footnotes, or code wrapper attributes. Deliberate syntax subset; differences are disclosed, and every input contributes to performance scoring. |
-| OX-Content Node | @ox-content/napi 3.2.13; `parseAndRender(...).html` | Individual parser flags enable only shared extensions. Public renderer heading IDs, TOC, callouts, fence metadata handling, and literal URL transformations cannot be disabled. Complete public API cost is timed, including returned metadata. |
+| TanStack Markdown | @tanstack/markdown 1.2.5; public `renderHtml(source, options)` from `/html` | Trusted raw HTML and unchanged URLs; heading IDs/anchors, frontmatter, highlighting, docs/AI extensions off. No public switches for tables, strike, tasks, footnotes, or code wrapper attributes. Deliberate syntax subset; differences are disclosed, and every input contributes to performance scoring. |
+| OX-Content Node | @ox-content/napi 3.16.4; `parseAndRender(...).html` | Individual parser flags enable only shared extensions. Public renderer heading IDs, TOC, callouts, fence metadata handling, and literal URL transformations cannot be disabled. Complete public API cost is timed, including returned metadata. |
 
 Every pair retains the manifest and contract code hashes. `contracts.py` asserts
 these actual differences and keeps raw guard HTML; it never rewrites competitor
