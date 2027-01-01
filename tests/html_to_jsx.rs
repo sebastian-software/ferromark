@@ -76,3 +76,30 @@ fn the_highlighting_stage_receives_the_complete_block_span() {
         assert_eq!(blocks, ["```ts\nlet a\n```\n", "    indented\n"]);
     }
 }
+
+#[test]
+fn names_change_case_only_where_jsx_needs_it() {
+    for (html, jsx) in [
+        (r#"<IMG SRC="a" ALT=b>"#, r#"<img src="a" alt={"b"} />"#),
+        // SVG names keep their capitals, which HTML names lose.
+        (
+            r#"<clipPath CLASS="x"></clipPath>"#,
+            r#"<clipPath className="x"></clipPath>"#,
+        ),
+        (
+            r#"<P Title='a "b"'>x &lt; y</p>"#,
+            r#"<p title='a "b"'>{"x < y"}</p>"#,
+        ),
+        (
+            "<A HREF=a&amp;b>plain</A>",
+            r#"<a href={"a&b"}>{"plain"}</a>"#,
+        ),
+        // Entities stay as they are in a script.
+        (
+            "<Script>a &lt; b</SCRIPT>",
+            r#"<script>{"a &lt; b"}</script>"#,
+        ),
+    ] {
+        assert_eq!(html_to_jsx(html), jsx);
+    }
+}
