@@ -24,9 +24,14 @@ use super::one_pass::Replacement;
 /// Implemented by a zero-sized marker per escaper, so each escape loop is
 /// monomorphized with its classifier inlined.
 ///
-/// A set never holds NUL, which fills the unused lanes of a partial block. If
-/// it holds bytes above `0x7F`, [`Self::stops_at`] must end the pass at all of
-/// them, so that no pass replaces a part of a character.
+/// A set never holds NUL, which fills the unused lanes of a partial block.
+///
+/// The loops rely on two more rules to keep the output UTF-8:
+///
+/// - [`Self::stops_at`] ends a pass only in front of a character, never at one
+///   of its continuation bytes.
+/// - A needle above `0x7F` that does not end the pass is its own replacement,
+///   so no pass replaces a part of a character.
 pub(super) trait NeedleSet {
     /// What to write for each byte of the set.
     const REPLACEMENTS: &'static [Replacement; 256];

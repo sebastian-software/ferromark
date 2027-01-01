@@ -6,6 +6,7 @@
 //! sixteen bytes. `one_pass` holds the loops, which classify and copy each
 //! block in one step; the needle sets here say what each escaper replaces.
 
+mod js_string;
 mod nibble;
 mod one_pass;
 mod url;
@@ -15,6 +16,7 @@ use nibble::NeedleSet;
 use nibble::NibbleTables;
 use one_pass::{Replacement, escape};
 
+pub(in crate::renderer) use js_string::write_js_string_into;
 pub(super) use url::write_url_escaped_into;
 
 const ONES: u64 = 0x0101_0101_0101_0101;

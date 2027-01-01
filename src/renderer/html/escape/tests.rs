@@ -241,7 +241,7 @@ fn blocks_keep_multibyte_sequences_intact() {
 /// lane between its neighbors.
 pub(super) fn assert_classifiers_match<N: NeedleSet>(is_needle: fn(u8) -> bool) {
     let clean = b'x';
-    let needle = b'&';
+    let needle = b'"';
     assert!(!is_needle(0) && !is_needle(clean) && is_needle(needle));
     for value in 0..=255u8 {
         let run = std::array::from_fn(|lane| value.wrapping_add(u8::try_from(lane).unwrap()));

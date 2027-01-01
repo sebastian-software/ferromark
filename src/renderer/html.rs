@@ -22,6 +22,7 @@ mod tagfilter;
 mod tests;
 
 pub use autolink::{AutolinkMatcher, find_autolink_ranges};
+pub(super) use escape::write_js_string_into;
 #[cfg(feature = "ferriki")]
 pub use ferriki_integration::FerrikiHighlightHooks;
 pub use heading::claim_footnote_slug;

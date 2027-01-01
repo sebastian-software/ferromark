@@ -10,13 +10,14 @@ use crate::ast::{
 };
 use crate::callout::{CalloutKind, detect_callout};
 use crate::outline::OutlineEntry;
+use crate::renderer::html::write_js_string_into;
 use crate::renderer::{
     HeadingIdPlanner, JsxRendererOptions, JsxSourceMapping, map_heading_level, slugify_heading,
 };
 
 use super::code_metadata::{CodeBlockMetadata, parse_code_block_metadata};
 use super::heading_text::heading_text;
-use super::line_index::LineIndex;
+use super::line_index::{LineIndex, to_u32};
 use super::{
     JsxCodeBlock, JsxCodeBlockInput, JsxCodeBlockRenderOutput, JsxModuleSource, JsxOutput,
     JsxRenderHooks,
@@ -213,74 +214,7 @@ impl<'a, 'options, 'hooks> Renderer<'a, 'options, 'hooks> {
     /// Streams `value` escaped as JS string contents straight into
     /// `self.output.body` and returns the UTF-16 column count added.
     fn push_js_string_inner(&mut self, value: &str) -> u32 {
-        let mut added_cols = 0u32;
-        let bytes = value.as_bytes();
-        let mut start = 0usize;
-        let mut i = 0usize;
-        while i < bytes.len() {
-            let b = bytes[i];
-            if !needs_js_escape_check(b) {
-                i += plain_js_run_len(&bytes[i..]);
-                continue;
-            }
-            if i > start {
-                self.output.body.push_str(&value[start..i]);
-                added_cols = added_cols.saturating_add((i - start) as u32);
-            }
-            if b < 0x80 {
-                let esc: &str = match b {
-                    b'"' => "\\\"",
-                    b'\\' => "\\\\",
-                    b'\n' => "\\n",
-                    b'\r' => "\\r",
-                    b'\t' => "\\t",
-                    0x08 => "\\b",
-                    0x0C => "\\f",
-                    _ => {
-                        use std::fmt::Write as _;
-                        let _ = write!(self.output.body, "\\u{b:04x}");
-                        added_cols = added_cols.saturating_add(6);
-                        i += 1;
-                        start = i;
-                        continue;
-                    }
-                };
-                self.output.body.push_str(esc);
-                added_cols = added_cols.saturating_add(esc.len() as u32);
-                i += 1;
-            } else {
-                let Some(ch) = value[i..].chars().next() else {
-                    break;
-                };
-                let ch_len = ch.len_utf8();
-                match ch {
-                    '\u{2028}' => {
-                        self.output.body.push_str("\\u2028");
-                        added_cols = added_cols.saturating_add(6);
-                    }
-                    '\u{2029}' => {
-                        self.output.body.push_str("\\u2029");
-                        added_cols = added_cols.saturating_add(6);
-                    }
-                    ch if ch.is_control() => {
-                        use std::fmt::Write as _;
-                        let _ = write!(self.output.body, "\\u{:04x}", ch as u32);
-                        added_cols = added_cols.saturating_add(6);
-                    }
-                    _ => {
-                        self.output.body.push_str(&value[i..i + ch_len]);
-                        added_cols = added_cols.saturating_add(ch.len_utf16() as u32);
-                    }
-                }
-                i += ch_len;
-            }
-            start = i;
-        }
-        if start < bytes.len() {
-            self.output.body.push_str(&value[start..]);
-            added_cols = added_cols.saturating_add((bytes.len() - start) as u32);
-        }
-        added_cols
+        to_u32(write_js_string_into(&mut self.output.body, value))
     }
 
     fn push_js_string(&mut self, value: &str) {
@@ -2384,31 +2318,6 @@ fn is_svg_element_name(name: &str) -> bool {
     ELEMENTS
         .binary_search_by(|candidate| cmp_ascii_ignore_case(candidate, name))
         .is_ok()
-}
-
-/// Bytes [`Renderer::push_js_string_inner`] cannot copy as they are, or whose
-/// UTF-16 width is not one.
-#[allow(clippy::needless_bitwise_bool)] // lets a whole chunk compile to vector compares
-const fn needs_js_escape_check(byte: u8) -> bool {
-    (byte < 0x20) | (byte >= 0x7F) | (byte == b'"') | (byte == b'\\')
-}
-
-/// Length of the prefix of `bytes` that goes into a JS string unchanged.
-fn plain_js_run_len(bytes: &[u8]) -> usize {
-    const CHUNK: usize = 16;
-    let clean = bytes
-        .chunks_exact(CHUNK)
-        .take_while(|chunk| {
-            !chunk
-                .iter()
-                .fold(false, |found, &byte| found | needs_js_escape_check(byte))
-        })
-        .count()
-        * CHUNK;
-    bytes[clean..]
-        .iter()
-        .position(|&byte| needs_js_escape_check(byte))
-        .map_or(bytes.len(), |offset| clean + offset)
 }
 
 #[cfg(test)]
