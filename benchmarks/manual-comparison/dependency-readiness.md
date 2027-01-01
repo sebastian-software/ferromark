@@ -65,7 +65,10 @@ keep the versions they measured until a complete new campaign replaces them.
   allocator of the pinned Bun release for all six engines, so the allocator changes
   for every engine. The mimalloc archive is no longer restored or built. Bun also
   requires nightly-2026-11-14 now, and its option struct lost the generic field
-  setters; the adapter names the three shared extensions directly.
+  setters; the adapter names the three shared extensions directly. Its manifest
+  turns link-time optimization off, because Bun's own build runs it at the final
+  link. The harness used to take its release profile from that manifest. It now
+  writes its own, with the same fat LTO as in earlier campaigns.
 - **OX-Content 3.2.13 → 3.16.4**, native core and Node binding, includes many
   parser and renderer optimizations. The public arena/parser/renderer APIs and the
   adapters' options are unchanged. Ferromark's own upstream import and attribution
@@ -103,6 +106,7 @@ keep the versions they measured until a complete new campaign replaces them.
    `prepare.py --bun-lock OLD_SEED` without compilation, then use Cargo to
    resolve/update its lock. Copy the generated `bun/Cargo.lock` to the native
    campaign lock, review it, commit, and verify exact replay with `--lockfile`.
+   Check Bun's manifest and `scripts/build` for changed profiles and flags.
    Do not hand-edit lockfile entries or relax the checksum guard to pass a build.
 5. Commit the intended benchmark changes in a clean worktree. Run locally:
 

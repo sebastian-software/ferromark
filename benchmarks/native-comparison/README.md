@@ -43,10 +43,13 @@ All six engines share one native executable and the allocator of the pinned Bun
 release. Rust uses Bun's global allocator; md4c's C allocation calls are
 redirected by `md4c_alloc.h` to that same allocator. Bun 1.5.0 replaced its
 mimalloc fork with the Rust crate `bun_malloc`, which keeps mimalloc's `mi_*`
-interface. Reports up to Bun 1.4.2 therefore measured with mimalloc. The parser and renderer algorithms remain
-unchanged. This controls allocator differences, but is not a stock system-malloc
-comparison. All Rust crates use the same pinned nightly compiler, generic CPU
+interface. Reports up to Bun 1.4.2 therefore measured with mimalloc. The parser
+and renderer algorithms remain unchanged. This controls allocator differences,
+but is not a stock system-malloc comparison. All Rust crates use the same pinned nightly compiler, generic CPU
 baseline, release optimization, fat LTO, one codegen unit, and panic abort.
+`prepare.py` writes this profile into the shared workspace instead of using the
+one in Bun's manifest, which turns LTO off since 1.5.0 because Bun's own build
+runs it at the final link. `build.json` records the profile it reads back.
 C/C++ use clang `-O3`; Highway retains runtime target dispatch. The default
 build enables no PGO and no cross-language LTO; `prepare.py --pgo` adds the
 separate, clearly labeled build described in
