@@ -22,12 +22,12 @@ use super::{
     JsxRenderHooks,
 };
 
-pub(super) fn render_code_block<H: JsxRenderHooks>(
+pub(super) fn render_code_block(
     code: &str,
     language: Option<&str>,
     meta: Option<&str>,
     options: &JsxRendererOptions,
-    hooks: &mut H,
+    hooks: &mut dyn JsxRenderHooks,
 ) -> JsxCodeBlockRenderOutput {
     let code_block = CodeBlock {
         lang: language,
@@ -61,11 +61,11 @@ pub fn html_to_jsx(html: &str) -> String {
     renderer.output.body
 }
 
-pub(super) fn render_document<H: JsxRenderHooks>(
+pub(super) fn render_document(
     document: &Document<'_>,
     source: &str,
     options: &JsxRendererOptions,
-    hooks: &mut H,
+    hooks: &mut dyn JsxRenderHooks,
 ) -> JsxOutput {
     render_document_with_references(document, source, options, hooks).0
 }
@@ -73,11 +73,11 @@ pub(super) fn render_document<H: JsxRenderHooks>(
 /// Renders a document and also returns each component reference with its full
 /// member path, such as `ui.Badge`, in first-reference order. Module assembly
 /// needs the path; [`JsxOutput::components`] holds only the root identifiers.
-pub(super) fn render_document_with_references<H: JsxRenderHooks>(
+pub(super) fn render_document_with_references(
     document: &Document<'_>,
     source: &str,
     options: &JsxRendererOptions,
-    hooks: &mut H,
+    hooks: &mut dyn JsxRenderHooks,
 ) -> (JsxOutput, Vec<String>) {
     let mut renderer = Renderer::new(source, options, hooks);
     renderer.push("<>\n");
@@ -105,11 +105,13 @@ pub(super) fn render_document_with_references<H: JsxRenderHooks>(
     (renderer.output, renderer.references)
 }
 
-struct Renderer<'a, 'options, 'hooks, H> {
+/// Takes the hooks as a trait object: they run only for code blocks, and this
+/// way the renderer exists once, in this crate, for every hook type.
+struct Renderer<'a, 'options, 'hooks> {
     source: &'a str,
     line_index: LineIndex<'a>,
     options: &'options JsxRendererOptions,
-    hooks: &'hooks mut H,
+    hooks: &'hooks mut dyn JsxRenderHooks,
     output: JsxOutput,
     references: Vec<String>,
     generated_line: u32,
@@ -123,8 +125,12 @@ struct Renderer<'a, 'options, 'hooks, H> {
     inline_context_depth: usize,
 }
 
-impl<'a, 'options, 'hooks, H: JsxRenderHooks> Renderer<'a, 'options, 'hooks, H> {
-    fn new(source: &'a str, options: &'options JsxRendererOptions, hooks: &'hooks mut H) -> Self {
+impl<'a, 'options, 'hooks> Renderer<'a, 'options, 'hooks> {
+    fn new(
+        source: &'a str,
+        options: &'options JsxRendererOptions,
+        hooks: &'hooks mut dyn JsxRenderHooks,
+    ) -> Self {
         let mut output = JsxOutput::default();
         if !source.is_empty() {
             output.body.reserve(source.len().saturating_mul(2));

@@ -1,0 +1,77 @@
+---
+title: Release notes
+description: What changed, and how to move over.
+---
+
+import { Tabs, Tab } from "../components/tabs.js";
+import Chart, { format as formatTick } from "../components/chart.js";
+
+export const version = "4.2.0";
+
+export function Badge({ children, tone = "neutral" }) {
+  return <span className={`badge badge-${tone}`}>{children}</span>;
+}
+
+# Release notes
+
+Version {version} is out. It brings **faster tables**, a new [command line](/guide/cli), and
+fixes for <Badge tone="info">MDX</Badge> modules. Read on, or jump to the
+[migration steps](#migration-steps).
+
+<Tabs defaultValue="node" items={["node", "rust"]}>
+  <Tab value="node">
+
+Install the package with your usual package manager:
+
+```bash
+pnpm add example
+```
+
+  </Tab>
+  <Tab value="rust">
+
+Add the crate to your `Cargo.toml`, then call `parse`:
+
+```rust title="main.rs" {2}
+let document = Parser::new(&allocator, source).parse()?;
+let html = HtmlRenderer::new().render(&document);
+```
+
+  </Tab>
+</Tabs>
+
+## What is new
+
+- Rows with `escaped \| pipes` keep their cells.
+- Headings take an explicit ID, and the outline uses it.
+- {/* Internal note, never rendered. */}Comments in expressions stay out of the output.
+
+| Option         | Type      | Default |
+| -------------- | --------- | ------- |
+| `tables`       | `boolean` | `true`  |
+| `headingIds`   | `boolean` | `true`  |
+| `linkBasePath` | `string`  | `"/"`   |
+
+<Chart
+  data={[3, 5, 8, 13].map((value) => ({ value, label: formatTick(value) }))}
+  height={240}
+  {...{ animated: false }}
+/>
+
+> [!NOTE]
+> The old option names still work. They print a warning once per process.
+
+### Migration steps
+
+1. Update the package and run the tests.
+2. Replace `render()` with `toHtml()`, which returns a string.
+3. Remove the workaround for [issue 42](https://example.com/issues/42 "Closed"). :tada:
+
+Thanks to @octocat for #1234 and 3f2a9c1d, which made this "one-line" change -- and the
+release -- possible... :rocket:
+
+The chart above shows {version.split(".").length} parts, or _more_ if you count the build number.
+
+<footer className="note" style={{ opacity: 0.8 }}>
+  Questions? Ask in the <a href="https://example.com/forum">forum</a>.
+</footer>
