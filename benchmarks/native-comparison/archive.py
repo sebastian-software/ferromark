@@ -454,8 +454,8 @@ def write_provenance(out: Path, facts: dict) -> None:
          "with runtime detection still select SSSE3/AVX2 paths"),
         ("Highway targets", "runtime dispatch; SVE list disabled as in Bun", "runtime dispatch over "
          "the x86 targets; the SVE list has no effect"),
-        ("PGO training-binary stubs", "the shared list", "the shared list plus the Bun support "
-         "symbols GNU ld also resolves; the measured executable links none of them"),
+        ("PGO training-binary stubs", "one shared list; the measured executable links none of them",
+         "the same list; GNU ld needs more of it than ld64"),
     ]
     table = ["| Aspect | macOS (Apple Silicon) | Linux (x86-64) |", "| --- | --- | --- |"]
     table += [f"| {a} | {b} | {c} |" for a, b, c in rows]

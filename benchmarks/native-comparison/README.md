@@ -144,7 +144,7 @@ listed in `prepare.PLATFORMS` and recorded in every `build.json` under
 | Bun's `OS()` branch (`native.h`) | `OS(DARWIN)`: Highway `memmem` replaces libc's through an assembler alias | `OS(LINUX)`: the same replacement through a weak alias |
 | `-C target-cpu=generic` | generic AArch64 | the x86-64 baseline (SSE2); v2, v1's `memchr`, and Highway still select SSSE3/AVX2 paths at run time |
 | Compiler and linker versions | Apple clang and ld64 from the installed Xcode tools | the runner's default clang and GNU ld |
-| PGO training-binary stubs (`pgo_stubs.c`) | the shared list | the shared list plus the Bun support symbols GNU ld also resolves; the measured executable links none of them |
+| PGO training-binary stubs (`pgo_stubs.c`) | one shared list; the measured executable links none of them | the same list; GNU ld needs more of it than ld64 |
 
 On macOS, the adapters compile to byte-identical objects and `prepare.py`
 passes Cargo the same environment as before Linux support, so the macOS
@@ -177,11 +177,12 @@ and adds:
    the existing `RUSTFLAGS`, into its own `target-profile-generate` directory.
    Cargo's own build scripts write elsewhere, so only training profiles are
    merged. That throwaway binary also links `pgo_stubs.c`: instrumentation
-   keeps Bun's unreachable WebKit, URL, and simdutf support code alive, so the
-   linker needs symbols the standalone integration does not build. GNU ld on
-   Linux resolves more of them than ld64 on macOS, so Linux adds 42 function
-   stubs and one zero-initialized data symbol (Bun's closed-stdio flags). Every
-   function stub aborts, and none of them reaches the measured worker — the final
+   keeps Bun's unreachable WebKit, URL, compression, and simdutf support code
+   alive, so the linker needs symbols the standalone integration does not build.
+   The list holds 139 function stubs and two zero-initialized data symbols
+   (Bun's closed-stdio flags and a zstd buffer length) for both platforms. A Bun
+   update can need more; the linker names every missing symbol. Every function
+   stub aborts, and none of them reaches the measured worker — the final
    `-Cprofile-use` build carries no instrumentation, so that dead code is
    removed again and the measured executable links exactly like the default
    build.
