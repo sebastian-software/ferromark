@@ -24,7 +24,7 @@ occurs. HTML and AST are identical with and without them:
 | --- | ---: | ---: | ---: |
 | Parser GFM autolinks | Parser +25% | +18% | +43% |
 | Definition lists | Parser +12% | +8% | +217% |
-| Tables | Parser +12% | +8% | +5% |
+| Tables | Parser +11% | +8% | +5% |
 | Line comments | Parser +3% | +2% | +23% |
 | Renderer URL autolinks | Renderer +4% | +1% | +55% |
 | A soft break other than a line feed | Renderer +114% | +30% | Ignored |
@@ -82,7 +82,7 @@ Here only parser extensions are removed that the document doesn't use. HTML
 | Tailored recipe | Input bytes | Fresh processing time saved | Reused processing time saved | Reused, September 2026 |
 | --- | ---: | ---: | ---: | ---: |
 | Comments | 345 | 4% | 4% | 18% |
-| Article | 4,308 | 8% | 11% | 41% |
+| Article | 4,308 | 8% | 10% | 41% |
 | Docs | 65,749 | 6% | 7% | 9% |
 | MDX docs | 4,163 | None | None | 14% |
 

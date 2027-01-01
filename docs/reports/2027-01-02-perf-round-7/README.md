@@ -46,8 +46,8 @@ The HTML is identical for every document:
 | | parse + render, fresh | 1.18 | 1.11–1.16 |
 | | parse + render, reused | 1.20 | 1.11–1.16 |
 
-The factors are geometric means over the documents. No document got slower on the
-M1: the smallest factor for complete processing is 1.00. On the x86-64 hosts, a
+The factors are geometric means over the documents. No document got
+measurably slower on the M1: the smallest factor for complete processing is 1.00. On the x86-64 hosts, a
 few short documents scatter between 0.94 and 1.00.
 
 The other ways to read a parsed document gained more. These are mean times per
@@ -79,7 +79,7 @@ return the same result for every document:
 | | 30 in plain ASCII | 1.15 | 1.05 | 1.6 |
 | | 27 with other characters | 2.15 | 1.09 | 4.5 |
 | `transform` | 57 | 1.44 | 1.02 | 4.5 |
-| `compileJsx` | 57 | 5.1 | 1.30 | 16.8 |
+| `compileJsx` | 57 | 5.0 | 1.30 | 16.8 |
 
 Text outside ASCII gains the most from `toHtml`, because the result no longer goes
 through N-API's UTF-8 decoder (#680).

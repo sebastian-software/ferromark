@@ -119,7 +119,7 @@ export function Inside() {
           links={<a href="#code">See the code hooks ↓</a>}
         >
           <p>
-            Published addons for macOS arm64, Linux, and Windows x64 use Profile-Guided
+            Release builds of the addons for macOS arm64, Linux, and Windows x64 use Profile-Guided
             Optimization. It measured 20–28% faster on unseen documents, and 13–14% faster on Alpine
             Linux for arm64. Windows arm64 builds do not benefit from it. Every target keeps the
             100-level nesting guard against hostile input.

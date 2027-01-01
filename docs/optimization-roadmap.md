@@ -138,8 +138,9 @@ every string once (#687), bare URLs are found on the way (#689), and the autolin
 pre-flight needs one search (#690). The round then went through the paths round 6
 had not covered: compiling to JSX (#672, #673, #700, #701, #702), text
 extraction (#676, #699), projection (#698), references (#703), typography (#675),
-and the Node boundary (#680, #681, #696, #697). The published addons now train on
-all of these (#694), and the musl addons for their own triple (#693). Across the 57
+and the Node boundary (#680, #681, #696, #697). From the release after 4.1.0 on,
+the addons train on all of these (#694), and the musl addons for their own triple
+(#693). Across the 57
 broad documents, parsing and rendering is 1.12 times as fast as before on the M1
 and 1.09 to 1.10 times on x86-64, or 1.18 and 1.11 to 1.16 times with the defaults
 of the Node package. On the M1, rendering to JSX is 3.8 times as fast.
