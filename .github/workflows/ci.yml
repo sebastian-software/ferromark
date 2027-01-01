@@ -295,6 +295,13 @@ jobs:
       - run: pnpm test
       - run: pnpm test:ferrigura
         if: matrix.node == '24'
+      # The library comparison loads the addon through its own target selection.
+      - name: Check the comparison's addon loader
+        if: matrix.node == '24'
+        working-directory: .
+        run: node --test benchmarks/markdown-ecosystem/test-benchmark-loader.mjs
+        env:
+          FERROMARK_BENCH_TEST_ADDON: node/ferromark/ferromark.linux-x64-gnu.node
       - name: Build an installable native plugin bundle
         if: matrix.node == '24'
         run: pnpm bundle:plugins --plugins all --output "$RUNNER_TEMP/plugin-bundle"

@@ -14,12 +14,15 @@ export async function loadBenchmarkFacade(platform = process.platform, arch = pr
   const directory = mkdtempSync(path.join(tmpdir(), "ferromark-benchmark-facade-"));
   process.on("exit", () => rmSync(directory, { recursive: true, force: true }));
   copyFileSync(fileURLToPath(facade), path.join(directory, "index.mjs"));
-  const originalTarget = new URL("../../node/ferromark/native-target.mjs", import.meta.url).href;
+  // The facade only asks its loader module for the addon next to itself.
   writeFileSync(
     path.join(directory, "native-target.mjs"),
-    `export { linuxLibc } from ${JSON.stringify(originalTarget)};\n` +
-      `import { nativeTarget as original } from ${JSON.stringify(originalTarget)};\n` +
-      `export function nativeTarget(platform, arch, libc) { return platform === "darwin" && arch === "x64" ? "darwin-x64" : original(platform, arch, libc); }\n`,
+    `import { createRequire } from "node:module";\n` +
+      `export function createNativeLoader(parentUrl, { binaryPattern }) {\n` +
+      `  const file = "./" + binaryPattern.replace("{target}", ${JSON.stringify(target)});\n` +
+      `  let binding;\n` +
+      `  return () => (binding ??= createRequire(parentUrl)(file));\n` +
+      `}\n`,
   );
   symlinkSync(
     fileURLToPath(new URL(`../../node/ferromark/ferromark.${target}.node`, import.meta.url)),

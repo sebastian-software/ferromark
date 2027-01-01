@@ -149,9 +149,10 @@ executable is unchanged. Bun's own Linux release build also gives its allocator
 the names `malloc` and `operator new` for the whole executable
 (`src/global_allocator`). The harness does not, on either platform: every engine
 already allocates through the same allocator, and one configuration keeps the
-platforms comparable. Bun also patches Highway's run-time check for Arm SVE2,
-which no supported benchmark host reaches; the harness compiles the unpatched
-pinned archive.
+platforms comparable. Bun also patches Highway's run-time check for Arm SVE2;
+the harness compiles the unpatched pinned archive. The managed benchmark hosts,
+macOS arm64 and Linux x86-64, never reach that check. A Linux arm64 machine can:
+the patch guards against virtual machines that report SVE2 without SVE.
 
 The Linux path is exercised on GitHub's x86-64 runners by the
 [workflow](#linux-x86-64-workflow) below. `run.py` records `pmset` power and

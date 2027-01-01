@@ -19,8 +19,8 @@ test("local benchmark targets support both CPU families on macOS and Linux", () 
   ]) {
     assert.equal(benchmarkTarget(platform, arch, libc), expected);
   }
-  assert.throws(() => nativeTarget("darwin", "x64"), /does not support/);
-  assert.throws(() => benchmarkTarget("linux", "riscv64"), /does not support/);
+  assert.throws(() => nativeTarget("darwin", "x64"), /Unsupported native target/);
+  assert.throws(() => benchmarkTarget("linux", "riscv64"), /Unsupported native target/);
 });
 
 test(
