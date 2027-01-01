@@ -108,10 +108,10 @@ diagnostics and selects `filters/containers.txt`. Parser-only pull requests do
 not trigger the workflow; manually dispatch it with the reviewed baseline and
 candidate revisions. `screen` and `broad` keep their existing case sets.
 
-`broad` renders with autolinks off. `autolink-broad` replays the same 57
-documents with the renderer's autolinks, and `node-default-broad` with the
-options of a Node `toHtml` call, which adds heading IDs, callouts, and
-sanitizing. Pick them for changes that `broad` cannot see.
+`broad` disables renderer autolinks. `autolink-broad` replays the same 57
+documents with them on, and `node-default-broad` with the options of a Node
+`toHtml` call, which adds heading IDs, callouts, and sanitizing. Pick them for
+changes that `broad` cannot see.
 
 Baseline and candidate alternate on the same VM, so differences between
 runner hosts largely cancel out. What remains is the noise of a shared VM,
