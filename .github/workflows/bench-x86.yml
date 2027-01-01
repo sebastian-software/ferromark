@@ -24,7 +24,7 @@ on:
       cases:
         description: Case set
         type: choice
-        options: [screen, broad, containers]
+        options: [screen, broad, containers, autolink-broad, node-default-broad]
         default: broad
       pairs:
         description: Paired windows per round and case
@@ -98,12 +98,13 @@ jobs:
       - name: Generate the corpus
         run: |
           set -euo pipefail
-          container_args=()
-          if [[ "$CASES" == "containers" ]]; then
-            container_args+=(--include-container-diagnostics)
-          fi
+          extra_args=()
+          case "$CASES" in
+            containers) extra_args+=(--include-container-diagnostics) ;;
+            autolink-broad|node-default-broad) extra_args+=("--include-$CASES") ;;
+          esac
           python3 benchmarks/optimization-rounds/make_corpus.py \
-            "$RUNNER_TEMP/paired/corpus.json" --include-scanner-diagnostics "${container_args[@]}"
+            "$RUNNER_TEMP/paired/corpus.json" --include-scanner-diagnostics "${extra_args[@]}"
       - name: Measure
         run: |
           set -euo pipefail
