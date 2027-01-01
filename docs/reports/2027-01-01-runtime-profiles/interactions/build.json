@@ -1,0 +1,24 @@
+{
+  "revision": "1a3f0af55532bc1215d16d90f27cfdc5bc33e88c",
+  "working_tree": false,
+  "binary": "worker/target/release/runtime-profile-worker",
+  "binary_sha256": "7248810d9c5c922c55f66bb15c501deff2c640c0f3c6465b2b18445876e39f33",
+  "worker_sha256": "f7a263f5ffd99bba26757b3794bd24c760986eb87aea9950317b683344ea0853",
+  "source_tree_sha256": "01433604c0599fb6522f210b1d400ae3a6ec07619af03a2fb3215003de72d0c2",
+  "source_archive_sha256": "e7b6ad589ff7a4dfb4a354ecc77bdf9f494e4bf352f5b6db159a0c22a8ae24db",
+  "source_lock_sha256": "ad7d1f513d3709da0af865a8b814f125ec0e3b70bf394b225760f0773466d1fd",
+  "worker_lock_sha256": "1e9db32d43211e100722fec8a28b430ce418ab36d28d34ee14749e9985160de6",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: aarch64-apple-darwin\nrelease: 1.95.0\nLLVM version: 22.1.2\n",
+  "command": [
+    "cargo",
+    "+1.95",
+    "build",
+    "--release",
+    "--offline",
+    "--features",
+    "optional-writing"
+  ],
+  "rustflags": "-C target-cpu=generic",
+  "lto": "fat",
+  "registry_versions_unchanged": true
+}
