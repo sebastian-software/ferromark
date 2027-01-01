@@ -4,6 +4,8 @@
 //! not evaluate JavaScript, render components, serialize transforms, or reparse
 //! Markdown. Code and ordinary Markdown are copied from the source verbatim.
 
+use std::cell::OnceCell;
+
 use crate::ast::{Document, Html, MdxJsxAttributeEntry, Node, Span, Visit, walk_node};
 use crate::renderer::{collect_jsx_heading_text, update_raw_text_context};
 
@@ -159,7 +161,7 @@ impl Document<'_> {
 
 struct Collector<'source> {
     source: &'source str,
-    lines: &'source SourceLines,
+    lines: &'source SourceLines<'source>,
     removals: Vec<Removal>,
     diagnostics: Vec<MarkdownProjectionDiagnostic>,
     invalid: Option<Span>,
@@ -366,7 +368,7 @@ fn raw_text_omissions(
 // quotes, JavaScript, and spreads; no MDX syntax is parsed here.
 fn wrapper_spans(
     source: &str,
-    lines: &SourceLines,
+    lines: &SourceLines<'_>,
     span: Span,
     name: Option<&str>,
     attributes: &[MdxJsxAttributeEntry<'_>],
@@ -411,38 +413,47 @@ struct SourceLine {
     quotes: usize,
 }
 
-struct SourceLines {
-    lines: Vec<SourceLine>,
+/// The lines of a source, found at the first lookup: a projection that removes
+/// nothing does not need them.
+struct SourceLines<'source> {
+    source: &'source str,
+    lines: OnceCell<Vec<SourceLine>>,
 }
 
-impl SourceLines {
-    fn new(source: &str) -> Self {
-        let mut lines = Vec::new();
-        let mut start = 0;
-        loop {
-            let end = source[start..]
-                .find(['\n', '\r'])
-                .map_or(source.len(), |at| start + at);
-            let (prefix, quotes) = container_prefix(&source.as_bytes()[start..end]);
-            lines.push(SourceLine {
-                start,
-                prefix_end: start + prefix,
-                quotes,
-            });
-            if end == source.len() {
-                break;
-            }
-            start = end + 1;
-            if source.as_bytes()[end] == b'\r' && source.as_bytes().get(start) == Some(&b'\n') {
-                start += 1;
-            }
+impl<'source> SourceLines<'source> {
+    fn new(source: &'source str) -> Self {
+        Self {
+            source,
+            lines: OnceCell::new(),
         }
-        Self { lines }
     }
 
     fn at(&self, position: usize) -> &SourceLine {
-        let index = self.lines.partition_point(|line| line.start <= position);
-        &self.lines[index.saturating_sub(1)]
+        let lines = self
+            .lines
+            .get_or_init(|| source_lines(self.source.as_bytes()));
+        let index = lines.partition_point(|line| line.start <= position);
+        &lines[index.saturating_sub(1)]
+    }
+}
+
+/// A line ends at `\n`, `\r\n`, or a lone `\r`.
+fn source_lines(source: &[u8]) -> Vec<SourceLine> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    loop {
+        let end =
+            memchr::memchr2(b'\n', b'\r', &source[start..]).map_or(source.len(), |at| start + at);
+        let (prefix, quotes) = container_prefix(&source[start..end]);
+        lines.push(SourceLine {
+            start,
+            prefix_end: start + prefix,
+            quotes,
+        });
+        if end == source.len() {
+            return lines;
+        }
+        start = end + 1 + usize::from(source[end..].starts_with(b"\r\n"));
     }
 }
 
@@ -512,7 +523,7 @@ fn tag_end(source: &str, mut at: usize, end: usize, quotes: usize) -> Option<usi
     None
 }
 
-fn apply_removals(source: &str, lines: &SourceLines, removals: &mut [Removal]) -> String {
+fn apply_removals(source: &str, lines: &SourceLines<'_>, removals: &mut [Removal]) -> String {
     removals.sort_unstable_by_key(|removal| (removal.span.start, removal.span.end));
     let mut output = String::with_capacity(source.len());
     let mut cursor = 0;
@@ -549,7 +560,7 @@ fn apply_removals(source: &str, lines: &SourceLines, removals: &mut [Removal]) -
 
 fn preserve_line_boundaries(
     source: &str,
-    lines: &SourceLines,
+    lines: &SourceLines<'_>,
     start: usize,
     end: usize,
     output: &mut String,
