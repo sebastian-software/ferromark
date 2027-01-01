@@ -3,8 +3,8 @@
   "inputs": {
     "benchmarks/compatibility-audit/fixtures/gfm-0.29-2026-09-14.html": "b153d814fdfc8624bb6da7449162c1cd707a637f7d1c1b636eb44b9cf63fa220",
     "benchmarks/compatibility-audit/run.py": "cde1175414c99ca28311f48aebf2234b219d290d59520e4d56d6d6f98ba81131",
-    "benchmarks/conformance/build.py": "7c31f46b23c1c2ed5449aed618b719623810d06d17fbbd56b04bb8407754e2a9",
-    "benchmarks/conformance/cli.py": "bd95f8e3a258920345e27eb9ec7bd390c6940e0871f932f604ec8e785db0e010",
+    "benchmarks/conformance/build.py": "783ab4442b9216417028fa4819addd683a5bb3a6e5a60125050fb0f992eefabc",
+    "benchmarks/conformance/cli.py": "72bd351b4290832b4097478c25a4b6ee634553f2948ce13bf1cb61d44287d45d",
     "benchmarks/conformance/cmark-worker.c": "7ac79d6c3715e15df0b39b5422b0534dc37d24cb7cfc230eb89ad9c7cf6d1c6c",
     "benchmarks/conformance/ecosystem-worker.rs": "7748671f6bf5305737d76b5f3e4416e47b796000e99a7c8737b06c691d38cc67",
     "benchmarks/conformance/goldmark-worker.go": "2787ea4a8710b1706b97b8c6c2ff776c4f5259e7f52d3213a1a13bc76aea0123",
@@ -25,33 +25,33 @@
     "benchmarks/native-comparison/Cargo.lock": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
     "benchmarks/native-comparison/md4c_alloc.h": "2d6015a36616d7a82f834d70d5c444af71ace7b2a32343afc6df3cf77e545331",
     "benchmarks/native-comparison/native.h": "9f78841a9bccc1cafebaffab0941bbc72757d8842c09a4e6c5e7dedd027ced77",
-    "benchmarks/native-comparison/prepare.py": "b3d558368ac6af35607ba1b4f1f470ae5f293f3a6a77848256f8ae1f8c71205c",
+    "benchmarks/native-comparison/prepare.py": "4692b10f9dc0d0191d77b5b12edad20604014d341a474d250010a08d4a61baee",
     "benchmarks/native-comparison/restore.py": "a1ceb7b29dcd5cfcdfec385ecb0259c56ff92d11f948b6eeef67cef1cad9e363",
     "benchmarks/native-comparison/stack.c": "865b6f8d6e1636eba5346c617b20a183e5f9ea8cecac901a448816c8f8b25957",
-    "benchmarks/native-comparison/verify.py": "35148e312670d05343ecce74b53b2a486cc95dfb25c61b9a6af052c9d0357018",
+    "benchmarks/native-comparison/verify.py": "834011119ecec3ea22b49bcfc803d5a469eb1d81810c6a01058da62107561106",
     "homepage/app/data/benchmark-projects.json": "02c3ba1dd50efd16f604f13454d1c4cc39631bdb2d09577e4abed79c524466e2",
     "tests/spec_fixtures/commonmark-0.31.2-spec.txt": "257c41ad946f7a1414a499aca402a1aa8fdac3678532266611348c1cf54f4b80"
   },
-  "revision": "9dfce1d2e85c01758ffc3bac0a6d028fd7908a10",
+  "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
   "binaries": {
     "native": {
-      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/native/target/release/native-comparison-worker",
-      "sha256": "26a6bd51d14754cab906542447b4cb5887dc6a5611efb8b8ab6ae80c0e600ba7"
+      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/native/target/release/native-comparison-worker",
+      "sha256": "a4e548d3a1461d70fe7ce74d8d4045bf0ce9d97eca8a4b2f5e63fd0f7d9b5281"
     },
     "rust": {
-      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/rust/target/release/markdown-ecosystem-worker",
+      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/rust/target/release/markdown-ecosystem-worker",
       "sha256": "97a8ff48b78ad99743bfe17ef1bdc50752c1f2ea3b79227b03ffb225677e4958"
     },
     "goldmark": {
-      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/goldmark-worker",
+      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/goldmark-worker",
       "sha256": "ccfa0d348a66f5e0150fec2cace138ffd7e3d280d12424e30d777336e72b65cd"
     },
     "cmark": {
-      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-worker",
+      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-worker",
       "sha256": "dbbfbf3716c18b437129d8e758e1b1f2511513885368fc4dd7d3033e56a3653e"
     },
     "cmark-gfm": {
-      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-worker",
+      "path": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-worker",
       "sha256": "d4e35bd5df9bfe0e1956231f32cab6d374956e41972523f1ef2a162d62a8aa28"
     }
   },
@@ -90,7 +90,7 @@
       "bun": {
         "revision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
         "materialized_sha256": "c7513ffb8a7503dcff6d5bfb6686a9636903757b88fd9546ae07b67e4ce09a99",
-        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/bun"
+        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/bun"
       },
       "ferromark_v1": {
         "revision": "4e151415a15c67e9d3735f719b0bed3e25d8cff8",
@@ -98,19 +98,19 @@
         "source": "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins"
       },
       "ferromark_v2": {
-        "revision": "9dfce1d2e85c01758ffc3bac0a6d028fd7908a10",
-        "archive_sha256": "5495024f69e3fad956a2ec1ae3c11c3d9afba0177148e3221be08e9b8ea6bec8",
+        "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
+        "archive_sha256": "4bf31cfad61ed9531a5583e2c5fbd9a02ee913f9f60ea76222ade92c49238e14",
         "source": "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins"
       },
       "md4c": {
         "revision": "7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4",
         "archive_sha256": "ba116066ad10556631c6109eebea3217785080954d7b7068eb8b6dab4f6e78c4",
-        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/md4c"
+        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/md4c"
       },
       "ox_content": {
         "revision": "24ffb2577c8ffeac3bff19fdeaa4d2c854b667e2",
         "archive_sha256": "0565643e88a5583f71f61ac1c857f0b96dc3c778d769e821c351f8638d592acf",
-        "source_archive": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/ox.tar.gz"
+        "source_archive": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/ox.tar.gz"
       }
     },
     "native_archives": {
@@ -120,7 +120,7 @@
       "bun": {
         "revision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
         "materialized_sha256": "c7513ffb8a7503dcff6d5bfb6686a9636903757b88fd9546ae07b67e4ce09a99",
-        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/bun",
+        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/bun",
         "tree_sha256": "c7513ffb8a7503dcff6d5bfb6686a9636903757b88fd9546ae07b67e4ce09a99"
       },
       "ferromark_v1": {
@@ -130,38 +130,39 @@
         "tree_sha256": "b89e4d0498a5f5bb85b26bb7b4c67158be716e6aeaefc1204dcf6be187ff8497"
       },
       "ferromark_v2": {
-        "revision": "9dfce1d2e85c01758ffc3bac0a6d028fd7908a10",
-        "archive_sha256": "5495024f69e3fad956a2ec1ae3c11c3d9afba0177148e3221be08e9b8ea6bec8",
+        "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
+        "archive_sha256": "4bf31cfad61ed9531a5583e2c5fbd9a02ee913f9f60ea76222ade92c49238e14",
         "source": "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
-        "tree_sha256": "9e304586e1ff59d74853324975e499503d49d638eef3404b85975831ee8ff604"
+        "tree_sha256": "ea07d81b1ddbd869f79b6274219e9af643f051c7f65e59cc847c469f9b743ec8"
       },
       "md4c": {
         "revision": "7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4",
         "archive_sha256": "ba116066ad10556631c6109eebea3217785080954d7b7068eb8b6dab4f6e78c4",
-        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/md4c",
+        "source": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/md4c",
         "tree_sha256": "c05f5660c0a9f565a8200a89ebd409ff811cf1f66bbe6c5230c4869c8ac9a5ca"
       },
       "ox_content": {
         "revision": "24ffb2577c8ffeac3bff19fdeaa4d2c854b667e2",
         "archive_sha256": "0565643e88a5583f71f61ac1c857f0b96dc3c778d769e821c351f8638d592acf",
-        "source_archive": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/ox.tar.gz",
+        "source_archive": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/ox.tar.gz",
         "tree_sha256": "5f8d59aa3d414bfe133bdea4ac6048813bae4dfa95208c19d4750883a2d6def5"
       }
     },
-    "binary": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/native/target/release/native-comparison-worker",
-    "binary_sha256": "26a6bd51d14754cab906542447b4cb5887dc6a5611efb8b8ab6ae80c0e600ba7",
-    "lockfile": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/native/bun/Cargo.lock",
+    "optimization_checked_crates": 60,
+    "binary": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/native/target/release/native-comparison-worker",
+    "binary_sha256": "a4e548d3a1461d70fe7ce74d8d4045bf0ce9d97eca8a4b2f5e63fd0f7d9b5281",
+    "lockfile": "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/native/bun/Cargo.lock",
     "lock_sha256": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
     "adapter_sha256": {
       "worker.rs": "13530117e402b6c112e381ec4e0e858909f5550062fd0b2655d90b07d3e28986",
-      "prepare.py": "b3d558368ac6af35607ba1b4f1f470ae5f293f3a6a77848256f8ae1f8c71205c",
+      "prepare.py": "4692b10f9dc0d0191d77b5b12edad20604014d341a474d250010a08d4a61baee",
       "native.h": "9f78841a9bccc1cafebaffab0941bbc72757d8842c09a4e6c5e7dedd027ced77",
       "stack.c": "865b6f8d6e1636eba5346c617b20a183e5f9ea8cecac901a448816c8f8b25957",
       "md4c_alloc.h": "2d6015a36616d7a82f834d70d5c444af71ace7b2a32343afc6df3cf77e545331"
     },
     "native_libraries": {
-      "libbun_bench_native.a": "d32aa76e406a655817a66a417a661861541466f229ea90082b79c4ff11e0cdc0",
-      "libmd4c.a": "b9accc0577dddcd5c6b4d7ccf2a5d380ea4ffbb111eb9b40a24e2e262414cf29"
+      "libbun_bench_native.a": "39a3d2654fce5f8810565d08420c07900df07d52463b699aee04c4cd71fcd930",
+      "libmd4c.a": "7c0baf5632e3d7c09a592846b0dfe83da868a7229bb5409b149653dfb9ec5857"
     },
     "native_adapter_sources_unverified": false,
     "registry_allowed": {
@@ -1070,26 +1071,26 @@
     [
       "/opt/homebrew/opt/python@3.14/bin/python3.14",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/native-comparison/restore.py",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache"
     ],
     [
       "/opt/homebrew/opt/python@3.14/bin/python3.14",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/native-comparison/prepare.py",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/fetch",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/fetch",
       "--bun-source",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/bun",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/bun",
       "--bun-native-cache",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/native",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/native",
       "--md4c-source",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/md4c",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/md4c",
       "--ox-archive",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/ox.tar.gz",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/ox.tar.gz",
       "--ferromark-v1-source",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
       "--ferromark-v2-source",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
       "--ferromark-v2-revision",
-      "9dfce1d2e85c01758ffc3bac0a6d028fd7908a10",
+      "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
       "--worker",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/conformance/native-worker.rs",
       "--lockfile",
@@ -1100,7 +1101,7 @@
       "+nightly-2026-11-14",
       "fetch",
       "--manifest-path",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/fetch/bun/Cargo.toml"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/fetch/bun/Cargo.toml"
     ],
     [
       "cargo",
@@ -1108,37 +1109,37 @@
       "fetch",
       "--locked",
       "--manifest-path",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/fetch/bun/Cargo.toml"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/fetch/bun/Cargo.toml"
     ],
     [
       "/opt/homebrew/opt/python@3.14/bin/python3.14",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/native-comparison/prepare.py",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/native",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/native",
       "--bun-source",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/bun",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/bun",
       "--bun-native-cache",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/native",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/native",
       "--md4c-source",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/md4c",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/md4c",
       "--ox-archive",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cache/ox.tar.gz",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cache/ox.tar.gz",
       "--ferromark-v1-source",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
       "--ferromark-v2-source",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins",
       "--ferromark-v2-revision",
-      "9dfce1d2e85c01758ffc3bac0a6d028fd7908a10",
+      "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
       "--worker",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/conformance/native-worker.rs",
       "--lockfile",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/fetch/bun/Cargo.lock",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/fetch/bun/Cargo.lock",
       "--compile"
     ],
     [
       "cargo",
       "fetch",
       "--manifest-path",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/rust/Cargo.toml"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/rust/Cargo.toml"
     ],
     [
       "cargo",
@@ -1146,17 +1147,17 @@
       "--release",
       "--locked",
       "--manifest-path",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/rust/Cargo.toml"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/rust/Cargo.toml"
     ],
     [
       "go",
       "-C",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/goldmark",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/goldmark",
       "build",
       "-mod=readonly",
       "-trimpath",
       "-o",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/goldmark-worker",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/goldmark-worker",
       "."
     ],
     [
@@ -1164,12 +1165,12 @@
       "clone",
       "--quiet",
       "https://github.com/commonmark/cmark.git",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-source"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-source"
     ],
     [
       "git",
       "-C",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-source",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-source",
       "checkout",
       "--quiet",
       "eec0eeba6d31189fd828314576494566d539b1e3"
@@ -1177,9 +1178,9 @@
     [
       "cmake",
       "-S",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-source",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-source",
       "-B",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-build",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-build",
       "-DCMAKE_BUILD_TYPE=Release",
       "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
       "-DCMARK_TESTS=OFF",
@@ -1189,7 +1190,7 @@
     [
       "cmake",
       "--build",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-build",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-build",
       "--parallel",
       "2"
     ],
@@ -1200,24 +1201,24 @@
       "-Wall",
       "-Wextra",
       "-Werror",
-      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-source/src",
-      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-build/src",
+      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-source/src",
+      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-build/src",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/conformance/cmark-worker.c",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-build/src/libcmark.a",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-build/src/libcmark.a",
       "-o",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-worker"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-worker"
     ],
     [
       "git",
       "clone",
       "--quiet",
       "https://github.com/github/cmark-gfm.git",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-source"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-source"
     ],
     [
       "git",
       "-C",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-source",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-source",
       "checkout",
       "--quiet",
       "7fe8904ee31fa24b772ae565c4908b1394850de6"
@@ -1225,9 +1226,9 @@
     [
       "cmake",
       "-S",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-source",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-source",
       "-B",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-build",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-build",
       "-DCMAKE_BUILD_TYPE=Release",
       "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
       "-DCMARK_TESTS=OFF",
@@ -1237,7 +1238,7 @@
     [
       "cmake",
       "--build",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-build",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-build",
       "--parallel",
       "2"
     ],
@@ -1248,16 +1249,16 @@
       "-Wall",
       "-Wextra",
       "-Werror",
-      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-source/src",
-      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-build/src",
+      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-source/src",
+      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-build/src",
       "/Users/sebastian/Workspace/__worktrees/ferromark/bench-pins/benchmarks/conformance/cmark-worker.c",
       "-DGFM",
-      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-source/extensions",
-      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-build/extensions",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-build/extensions/libcmark-gfm-extensions.a",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-build/src/libcmark-gfm.a",
+      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-source/extensions",
+      "-I/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-build/extensions",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-build/extensions/libcmark-gfm-extensions.a",
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-build/src/libcmark-gfm.a",
       "-o",
-      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf2/build/cmark-gfm-worker"
+      "/private/tmp/claude-501/-Users-sebastian-Workspace---worktrees-ferromark-t3-f1981a9c-36d4374d7cfb6c6c/123476c0-6eb8-41f2-bf11-092618e161ad/scratchpad/conf3/build/cmark-gfm-worker"
     ],
     [
       "npm",

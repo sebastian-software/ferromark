@@ -1,9 +1,9 @@
 {
   "report": "docs/reports/2027-01-01-comparison-conformance",
-  "buildSha256": "1c8022e6cda377d2c13dda68688fccb03a854debf40898a9cc7ffbbecae5fe4f",
+  "buildSha256": "1e42257d0da63b16b491a3fa5381cd866115941e0be3d3ead40fe634b4898b4f",
   "schema": 1,
-  "measured": "2027-01-01T18:25:32.423525+00:00",
-  "revision": "9dfce1d2e85c01758ffc3bac0a6d028fd7908a10",
+  "measured": "2027-01-01T18:42:54.338002+00:00",
+  "revision": "cdc2253a45cee369e2f0ae2ce8fc71f1030fb951",
   "machine": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
   "suiteLabels": {
     "commonmark": "CommonMark 0.31.2",
@@ -12,8 +12,8 @@
   "inputs": {
     "benchmarks/compatibility-audit/fixtures/gfm-0.29-2026-09-14.html": "b153d814fdfc8624bb6da7449162c1cd707a637f7d1c1b636eb44b9cf63fa220",
     "benchmarks/compatibility-audit/run.py": "cde1175414c99ca28311f48aebf2234b219d290d59520e4d56d6d6f98ba81131",
-    "benchmarks/conformance/build.py": "7c31f46b23c1c2ed5449aed618b719623810d06d17fbbd56b04bb8407754e2a9",
-    "benchmarks/conformance/cli.py": "bd95f8e3a258920345e27eb9ec7bd390c6940e0871f932f604ec8e785db0e010",
+    "benchmarks/conformance/build.py": "783ab4442b9216417028fa4819addd683a5bb3a6e5a60125050fb0f992eefabc",
+    "benchmarks/conformance/cli.py": "72bd351b4290832b4097478c25a4b6ee634553f2948ce13bf1cb61d44287d45d",
     "benchmarks/conformance/cmark-worker.c": "7ac79d6c3715e15df0b39b5422b0534dc37d24cb7cfc230eb89ad9c7cf6d1c6c",
     "benchmarks/conformance/ecosystem-worker.rs": "7748671f6bf5305737d76b5f3e4416e47b796000e99a7c8737b06c691d38cc67",
     "benchmarks/conformance/goldmark-worker.go": "2787ea4a8710b1706b97b8c6c2ff776c4f5259e7f52d3213a1a13bc76aea0123",
@@ -34,10 +34,10 @@
     "benchmarks/native-comparison/Cargo.lock": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
     "benchmarks/native-comparison/md4c_alloc.h": "2d6015a36616d7a82f834d70d5c444af71ace7b2a32343afc6df3cf77e545331",
     "benchmarks/native-comparison/native.h": "9f78841a9bccc1cafebaffab0941bbc72757d8842c09a4e6c5e7dedd027ced77",
-    "benchmarks/native-comparison/prepare.py": "b3d558368ac6af35607ba1b4f1f470ae5f293f3a6a77848256f8ae1f8c71205c",
+    "benchmarks/native-comparison/prepare.py": "4692b10f9dc0d0191d77b5b12edad20604014d341a474d250010a08d4a61baee",
     "benchmarks/native-comparison/restore.py": "a1ceb7b29dcd5cfcdfec385ecb0259c56ff92d11f948b6eeef67cef1cad9e363",
     "benchmarks/native-comparison/stack.c": "865b6f8d6e1636eba5346c617b20a183e5f9ea8cecac901a448816c8f8b25957",
-    "benchmarks/native-comparison/verify.py": "35148e312670d05343ecce74b53b2a486cc95dfb25c61b9a6af052c9d0357018",
+    "benchmarks/native-comparison/verify.py": "834011119ecec3ea22b49bcfc803d5a469eb1d81810c6a01058da62107561106",
     "homepage/app/data/benchmark-projects.json": "02c3ba1dd50efd16f604f13454d1c4cc39631bdb2d09577e4abed79c524466e2",
     "tests/spec_fixtures/commonmark-0.31.2-spec.txt": "257c41ad946f7a1414a499aca402a1aa8fdac3678532266611348c1cf54f4b80"
   },
