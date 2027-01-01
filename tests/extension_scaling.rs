@@ -145,23 +145,37 @@ fn parse_within_budget(source: &str, options: &ParserOptions, runs: u32) -> Dura
 /// 4x the input. Linear costs about 4x the time; quadratic costs 16x, which
 /// is what every shape here measured before the fix.
 fn assert_linear(name: &str, options: &ParserOptions, shape: impl Fn(usize) -> String) {
+    assert_linear_between(SMALL, LARGE, name, options, shape);
+}
+
+/// [`assert_linear`] for other sizes. The farther they are apart, the clearer
+/// a cost shows that grows faster than the input but slower than its square.
+fn assert_linear_between(
+    small: usize,
+    large: usize,
+    name: &str,
+    options: &ParserOptions,
+    shape: impl Fn(usize) -> String,
+) {
+    let growth = u32::try_from(large / small).expect("a small factor");
     // One shape is timed at a time; the parses that only check output are
     // too short to disturb them.
-    let (small_source, large_source) = (shape(SMALL), shape(LARGE));
+    let (small_source, large_source) = (shape(small), shape(large));
     let estimate = timing::compare(
-        8.0,
-        4,
+        2.0 * f64::from(growth),
+        growth,
         |runs| parse_within_budget(&small_source, options, runs),
         || parse_within_budget(&large_source, options, 1),
     );
 
     assert!(
         estimate.large < SANITY,
-        "{name}: 128 KiB exceeded the {SANITY:?} bound. {estimate}"
+        "{name}: {large} bytes exceeded the {SANITY:?} bound. {estimate}"
     );
     assert!(
         estimate.is_within_bound(),
-        "{name}: {estimate}. Linear is about x4, quadratic about x16."
+        "{name}: {estimate}. Linear is about x{growth}, quadratic about x{}.",
+        growth * growth
     );
 }
 
@@ -319,6 +333,51 @@ fn lazy_definition_body_lines_cost_linear_time() {
     // answer. A `:` marker further down the document keeps the marker cache
     // from settling it.
     assert_linear("lazy lines", &definition_options(), definition_run);
+}
+
+#[test]
+fn script_spans_over_backtick_runs_cost_linear_time() {
+    // The search for a closer steps over code spans, and a run of a length
+    // that doesn't come again was searched for to the end of the paragraph.
+    // Runs of 1, 2, 3, ... backticks need many bytes, so the cost grew with
+    // the power of 1.5, and only distant sizes tell that from linear.
+    let options = ParserOptions {
+        superscript: true,
+        ..ParserOptions::gfm()
+    };
+    let run = |len: usize| "`".repeat(len);
+    let until = |bytes: usize, mut source: String, next: &dyn Fn(usize) -> String| {
+        let mut len = 2;
+        while source.len() < bytes {
+            source.push_str(&next(len));
+            len += 1;
+        }
+        (source, len)
+    };
+    assert_linear_between(SMALL, 16 * SMALL, "behind one marker", &options, |bytes| {
+        until(bytes, "^a ".into(), &|len| run(len) + " ").0
+    });
+    // The escaped backtick pairs with the one near the end for the first
+    // search only, which hides the second marker from it.
+    assert_linear_between(SMALL, 16 * SMALL, "hidden marker", &options, |bytes| {
+        let (source, len) = until(bytes, "^a \\` ^b ".into(), &|len| run(len) + " ");
+        source + " ` " + &run(len)
+    });
+    // Every search pairs the run behind its marker with one behind all other
+    // markers, and then meets the same code spans as the ones before.
+    assert_linear_between(SMALL, 16 * SMALL, "hidden markers", &options, |bytes| {
+        let (mut source, len) = until(bytes / 4, String::new(), &|len| {
+            format!("^a \\{} ", run(len))
+        });
+        for len in 2..len {
+            source.push_str(&run(len));
+            source.push(' ');
+        }
+        while source.len() < bytes {
+            source.push_str("`x` ");
+        }
+        source
+    });
 }
 
 #[test]

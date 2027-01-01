@@ -76,13 +76,13 @@ fn a_search_for_a_script_closer_leaves_code_spans_in_front_of_it_intact() {
         ..ParserOptions::default()
     };
     for (source, expected) in [
-        // The search passes the code span and then learns that no run of one
-        // backtick follows. That says nothing about the span behind it.
+        // The search steps over a code span and meets a run without a
+        // partner. The span is still one when the parse gets there.
         ("^a `x` ``b", "<p>^a <code>x</code> ``b</p>"),
         ("^a ~b `~` ``c", "<p>^a ~b <code>~</code> ``c</p>"),
-        // The run in the attribute pairs with the one near the end and hides
-        // the second `^` from the first search, which then learns about runs
-        // behind everything that the second search reads.
+        // To the first search, the run in the attribute pairs with the one
+        // near the end, which hides the second `^`. To the parse it is part
+        // of a tag, and the second `^` has a closer of its own.
         (
             "^a <i t=\"``\"> ^b `^` c^ `` ```",
             "<p>^a <i t=\"``\"> <sup>b <code>^</code> c</sup> `` ```</p>",
