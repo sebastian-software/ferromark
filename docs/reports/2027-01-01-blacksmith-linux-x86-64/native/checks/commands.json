@@ -1,0 +1,77 @@
+{
+  "workflow_origin": "The [Blacksmith benchmark run](https://github.com/sebastian-software/ferromark/actions/runs/53203508513) used an isolated committed checkout.",
+  "host_kind": "managed-runner",
+  "harness_revision": "7a20dbc7e4c01d39cc6ce284fe00cf5bcfefbd55",
+  "harness_tests": "57 tests passed",
+  "verify_before_timing": "run.py --verify-only passed on the default build before any timing",
+  "timed_windows": {
+    "main": 6372,
+    "checksums": "all passed; rechecked from samples.json"
+  },
+  "registry": {
+    "seed_lock": "benchmarks/native-comparison/Cargo.lock",
+    "seed_lock_sha256": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
+    "resolved_lock_sha256": "f232ac22d04bab286fdd768a9a0afcf3c6788e7eecc5aa254890bbdbd624becb",
+    "registry_packages": 49,
+    "identical_to_seed": true,
+    "added": [],
+    "removed": [],
+    "checksum_changed": []
+  },
+  "outputs_vs_reference": {
+    "reference": "2026-09-21-native-round-4",
+    "documents_compared": 57,
+    "only_in_this_run": [],
+    "only_in_reference": [],
+    "engines": {
+      "v2": {
+        "identical": 57,
+        "different": []
+      },
+      "ox-content": {
+        "identical": 57,
+        "different": []
+      },
+      "v1": {
+        "identical": 57,
+        "different": []
+      },
+      "md4c": {
+        "identical": 57,
+        "different": []
+      },
+      "pulldown-cmark": {
+        "identical": 57,
+        "different": []
+      },
+      "bun": {
+        "identical": 57,
+        "different": []
+      }
+    },
+    "classification_changes": []
+  },
+  "source_audit": {
+    "v1": {
+      "checked_files": 35,
+      "mismatches": 0
+    },
+    "v2": {
+      "checked_files": 211,
+      "mismatches": 0
+    },
+    "bun": {
+      "checked_files": 7448,
+      "mismatches": 0
+    },
+    "md4c": {
+      "checked_files": 10,
+      "mismatches": 0
+    },
+    "ox-content": {
+      "checked_files": 446,
+      "mismatches": 0
+    }
+  },
+  "hypervisor_steal_during_timing": 3.67532205009464e-05
+}

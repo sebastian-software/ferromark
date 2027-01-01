@@ -143,7 +143,11 @@ the addons train on all of these (#694), and the musl addons for their own tripl
 (#693). Across the 57
 broad documents, parsing and rendering is 1.12 times as fast as before on the M1
 and 1.09 to 1.10 times on x86-64, or 1.18 and 1.11 to 1.16 times with the defaults
-of the Node package. On the M1, rendering to JSX is 3.8 times as fast.
+of the Node package. On the M1, rendering to JSX is 3.8 times as fast. The
+[campaign of January 2027](reports/2027-01-01-blacksmith-trials/README.md) measured
+the result against the current versions of all 20 comparisons: Ferromark is 1.17 to
+1.23 times as fast as OX-Content's native core with fresh calls, and further ahead
+of every other library.
 
 ## Next questions
 

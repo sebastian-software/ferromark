@@ -1,0 +1,754 @@
+[
+  {
+    "group": "All-six HTML agreement (14 cases)",
+    "count": 14,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8134071221628302,
+      "v1": 0.5119172357146254,
+      "md4c": 0.19533721181905112,
+      "pulldown-cmark": 0.3378022848167766,
+      "bun": 0.3244287226324632
+    }
+  },
+  {
+    "group": "Configurable-five HTML agreement (50 cases)",
+    "count": 50,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4162516770792424,
+      "md4c": 0.2515649554391909,
+      "pulldown-cmark": 0.3350624496528045,
+      "bun": 0.2879915307221703
+    }
+  },
+  {
+    "group": "All 57 native workloads (output differences included)",
+    "count": 57,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.820852037940046,
+      "v1": 0.4109474461359831,
+      "md4c": 0.25039288135384913,
+      "pulldown-cmark": 0.3340989294469055,
+      "bun": 0.2883587004115517
+    }
+  },
+  {
+    "group": "comments (five-engine agreement)",
+    "count": 11,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.532976105296443,
+      "md4c": 0.20237059290713225,
+      "pulldown-cmark": 0.4039124917145728,
+      "bun": 0.3628797844547722
+    }
+  },
+  {
+    "group": "comments (all workloads)",
+    "count": 12,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.7940031345551525,
+      "v1": 0.5292458602726301,
+      "md4c": 0.20735581079360096,
+      "pulldown-cmark": 0.4087848509173073,
+      "bun": 0.3663263881071286
+    }
+  },
+  {
+    "group": "encyclopedia (five-engine agreement)",
+    "count": 8,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.2657026430474753,
+      "md4c": 0.21103961708698712,
+      "pulldown-cmark": 0.2763366493121987,
+      "bun": 0.22543160242045815
+    }
+  },
+  {
+    "group": "encyclopedia (all workloads)",
+    "count": 12,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8076016854490382,
+      "v1": 0.287843233046745,
+      "md4c": 0.2189938487083024,
+      "pulldown-cmark": 0.2699085262500727,
+      "bun": 0.22708926334845875
+    }
+  },
+  {
+    "group": "plain-prose (five-engine agreement)",
+    "count": 4,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4727779030843288,
+      "md4c": 0.20136557689868864,
+      "pulldown-cmark": 0.21597688430894635,
+      "bun": 0.2502755651059739
+    }
+  },
+  {
+    "group": "plain-prose (all workloads)",
+    "count": 4,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8878711409004436,
+      "v1": 0.4727779030843288,
+      "md4c": 0.20136557689868864,
+      "pulldown-cmark": 0.21597688430894635,
+      "bun": 0.2502755651059739
+    }
+  },
+  {
+    "group": "readme (five-engine agreement)",
+    "count": 2,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.44943122021933596,
+      "md4c": 0.30920770160655714,
+      "pulldown-cmark": 0.39209625432862394,
+      "bun": 0.32239937558639836
+    }
+  },
+  {
+    "group": "readme (all workloads)",
+    "count": 2,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8077241151385456,
+      "v1": 0.44943122021933596,
+      "md4c": 0.30920770160655714,
+      "pulldown-cmark": 0.39209625432862394,
+      "bun": 0.32239937558639836
+    }
+  },
+  {
+    "group": "reference (five-engine agreement)",
+    "count": 4,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4703360571955113,
+      "md4c": 0.3469326411784304,
+      "pulldown-cmark": 0.47330555930313956,
+      "bun": 0.35341349739610306
+    }
+  },
+  {
+    "group": "reference (all workloads)",
+    "count": 4,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8764527143267955,
+      "v1": 0.4703360571955113,
+      "md4c": 0.3469326411784304,
+      "pulldown-cmark": 0.47330555930313956,
+      "bun": 0.35341349739610306
+    }
+  },
+  {
+    "group": "syntax-guard (all workloads)",
+    "count": 1,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.7398973622963975,
+      "v1": 0.3739886621821767,
+      "md4c": 0.18302367195993385,
+      "pulldown-cmark": 0.5460201934019036,
+      "bun": 0.4902686000074978
+    }
+  },
+  {
+    "group": "technical-docs (five-engine agreement)",
+    "count": 21,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.41075587397673086,
+      "md4c": 0.29006975813278124,
+      "pulldown-cmark": 0.3279024911707091,
+      "bun": 0.27373335675925736
+    }
+  },
+  {
+    "group": "technical-docs (all workloads)",
+    "count": 22,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8266307028137886,
+      "v1": 0.4119082021527759,
+      "md4c": 0.2913077780466425,
+      "pulldown-cmark": 0.3292702007745509,
+      "bun": 0.27546259437749154
+    }
+  },
+  {
+    "group": "commonmark (five-engine agreement)",
+    "count": 12,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.3219706663300425,
+      "md4c": 0.20776436949187013,
+      "pulldown-cmark": 0.25454315069991634,
+      "bun": 0.23342606501042765
+    }
+  },
+  {
+    "group": "commonmark (all workloads)",
+    "count": 17,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8215677864227957,
+      "v1": 0.32851148183418133,
+      "md4c": 0.21245767396145615,
+      "pulldown-cmark": 0.2669546393777821,
+      "bun": 0.2431040434480517
+    }
+  },
+  {
+    "group": "gfm (shared subset) (five-engine agreement)",
+    "count": 38,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4514181912190439,
+      "md4c": 0.267230261760653,
+      "pulldown-cmark": 0.3654430969171615,
+      "bun": 0.30774379554086234
+    }
+  },
+  {
+    "group": "gfm (shared subset) (all workloads)",
+    "count": 40,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8205480336878416,
+      "v1": 0.4519719390303078,
+      "md4c": 0.2685007720356285,
+      "pulldown-cmark": 0.3675243082170176,
+      "bun": 0.3100579936054012
+    }
+  },
+  {
+    "group": "<512 B (five-engine agreement)",
+    "count": 10,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.5210448394415022,
+      "md4c": 0.19122537387301858,
+      "pulldown-cmark": 0.40840541373187234,
+      "bun": 0.3567680457388046
+    }
+  },
+  {
+    "group": "<512 B (all workloads)",
+    "count": 12,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.7763069455020574,
+      "v1": 0.504246424935106,
+      "md4c": 0.1961453246871341,
+      "pulldown-cmark": 0.4230662841215277,
+      "bun": 0.370348103252643
+    }
+  },
+  {
+    "group": "512 B\u20132 KiB (five-engine agreement)",
+    "count": 9,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.38802731480754343,
+      "md4c": 0.24785028627959355,
+      "pulldown-cmark": 0.32028033539570383,
+      "bun": 0.2721342064240719
+    }
+  },
+  {
+    "group": "512 B\u20132 KiB (all workloads)",
+    "count": 9,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8053413052288165,
+      "v1": 0.38802731480754343,
+      "md4c": 0.24785028627959355,
+      "pulldown-cmark": 0.32028033539570383,
+      "bun": 0.2721342064240719
+    }
+  },
+  {
+    "group": "2\u20138 KiB (five-engine agreement)",
+    "count": 15,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.3517513981035989,
+      "md4c": 0.26782083467271417,
+      "pulldown-cmark": 0.30698459305628667,
+      "bun": 0.2596248556694923
+    }
+  },
+  {
+    "group": "2\u20138 KiB (all workloads)",
+    "count": 15,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8181009985704404,
+      "v1": 0.3517513981035989,
+      "md4c": 0.26782083467271417,
+      "pulldown-cmark": 0.30698459305628667,
+      "bun": 0.2596248556694923
+    }
+  },
+  {
+    "group": "8\u201332 KiB (five-engine agreement)",
+    "count": 9,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.44709554411917196,
+      "md4c": 0.3352548964011595,
+      "pulldown-cmark": 0.3770544202886979,
+      "bun": 0.3082861747110109
+    }
+  },
+  {
+    "group": "8\u201332 KiB (all workloads)",
+    "count": 9,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8523740891955295,
+      "v1": 0.44709554411917196,
+      "md4c": 0.3352548964011595,
+      "pulldown-cmark": 0.3770544202886979,
+      "bun": 0.3082861747110109
+    }
+  },
+  {
+    "group": "32\u2013128 KiB (five-engine agreement)",
+    "count": 7,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.43253482813279337,
+      "md4c": 0.2293359891013517,
+      "pulldown-cmark": 0.2773516764509806,
+      "bun": 0.2609840393512486
+    }
+  },
+  {
+    "group": "32\u2013128 KiB (all workloads)",
+    "count": 12,
+    "mode": "fresh",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8595247726682418,
+      "v1": 0.39865779430782283,
+      "md4c": 0.23790171283817801,
+      "pulldown-cmark": 0.2764723953388119,
+      "bun": 0.25429404219439866
+    }
+  },
+  {
+    "group": "All-six HTML agreement (14 cases)",
+    "count": 14,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.9375521453673563,
+      "v1": 0.5243088911390115,
+      "md4c": 0.16531256047015916,
+      "pulldown-cmark": 0.29904195791271315,
+      "bun": 0.2628007153652074
+    }
+  },
+  {
+    "group": "Configurable-five HTML agreement (50 cases)",
+    "count": 50,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4315795014846047,
+      "md4c": 0.2393901211558055,
+      "pulldown-cmark": 0.32439747843305566,
+      "bun": 0.2661793506894942
+    }
+  },
+  {
+    "group": "All 57 native workloads (output differences included)",
+    "count": 57,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8666335197892366,
+      "v1": 0.4264852048955778,
+      "md4c": 0.23837484744616622,
+      "pulldown-cmark": 0.3237802775185087,
+      "bun": 0.2671050142106982
+    }
+  },
+  {
+    "group": "comments (five-engine agreement)",
+    "count": 11,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.5318692431344038,
+      "md4c": 0.16263599389809408,
+      "pulldown-cmark": 0.3450464902260981,
+      "bun": 0.27637113954696374
+    }
+  },
+  {
+    "group": "comments (all workloads)",
+    "count": 12,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.9475542104654056,
+      "v1": 0.5296977515798305,
+      "md4c": 0.16866843580423171,
+      "pulldown-cmark": 0.3525066925889267,
+      "bun": 0.2818012935661354
+    }
+  },
+  {
+    "group": "encyclopedia (five-engine agreement)",
+    "count": 8,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.27568095367038015,
+      "md4c": 0.2077384935151239,
+      "pulldown-cmark": 0.2747388460949073,
+      "bun": 0.21514676343912648
+    }
+  },
+  {
+    "group": "encyclopedia (all workloads)",
+    "count": 12,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8223975759483954,
+      "v1": 0.2992343931454398,
+      "md4c": 0.2171898766165566,
+      "pulldown-cmark": 0.27007774830744524,
+      "bun": 0.22181295588558864
+    }
+  },
+  {
+    "group": "plain-prose (five-engine agreement)",
+    "count": 4,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.5253790547161276,
+      "md4c": 0.20407480347733173,
+      "pulldown-cmark": 0.21716159055879744,
+      "bun": 0.24849733244600605
+    }
+  },
+  {
+    "group": "plain-prose (all workloads)",
+    "count": 4,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8954424768328951,
+      "v1": 0.5253790547161276,
+      "md4c": 0.20407480347733173,
+      "pulldown-cmark": 0.21716159055879744,
+      "bun": 0.24849733244600605
+    }
+  },
+  {
+    "group": "readme (five-engine agreement)",
+    "count": 2,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4697516374089176,
+      "md4c": 0.31195173730546655,
+      "pulldown-cmark": 0.396097422170296,
+      "bun": 0.31426945528056954
+    }
+  },
+  {
+    "group": "readme (all workloads)",
+    "count": 2,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8133377443217481,
+      "v1": 0.4697516374089176,
+      "md4c": 0.31195173730546655,
+      "pulldown-cmark": 0.396097422170296,
+      "bun": 0.31426945528056954
+    }
+  },
+  {
+    "group": "reference (five-engine agreement)",
+    "count": 4,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4833638626646406,
+      "md4c": 0.34761870968370123,
+      "pulldown-cmark": 0.4753193493945011,
+      "bun": 0.3522951474550964
+    }
+  },
+  {
+    "group": "reference (all workloads)",
+    "count": 4,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8759027323711879,
+      "v1": 0.4833638626646406,
+      "md4c": 0.34761870968370123,
+      "pulldown-cmark": 0.4753193493945011,
+      "bun": 0.3522951474550964
+    }
+  },
+  {
+    "group": "syntax-guard (all workloads)",
+    "count": 1,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.9658296601005683,
+      "v1": 0.41103204056075765,
+      "md4c": 0.14061638661011686,
+      "pulldown-cmark": 0.4632024359302719,
+      "bun": 0.3524093126299358
+    }
+  },
+  {
+    "group": "technical-docs (five-engine agreement)",
+    "count": 21,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4290755144753361,
+      "md4c": 0.2896723252945642,
+      "pulldown-cmark": 0.32950785126097537,
+      "bun": 0.2675910140614839
+    }
+  },
+  {
+    "group": "technical-docs (all workloads)",
+    "count": 22,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8434208376234292,
+      "v1": 0.4296016458341641,
+      "md4c": 0.2907545300915297,
+      "pulldown-cmark": 0.3305753179756502,
+      "bun": 0.26912960249056794
+    }
+  },
+  {
+    "group": "commonmark (five-engine agreement)",
+    "count": 12,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.34179215728743173,
+      "md4c": 0.2065100130923402,
+      "pulldown-cmark": 0.2540237860221528,
+      "bun": 0.2257340750847489
+    }
+  },
+  {
+    "group": "commonmark (all workloads)",
+    "count": 17,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8470017425672056,
+      "v1": 0.3480498563155882,
+      "md4c": 0.20862614386608888,
+      "pulldown-cmark": 0.26484171084991964,
+      "bun": 0.23411119885643875
+    }
+  },
+  {
+    "group": "gfm (shared subset) (five-engine agreement)",
+    "count": 38,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.464568626214952,
+      "md4c": 0.2508238853545928,
+      "pulldown-cmark": 0.35044130274145113,
+      "bun": 0.28039980038316137
+    }
+  },
+  {
+    "group": "gfm (shared subset) (all workloads)",
+    "count": 40,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.875114205671293,
+      "v1": 0.46495994034887383,
+      "md4c": 0.252269298450723,
+      "pulldown-cmark": 0.3526448888204843,
+      "bun": 0.28249936628415206
+    }
+  },
+  {
+    "group": "<512 B (five-engine agreement)",
+    "count": 10,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.5151113140199929,
+      "md4c": 0.1505049154592227,
+      "pulldown-cmark": 0.345020508172743,
+      "bun": 0.26668773228939174
+    }
+  },
+  {
+    "group": "<512 B (all workloads)",
+    "count": 12,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.945827593184059,
+      "v1": 0.5047940257127953,
+      "md4c": 0.15621177584794385,
+      "pulldown-cmark": 0.3612417039171436,
+      "bun": 0.2791458424747539
+    }
+  },
+  {
+    "group": "512 B\u20132 KiB (five-engine agreement)",
+    "count": 9,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.410547895734766,
+      "md4c": 0.24160262728907606,
+      "pulldown-cmark": 0.31367483600840584,
+      "bun": 0.25481449891225105
+    }
+  },
+  {
+    "group": "512 B\u20132 KiB (all workloads)",
+    "count": 9,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8379492552566392,
+      "v1": 0.410547895734766,
+      "md4c": 0.24160262728907606,
+      "pulldown-cmark": 0.31367483600840584,
+      "bun": 0.25481449891225105
+    }
+  },
+  {
+    "group": "2\u20138 KiB (five-engine agreement)",
+    "count": 15,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.3654183597897385,
+      "md4c": 0.2681383018186479,
+      "pulldown-cmark": 0.31039556119977907,
+      "bun": 0.2541006907477911
+    }
+  },
+  {
+    "group": "2\u20138 KiB (all workloads)",
+    "count": 15,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8324404792105486,
+      "v1": 0.3654183597897385,
+      "md4c": 0.2681383018186479,
+      "pulldown-cmark": 0.31039556119977907,
+      "bun": 0.2541006907477911
+    }
+  },
+  {
+    "group": "8\u201332 KiB (five-engine agreement)",
+    "count": 9,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4649059742018006,
+      "md4c": 0.33751495858113245,
+      "pulldown-cmark": 0.37948486785413327,
+      "bun": 0.30713659049605035
+    }
+  },
+  {
+    "group": "8\u201332 KiB (all workloads)",
+    "count": 9,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8590210516307215,
+      "v1": 0.4649059742018006,
+      "md4c": 0.33751495858113245,
+      "pulldown-cmark": 0.37948486785413327,
+      "bun": 0.30713659049605035
+    }
+  },
+  {
+    "group": "32\u2013128 KiB (five-engine agreement)",
+    "count": 7,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "v1": 0.4639981107578137,
+      "md4c": 0.23150095160964657,
+      "pulldown-cmark": 0.2786693626084408,
+      "bun": 0.25802213452206596
+    }
+  },
+  {
+    "group": "32\u2013128 KiB (all workloads)",
+    "count": 12,
+    "mode": "reuse",
+    "speed_relative_to_v2": {
+      "v2": 1.0,
+      "ox-content": 0.8620827007078423,
+      "v1": 0.42159453917668704,
+      "md4c": 0.23948520423734587,
+      "pulldown-cmark": 0.2781259364674436,
+      "bun": 0.25379581248883637
+    }
+  }
+]

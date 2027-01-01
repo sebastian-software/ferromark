@@ -1,0 +1,188 @@
+{
+ "trial": 3,
+ "revision": "7a20dbc7e4c01d39cc6ce284fe00cf5bcfefbd55",
+ "machine": "Apple M5 Pro (Virtual), 24 GB RAM, macOS 26.6.1",
+ "run": "https://github.com/sebastian-software/ferromark/actions/runs/53203508513",
+ "figures": [
+  {
+   "id": "pulldown-cmark",
+   "label": "pulldown-cmark",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 2.9931254244228835,
+   "reuse": 3.0885142469582187
+  },
+  {
+   "id": "md4c",
+   "label": "md4c",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 52,
+   "fresh": 3.9937237616065624,
+   "reuse": 4.19507347655812
+  },
+  {
+   "id": "bun",
+   "label": "Bun MD",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 56,
+   "fresh": 3.467902992255058,
+   "reuse": 3.7438458538677164
+  },
+  {
+   "id": "ox-content",
+   "label": "OX-Content",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 16,
+   "fresh": 1.2182463510836026,
+   "reuse": 1.1538902859921663
+  },
+  {
+   "id": "markdown-rs",
+   "label": "markdown-rs",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 86.44048527282432,
+   "reuse": 99.67055172488185
+  },
+  {
+   "id": "comrak",
+   "label": "Comrak",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 5.931102783109687,
+   "reuse": 6.8470056097782095
+  },
+  {
+   "id": "cmark",
+   "label": "cmark",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 7.6415120303966955,
+   "reuse": 8.869104687008992
+  },
+  {
+   "id": "cmark-gfm",
+   "label": "cmark-gfm",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 7.984119924663782,
+   "reuse": 9.23139706634396
+  },
+  {
+   "id": "goldmark",
+   "label": "Goldmark",
+   "runtime": "Native",
+   "documents": 57,
+   "agreeingDocuments": 56,
+   "fresh": 8.867090349971434,
+   "reuse": 10.301028119318767
+  },
+  {
+   "id": "marked",
+   "label": "marked",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 10.466994938778402,
+   "reuse": 15.82965233243307
+  },
+  {
+   "id": "markdown-it",
+   "label": "markdown-it",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 56,
+   "fresh": 9.411282825859386,
+   "reuse": 13.985196006432865
+  },
+  {
+   "id": "remark",
+   "label": "remark / unified",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 56,
+   "fresh": 144.09844225985728,
+   "reuse": 218.53610471220293
+  },
+  {
+   "id": "micromark",
+   "label": "micromark",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 56,
+   "fresh": 121.6305153984811,
+   "reuse": 185.28864781849086
+  },
+  {
+   "id": "showdown",
+   "label": "Showdown",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 31,
+   "fresh": 62.44288311889571,
+   "reuse": 94.32338522054737
+  },
+  {
+   "id": "commonmark",
+   "label": "commonmark.js",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 57,
+   "fresh": 6.273877575229575,
+   "reuse": 9.69619024172934
+  },
+  {
+   "id": "remarkable",
+   "label": "Remarkable",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 44,
+   "fresh": 5.3700754358765375,
+   "reuse": 8.202960005569912
+  },
+  {
+   "id": "satteri",
+   "label": "Sätteri",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 55,
+   "fresh": 1.5590896231232807,
+   "reuse": 2.349829772759799
+  },
+  {
+   "id": "md4x-napi",
+   "label": "MD4X",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 41,
+   "fresh": 2.0855589442724436,
+   "reuse": 3.146866606204268
+  },
+  {
+   "id": "ox-content-napi",
+   "label": "OX-Content",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 13,
+   "fresh": 1.4924065048168749,
+   "reuse": 2.2552105153986584
+  },
+  {
+   "id": "tanstack-markdown",
+   "label": "TanStack Markdown",
+   "runtime": "Node.js",
+   "documents": 57,
+   "agreeingDocuments": 31,
+   "fresh": 6.591284918830588,
+   "reuse": 10.010517077976125
+  }
+ ]
+}
