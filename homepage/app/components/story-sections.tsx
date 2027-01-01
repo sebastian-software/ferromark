@@ -93,9 +93,9 @@ export function Inside() {
       title="Why it is this fast—and why it stays fast."
       lead={
         <p>
-          Contiguous arena memory, hardware SIMD byte scanning, linear-time guards, and seven measured
-          optimization rounds where bit-identical output was verified before timing. Select any
-          stage below to trace a document through the engine.
+          Contiguous arena memory, hardware SIMD byte scanning, linear-time guards, and seven
+          measured optimization rounds where bit-identical output was verified before timing. Select
+          any stage below to trace a document through the engine.
         </p>
       }
     >
