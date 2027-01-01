@@ -16,6 +16,11 @@ def percent(ratio):
     return f'{(ratio - 1) * 100:+.1f}%'
 
 
+def label(feature):
+    """Mark the one option that is on by default, whose probe switches it off."""
+    return f'`{feature}` switched off' if feature == 'parser.allow_link_refs' else f'`{feature}`'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('results', type=Path)
@@ -27,8 +32,10 @@ def main():
     index = {(r['feature'], r['workload'], r['target_bytes'], r['mode']): r
              for r in rows if r['group'] == 'feature'}
     lines = ['# Feature timing matrix', '',
-             'Every percentage is `(enabled time / disabled time - 1) × 100`, using',
-             'the median of paired ratios. Positive values mean more time. The primary',
+             'Every percentage is `(changed time / baseline time - 1) × 100`, using',
+             'the median of paired ratios. Positive values mean more time. Changed means',
+             'the option is enabled. `parser.allow_link_refs` is on by default, so its row',
+             'measures switching it off. The primary',
              'stage is parse-only for parser options and render-only for renderer options.',
              'Plain prose reveals idle checks; active probes repeat feature syntax. Their',
              'different output is intentional and is not an optimization comparison.', '',
@@ -42,10 +49,8 @@ def main():
         values = [percent(index[feature, workload, size, mode]['on_over_off'])
                   for workload in ('plain', 'active') for size in (300, 4096, 65536)]
         values.append(percent(index[feature, 'active', 4096, 'reuse']['on_over_off']))
-        lines.append('| `' + feature + '` | ' + ' | '.join(values) + ' |')
-    lines += ['', '`highlight` and `soft_break` are currently ignored by the renderer;',
-              'their variation is a control, not evidence of implemented functionality.',
-              '`source_spans` changes even plain-prose HTML. All other plain-probe',
+        lines.append(f'| {label(feature)} | ' + ' | '.join(values) + ' |')
+    lines += ['', '`source_spans` changes even plain-prose HTML. All other plain-probe',
               'equality results are recorded rather than assumed.', '']
     (args.output / 'FEATURES.md').write_text('\n'.join(lines))
 
@@ -56,7 +61,7 @@ def main():
              'of per-document paired median ratios. Exact configurations are in the corpus.', '',
              '| Candidate | Document group | Count | Fresh time ratio | Reused time ratio | Identical HTML / AST |',
              '| --- | --- | ---: | ---: | ---: | ---: |']
-    for feature in ('commonmark', 'gfm-spec', 'comments', 'article', 'docs'):
+    for feature in ('commonmark', 'gfm-spec', 'ffm', 'comments', 'article', 'docs'):
         for group in ('comments', 'technical-docs', 'readme', 'reference', 'encyclopedia', 'plain-prose'):
             subset = [r for r in rows if r['group'] == 'profile' and r['feature'] == feature and r['workload'] == group]
             if not subset:
@@ -78,10 +83,11 @@ def main():
     (args.output / 'PROFILES.md').write_text('\n'.join(lines) + '\n')
 
     lines = ['# Active-probe scaling', '',
-             'Enabled primary-stage time divided by original input bytes. These are',
+             'Primary-stage time with the changed option divided by original input bytes.',
+             'Every option is enabled, except where its row says otherwise. These are',
              'repeated syntax shapes at three sizes, not proofs of worst-case complexity.',
-             'Frontmatter has a fixed prefix and TOC a single marker; those shapes differ',
-             'from the features repeated throughout a document. Blank/escaped/near-miss',
+             'Frontmatter has a fixed prefix; that shape differs from the features',
+             'repeated throughout a document. Blank/escaped/near-miss',
              'and adversarial inputs need separate studies before complexity claims.', '',
              '| Feature | ~300 B ns/B | ~4 KiB ns/B | ~64 KiB ns/B | 64 KiB / 4 KiB time per byte |',
              '| --- | ---: | ---: | ---: | ---: |']
@@ -89,7 +95,7 @@ def main():
         mode = 'parse' if feature.startswith('parser.') else 'render'
         values = [index[feature, 'active', size, mode]['on_ns'] / index[feature, 'active', size, mode]['byte_count']
                   for size in (300, 4096, 65536)]
-        lines.append(f"| `{feature}` | {values[0]:.3f} | {values[1]:.3f} | {values[2]:.3f} | {values[2]/values[1]:.2f}× |")
+        lines.append(f"| {label(feature)} | {values[0]:.3f} | {values[1]:.3f} | {values[2]:.3f} | {values[2]/values[1]:.2f}× |")
     (args.output / 'SCALING.md').write_text('\n'.join(lines) + '\n')
     print(args.output)
 

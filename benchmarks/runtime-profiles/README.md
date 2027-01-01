@@ -22,19 +22,24 @@ unit, and `target-cpu=generic`. The runtime worker is adapted from the existing
 checked protocol and checksum validation. No application logging, file reads,
 JSON parsing, or IPC is inside the timed interval.
 
+The worker knows every public option of the current core, and the tests compare
+both, so an option the core adds or removes has to be handled here in the same
+change. An older revision can lack some of those options. Delete them from a copy
+of the worker and pass that copy as `--worker-source FILE`. Cases and profiles that
+use a missing option stop the run, so leave them out with `--filter REGEX`.
+
 ## Workloads and comparisons
 
-- **36 feature toggles:** parser and renderer options at approximately 300 B,
+- **46 feature toggles:** parser and renderer options at approximately 300 B,
   4 KiB, and 64 KiB, each on plain prose and repeated active syntax. Actual byte
   lengths are recorded; complete syntax blocks are never truncated to hit a size.
-  Frontmatter occurs only once; heading probes use ordinary application-owned
-  heading data for application-owned navigation.
+  Frontmatter occurs only once.
   These are mechanism probes, not representative frequency estimates.
 - **Malformed frontmatter:** a valid opener with no closing delimiter, at all
   three sizes. The full input remains ordinary Markdown.
 - **13 mixed documents:** four authored comment shapes, five unchanged project
   documents, and four Wikipedia-derived inputs, 37 B to 113,609 B. Selection is
-  fixed in `make_cases.py` before timing. Five profile recipes run on each input.
+  fixed in `make_cases.py` before timing. Six profile recipes run on each input.
 - **Four profile ablations:** broader parser options versus selected use-case
   options on the exact same input, requiring identical HTML and AST. Renderer
   policy stays identical. These isolate the cost of unused parser extensions.
@@ -42,8 +47,8 @@ JSON parsing, or IPC is inside the timed interval.
 The comparison recipes are defined in `make_cases.py`; unspecified fields use
 the explicit CommonMark parser and renderer profiles. Dependencies such as
 `tables`, `table_colgroup`, `heading_ids`, and code annotation syntax are enabled
-on both sides when needed to isolate an individual toggle. `gfm` is preset
-metadata, not a substitute for the individual syntax flags.
+on both sides when needed to isolate an individual toggle. The `ffm` recipe uses
+the syntax of `ParserOptions::ffm()`; a test keeps the two equal.
 
 These are candidate recipes, not new public presets. Their output requirements
 must be chosen before comparing performance: turning off tables or link handling
@@ -77,8 +82,8 @@ added or averaged as if they were the same API lifecycle. Arena capacity from
 verification is reserved memory, not a global-allocation or peak-RSS measurement.
 
 Before timing, all four lifecycles must produce identical HTML and AST for each
-configuration. Every active feature probe must change HTML, except explicitly
-identified no-op fields. Same-output ablations and malformed-frontmatter controls
+configuration. Every active feature probe must change HTML. The one exception,
+`image_alt_content`, must change only the AST. Same-output ablations and malformed-frontmatter controls
 must preserve exact HTML and AST across configurations. Plain probes record
 equality; options such as `source_spans` legitimately affect even plain prose.
 This is a measurement integrity check, not an independent conformance oracle.
@@ -91,7 +96,8 @@ post-timing output checks must match. Renderer-toggle parse-only controls run at
 
 `summary.json` and CSV report the median of paired **on/off time ratios**,
 absolute median nanoseconds, pair ranges, and separate round medians. Above 1
-means more time with the option enabled; below 1 means less time. Active probes
+means more time with the option enabled; below 1 means less time. For
+`allow_link_refs`, which is on by default, `on` means switched off. Active probes
 often produce different ASTs or different amounts of HTML, so their ratios are
 cost observations, not same-output optimization wins. Profile rows compare with
 strict CommonMark; the `commonmark` self-comparison is an explicit noise control.
