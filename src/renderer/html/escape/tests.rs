@@ -40,17 +40,18 @@ fn reference(s: &str, replacement: fn(char) -> Option<&'static str>) -> String {
 }
 
 /// Runs `s` through the loop this target picks and through the eight-byte
-/// loop, which other targets use for every length.
+/// loop, which other targets use for every length. Both must stop at `end`
+/// and write `expected` up to there.
 ///
 /// Both start without spare capacity, so they grow the output on the way.
-fn check_loops<N: NeedleSet>(s: &str, expected: &str) {
+fn check_loops<N: NeedleSet>(s: &str, end: usize, expected: &str) {
     for (path, escape) in [
         ("chosen", escape::<N> as fn(&mut String, &str) -> usize),
         ("words", escape_words::<N>),
     ] {
         let mut out = String::from("é:");
         out.shrink_to_fit();
-        assert_eq!(escape(&mut out, s), s.len(), "{path}: {s:?}");
+        assert_eq!(escape(&mut out, s), end, "{path}: {s:?}");
         assert_eq!(out.strip_prefix("é:"), Some(expected), "{path}: {s:?}");
     }
 }
@@ -60,7 +61,11 @@ fn check(s: &str) {
     let mut actual = String::new();
     write_escaped_into(&mut actual, s);
     assert_eq!(actual, text, "text escape: {s:?}");
-    check_loops::<Text>(s, &text);
+    check_loops::<Text>(s, s.len(), &text);
+
+    let scheme = s.find("://").unwrap_or(s.len());
+    let in_front = reference(&s[..scheme], text_replacement);
+    check_loops::<TextUntilScheme>(s, scheme, &in_front);
 
     let mut url = String::new();
     write_url_escaped_into(&mut url, s);
@@ -70,7 +75,7 @@ fn check(s: &str) {
     let mut actual = String::new();
     write_attribute_escaped_into(&mut actual, s);
     assert_eq!(actual, attribute, "attribute escape: {s:?}");
-    check_loops::<Attribute>(s, &attribute);
+    check_loops::<Attribute>(s, s.len(), &attribute);
 }
 
 #[test]
@@ -318,6 +323,29 @@ mod vector {
 fn text_and_attribute_classifiers_match_their_needles_in_every_lane() {
     assert_classifiers_match::<Text>(|byte| text_replacement(byte.into()).is_some());
     assert_classifiers_match::<Attribute>(|byte| attribute_replacement(byte.into()).is_some());
+    assert_classifiers_match::<TextUntilScheme>(|byte| {
+        byte == b':' || text_replacement(byte.into()).is_some()
+    });
+}
+
+#[test]
+fn colons_end_the_pass_only_in_front_of_two_slashes() {
+    // Near misses and real schemes at every offset of every length, so the
+    // three bytes straddle each block and word edge and the end of the
+    // string. The long tail adds the loop with the wide step.
+    for piece in [
+        ":", "::", ":/", ":/:", "://", ":///", ":://", ":/://", "&://", "://://", "é://",
+    ] {
+        for before in 0..=70 {
+            for after in (0..=20).chain([300]) {
+                check(&format!(
+                    "{}{piece}{}",
+                    "x".repeat(before),
+                    "y".repeat(after)
+                ));
+            }
+        }
+    }
 }
 
 #[test]

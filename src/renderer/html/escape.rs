@@ -103,6 +103,52 @@ impl NeedleSet for Text {
     }
 }
 
+/// [`Text`] plus `:`, ending the pass in front of the first `://`.
+///
+/// The default autolink patterns need `://`, so the escaper that reads every
+/// text node anyway can also answer whether a URL scan is due.
+struct TextUntilScheme;
+
+impl NeedleSet for TextUntilScheme {
+    const REPLACEMENTS: &'static [Replacement; 256] = {
+        static TABLE: [Replacement; 256] = {
+            let mut table = TEXT_REPLACEMENTS;
+            // Every other `:` is copied like the text around it.
+            table[b':' as usize] = Replacement::verbatim(b':');
+            table
+        };
+        &TABLE
+    };
+
+    #[inline]
+    fn word_mask(word: u64) -> u64 {
+        text_mask(word) | has_zero(word ^ splat(b':'))
+    }
+
+    #[cfg(target_arch = "aarch64")]
+    const NIBBLES: &'static NibbleTables = &NibbleTables {
+        // `:` is in the row of `<` and `>` and adds its own low nibble.
+        low: [
+            0, 0, 0x01, 0, 0, 0, 0x01, 0x01, 0, 0, 0x02, 0, 0x02, 0, 0x02, 0,
+        ],
+        high: Text::NIBBLES.high,
+    };
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(unsafe_code)]
+    #[inline]
+    fn flag_lanes(v: nibble::Vector) -> nibble::Vector {
+        use std::arch::x86_64::*;
+        // SAFETY: as for `Text`.
+        unsafe { _mm_or_si128(Text::flag_lanes(v), _mm_cmpeq_epi8(v, _mm_set1_epi8(0x3A))) }
+    }
+
+    #[inline]
+    fn stops_at(bytes: &[u8], at: usize) -> bool {
+        bytes[at] == b':' && bytes.get(at + 1..at + 3) == Some(b"//")
+    }
+}
+
 /// [`Text`] plus the line endings, which attribute values keep as references.
 struct Attribute;
 
@@ -152,6 +198,13 @@ impl NeedleSet for Attribute {
 #[inline]
 pub(super) fn write_escaped_into(out: &mut String, s: &str) {
     escape::<Text>(out, s);
+}
+
+/// Escapes `s` up to its first `://`, and returns that position or the length
+/// of `s` if it has none.
+#[inline]
+pub(super) fn write_escaped_until_scheme(out: &mut String, s: &str) -> usize {
+    escape::<TextUntilScheme>(out, s)
 }
 
 /// Escapes attribute values, including line endings, directly into the output.

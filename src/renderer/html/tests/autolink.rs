@@ -1,6 +1,8 @@
 use crate::allocator::Allocator;
+use crate::ast::Node;
 use crate::parser::Parser;
-use crate::renderer::html::{HtmlRenderer, HtmlRendererOptions};
+use crate::renderer::html::escape::{write_escaped_into, write_url_escaped_into};
+use crate::renderer::html::{HtmlRenderer, HtmlRendererOptions, find_autolink_ranges};
 
 #[test]
 fn test_autolink_enabled_by_default() {
@@ -379,4 +381,88 @@ fn test_autolink_keeps_non_ascii_iri_paths() {
     });
     let html = renderer.render(&doc);
     insta::assert_snapshot!(html);
+}
+
+/// What the renderer writes for one text node, built from the public matcher:
+/// find the ranges first, then write the text around them.
+fn reference_text(text: &str) -> String {
+    let mut out = String::new();
+    let mut cursor = 0;
+    for range in find_autolink_ranges(text, &["http://", "https://"]) {
+        write_escaped_into(&mut out, &text[cursor..range.start]);
+        let url = &text[range.clone()];
+        out.push_str("<a href=\"");
+        write_url_escaped_into(&mut out, url);
+        out.push_str("\" target=\"_blank\" rel=\"noopener noreferrer\">");
+        write_escaped_into(&mut out, url);
+        out.push_str("</a>");
+        cursor = range.end;
+    }
+    write_escaped_into(&mut out, &text[cursor..]);
+    out
+}
+
+#[test]
+fn links_found_while_escaping_match_the_standalone_matcher() {
+    // The escaper has written everything in front of `://` by the time it is
+    // found, including the `http` that belongs to the link. Random sequences
+    // of these pieces put schemes at the start of a node, behind other
+    // schemes, behind word characters and replacements, and at its end.
+    const PIECES: [&str; 24] = [
+        "http://",
+        "https://",
+        "http",
+        "https",
+        "HTTP",
+        "hTTps",
+        "ftp",
+        "h",
+        "s",
+        "://",
+        "://",
+        "://",
+        ":",
+        "/",
+        ".",
+        "example.com",
+        "x",
+        " ",
+        "(",
+        ")",
+        "'",
+        "é",
+        "。",
+        "ordinary words in between ",
+    ];
+    let mut state = 0x9E37_79B9_7F4A_7C15u64;
+    let mut links = 0;
+    let mut renderer = HtmlRenderer::new();
+    for round in 0..10_000 {
+        let mut source = String::new();
+        for _ in 0..1 + round % 12 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            source.push_str(PIECES[(state % PIECES.len() as u64) as usize]);
+        }
+        let allocator = Allocator::new();
+        let doc = Parser::new(&allocator, &source).parse().unwrap();
+        let mut expected = String::new();
+        for block in &doc.children {
+            let Node::Paragraph(paragraph) = block else {
+                panic!("{source:?} is not a paragraph");
+            };
+            expected.push_str("<p>");
+            for inline in &paragraph.children {
+                let Node::Text(text) = inline else {
+                    panic!("{source:?} is not plain text");
+                };
+                expected.push_str(&reference_text(text.value));
+            }
+            expected.push_str("</p>\n");
+        }
+        links += expected.matches("<a ").count();
+        assert_eq!(renderer.render(&doc), expected, "{source:?}");
+    }
+    assert!(links > 2_000, "only {links} links");
 }
