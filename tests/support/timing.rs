@@ -106,7 +106,8 @@ impl TimingEstimate {
         self.ratio < self.bound
     }
 
-    /// Whether further rounds could not change the answer, or had their chance.
+    /// Whether the comparison has enough evidence to stop, or has used up its
+    /// rounds.
     fn is_settled(&self) -> bool {
         if self.is_within_bound() {
             self.rounds.len() >= CONFIRMED_ROUNDS || self.median_round_ratio() < self.bound
