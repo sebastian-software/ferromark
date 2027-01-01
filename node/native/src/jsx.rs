@@ -8,7 +8,7 @@ use ferromark::{
     JsxModuleOptions, JsxRenderHooks, JsxRenderer, JsxRendererOptions, OutlineOptions, Parser,
 };
 use ferromark_transforms::TransformContext;
-use napi::bindgen_prelude::{Error, Result, Status};
+use napi::bindgen_prelude::{Error, Result, Status, Uint32Array};
 use napi_derive::napi;
 use self_cell::self_cell;
 
@@ -79,14 +79,6 @@ pub struct RenderCodeBlockResult {
 }
 
 #[napi(object)]
-pub struct JsxSourceMapping {
-    pub generated_line: u32,
-    pub generated_column: u32,
-    pub source_line: u32,
-    pub source_column: u32,
-}
-
-#[napi(object)]
 #[derive(Clone)]
 pub struct JsxHeading {
     pub level: u32,
@@ -115,7 +107,11 @@ pub struct JsxResult {
     pub front_matter_span: Option<SourceRange>,
     pub front_matter_kind: Option<String>,
     pub omitted_title_heading_span: Option<SourceRange>,
-    pub mappings: Vec<JsxSourceMapping>,
+    /// Internal to the `ferromark` facade: generated line, generated column,
+    /// source line, and source column of each mapping, one after the other.
+    /// The facade builds the public objects, because creating hundreds of them
+    /// from native code costs more time than the compilation.
+    pub mappings: Uint32Array,
 }
 
 /// Metadata available after preparation without rendering the JSX body.
@@ -890,14 +886,17 @@ fn render_parsed(
         omitted_title_heading_span: output.omitted_title_heading.map(range),
         mappings: output
             .mappings
-            .into_iter()
-            .map(|item| JsxSourceMapping {
-                generated_line: item.generated_line,
-                generated_column: item.generated_column,
-                source_line: item.source_line,
-                source_column: item.source_column,
+            .iter()
+            .flat_map(|item| {
+                [
+                    item.generated_line,
+                    item.generated_column,
+                    item.source_line,
+                    item.source_column,
+                ]
             })
-            .collect(),
+            .collect::<Vec<_>>()
+            .into(),
     }))
 }
 
