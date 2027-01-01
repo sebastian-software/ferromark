@@ -6,6 +6,7 @@ use napi::bindgen_prelude::{Error, Result, Status};
 use napi_derive::napi;
 
 use crate::jsx::SourceRange;
+use crate::output::OutputText;
 
 #[napi(object)]
 #[derive(Default)]
@@ -24,7 +25,7 @@ pub struct TextRange {
     pub end: u32,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct TextSection {
     pub heading: String,
     pub level: u32,
@@ -33,12 +34,14 @@ pub struct TextSection {
     pub heading_span: Option<SourceRange>,
     pub source_span: Option<SourceRange>,
     pub text_range: TextRange,
-    pub text: String,
+    #[napi(ts_type = "string")]
+    pub text: OutputText,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct TextExtraction {
-    pub text: String,
+    #[napi(ts_type = "string")]
+    pub text: OutputText,
     pub sections: Vec<TextSection>,
     pub omitted_title_heading_span: Option<SourceRange>,
 }
@@ -53,7 +56,7 @@ pub(crate) fn extract(
         rendering,
     });
     Ok(TextExtraction {
-        text: extracted.text,
+        text: extracted.text.into(),
         sections: extracted
             .sections
             .into_iter()
@@ -69,7 +72,7 @@ pub(crate) fn extract(
                         start: output_offset(section.text_range.start)?,
                         end: output_offset(section.text_range.end)?,
                     },
-                    text: section.text,
+                    text: section.text.into(),
                 })
             })
             .collect::<Result<Vec<_>>>()?,

@@ -5,6 +5,7 @@ use napi::bindgen_prelude::{Error, Result, Status};
 use napi_derive::napi;
 
 use crate::jsx::{ParsedJsxDocument, SourceRange};
+use crate::output::OutputText;
 
 #[napi(object)]
 pub struct ProjectMarkdownOptions {
@@ -24,9 +25,10 @@ pub struct MarkdownProjectionDiagnostic {
     pub end: u32,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct MarkdownProjectionResult {
-    pub markdown: String,
+    #[napi(ts_type = "string")]
+    pub markdown: OutputText,
     pub diagnostics: Vec<MarkdownProjectionDiagnostic>,
     pub omitted_title_heading_span: Option<SourceRange>,
 }
@@ -62,7 +64,7 @@ pub(crate) fn project_markdown(
             )
             .map_err(|error| Error::new(Status::InvalidArg, error.to_string()))?;
         Ok(MarkdownProjectionResult {
-            markdown: result.markdown,
+            markdown: result.markdown.into(),
             diagnostics: result
                 .diagnostics
                 .into_iter()

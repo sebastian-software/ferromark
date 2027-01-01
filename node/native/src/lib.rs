@@ -7,7 +7,7 @@ pub mod input;
 pub mod jsx;
 pub mod jsx_compiler;
 mod options;
-mod output;
+pub mod output;
 pub mod packed;
 pub mod plugins;
 pub mod projection;
@@ -17,7 +17,7 @@ use std::collections::HashMap;
 
 use crate::input::Utf8Input;
 use crate::options::{CoreOptions, addon_defaults};
-use crate::output::js_string;
+use crate::output::{OutputText, js_string};
 use ferromark::{
     AbbreviationOptions, Allocator, HeadingIdPlanner, HtmlRenderHooks, HtmlRenderer, Parser,
     ParserOptions,
@@ -561,9 +561,10 @@ pub struct Heading {
     pub text: String,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct TransformResult {
-    pub html: String,
+    #[napi(ts_type = "string")]
+    pub html: OutputText,
     pub headings: Vec<Heading>,
     pub front_matter: Option<String>,
 }
@@ -747,7 +748,7 @@ pub(crate) fn render_document_with_hooks<H: HtmlRenderHooks>(
         None => renderer.render(&document),
     };
     Ok(TransformResult {
-        html,
+        html: html.into(),
         headings,
         front_matter,
     })
@@ -773,7 +774,7 @@ pub fn transform(
     render_document(markdown.try_as_str()?, core_options(options)?, None, true)
 }
 
-#[napi(catch_unwind)]
+#[napi(catch_unwind, ts_return_type = "string")]
 pub fn to_html_with_renderer(
     #[napi(ts_arg_type = "string | Uint8Array")] markdown: Utf8Input,
     options: Option<Options>,
@@ -781,7 +782,7 @@ pub fn to_html_with_renderer(
         ts_arg_type = "(code: string, language: string | null | undefined, meta: string | null | undefined, block: CodeBlockStage) => string | CodeHookResult | null | undefined"
     )]
     renderer: crate::CodeCallback<'_>,
-) -> Result<String> {
+) -> Result<OutputText> {
     Ok(render_document(
         markdown.try_as_str()?,
         core_options(options)?,

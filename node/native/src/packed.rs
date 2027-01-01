@@ -43,6 +43,7 @@ use napi::{Env, JsString};
 use napi_derive::napi;
 
 use crate::input::Utf8Input;
+use crate::output::OutputText;
 use crate::{
     NativePassConfig, Options, TransformResult, TypographyConfig, core_options, html_buffer,
     js_string, render_document, render_one_shot,
@@ -230,7 +231,11 @@ pub fn transform_packed(
 
 /// Internal to the `ferromark` facade: `toHtmlWithRenderer` with packed
 /// options.
-#[napi(catch_unwind, js_name = "toHtmlWithRendererPacked")]
+#[napi(
+    catch_unwind,
+    js_name = "toHtmlWithRendererPacked",
+    ts_return_type = "string"
+)]
 #[allow(clippy::too_many_arguments)]
 pub fn to_html_with_renderer_packed(
     #[napi(ts_arg_type = "string | Uint8Array")] markdown: Utf8Input,
@@ -245,7 +250,7 @@ pub fn to_html_with_renderer_packed(
         ts_arg_type = "(code: string, language: string | null | undefined, meta: string | null | undefined, block: CodeBlockStage) => string | CodeHookResult | null | undefined"
     )]
     renderer: crate::CodeCallback<'_>,
-) -> Result<String> {
+) -> Result<OutputText> {
     let options = unpack(
         set,
         on,

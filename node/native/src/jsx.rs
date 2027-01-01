@@ -13,6 +13,7 @@ use napi_derive::napi;
 use self_cell::self_cell;
 
 use crate::code_callback::JsCodeHooks;
+use crate::output::OutputText;
 use crate::plugins::NativePlugins;
 
 use crate::{
@@ -54,10 +55,11 @@ pub struct JsxModuleSource {
     pub end: u32,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 #[derive(Clone)]
 pub struct JsxCodeBlock {
-    pub code: String,
+    #[napi(ts_type = "string")]
+    pub code: OutputText,
     pub language: Option<String>,
     pub meta: Option<String>,
 }
@@ -69,9 +71,10 @@ pub struct RenderCodeBlockInput {
     pub meta: Option<String>,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct RenderCodeBlockResult {
-    pub jsx: String,
+    #[napi(ts_type = "string")]
+    pub jsx: OutputText,
     pub language: Option<String>,
     pub title: Option<String>,
     pub label: Option<String>,
@@ -103,9 +106,10 @@ pub struct SourceRange {
     pub end: u32,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct JsxResult {
-    pub body: String,
+    #[napi(ts_type = "string")]
+    pub body: OutputText,
     pub esm: Vec<JsxModuleSource>,
     pub components: Vec<String>,
     pub elements: Vec<String>,
@@ -119,7 +123,7 @@ pub struct JsxResult {
 }
 
 /// Metadata available after preparation without rendering the JSX body.
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 #[derive(Clone)]
 pub struct JsxPreparedMetadata {
     pub esm: Vec<JsxModuleSource>,
@@ -132,18 +136,21 @@ pub struct JsxPreparedMetadata {
 }
 
 /// A version 3 source map for module code.
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct JsxModuleMap {
     pub version: u32,
     pub sources: Vec<String>,
-    pub sources_content: Vec<String>,
+    #[napi(ts_type = "Array<string>")]
+    pub sources_content: Vec<OutputText>,
     pub names: Vec<String>,
-    pub mappings: String,
+    #[napi(ts_type = "string")]
+    pub mappings: OutputText,
 }
 
-#[napi(object)]
+#[napi(object, object_from_js = false)]
 pub struct JsxModuleResult {
-    pub code: String,
+    #[napi(ts_type = "string")]
+    pub code: OutputText,
     pub map: JsxModuleMap,
     pub exports: Vec<String>,
     pub bindings: Vec<String>,
@@ -527,7 +534,7 @@ pub(crate) fn render_code_block_with_highlighter(
         return Err(error);
     }
     Ok(RenderCodeBlockResult {
-        jsx,
+        jsx: jsx.into(),
         language,
         title,
         label,
@@ -620,7 +627,7 @@ fn code_blocks(blocks: Vec<ferromark::JsxCodeBlock>) -> Vec<JsxCodeBlock> {
     blocks
         .into_iter()
         .map(|item| JsxCodeBlock {
-            code: item.value,
+            code: item.value.into(),
             language: item.language,
             meta: item.meta,
         })
@@ -648,7 +655,7 @@ struct CodeBlocksCollector {
 impl Visit<'_> for CodeBlocksCollector {
     fn visit_code_block(&mut self, code: &CodeBlock<'_>) {
         self.blocks.push(JsxCodeBlock {
-            code: code.value.to_owned(),
+            code: code.value.to_owned().into(),
             language: code.lang.map(str::to_owned),
             meta: code.meta.map(str::to_owned),
         });
@@ -847,13 +854,18 @@ fn render_parsed(
         }
         let output = result.map_err(|error| Error::new(Status::InvalidArg, error.to_string()))?;
         return Ok(Compiled::Module(JsxModuleResult {
-            code: output.code,
+            code: output.code.into(),
             map: JsxModuleMap {
                 version: 3,
                 sources: output.map.sources,
-                sources_content: output.map.sources_content,
+                sources_content: output
+                    .map
+                    .sources_content
+                    .into_iter()
+                    .map(Into::into)
+                    .collect(),
                 names: Vec::new(),
-                mappings: output.map.mappings,
+                mappings: output.map.mappings.into(),
             },
             exports: output.exports,
             bindings: output.bindings,
@@ -870,7 +882,7 @@ fn render_parsed(
         return Err(error);
     }
     Ok(Compiled::Body(JsxResult {
-        body: output.body,
+        body: output.body.into(),
         esm: output
             .esm
             .into_iter()
