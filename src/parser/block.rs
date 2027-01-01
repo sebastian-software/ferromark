@@ -187,15 +187,17 @@ impl<'a> Parser<'a> {
         } else if let Some(end) = line_end_hint {
             // The line is already bounded, so the guard only has to ask
             // whether a pipe lives inside it.
-            if memchr(b'|', &bytes[start..end]).is_some() && self.try_parse_table() {
-                return self.parse_table(start);
+            if memchr(b'|', &bytes[start..end]).is_some()
+                && let Some(head) = self.try_parse_table()
+            {
+                return self.parse_table(start, head);
             }
             Some(line_terminator_end(bytes, end))
         } else {
             match memchr3(b'|', b'\n', b'\r', &bytes[start..]) {
                 Some(off) if bytes[start + off] == b'|' => {
-                    if self.try_parse_table() {
-                        return self.parse_table(start);
+                    if let Some(head) = self.try_parse_table() {
+                        return self.parse_table(start, head);
                     }
                     // The pipe stopped the scan short of the terminator;
                     // finishing the line from there keeps this to one pass

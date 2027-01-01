@@ -10,43 +10,56 @@ use super::table_cell_source::{
 use super::whitespace;
 use crate::parser::error::ParseResult;
 
+/// The first two rows of a table, as [`Parser::try_parse_table`] found them.
+#[derive(Clone, Copy)]
+pub(super) struct TableHead {
+    header_end: usize,
+    /// Start and end of the delimiter row.
+    delimiter: (usize, usize),
+    columns: usize,
+}
+
 impl<'a> Parser<'a> {
-    /// Returns true when the next two lines look like a GFM table header.
+    /// Finds the header and delimiter rows of a GFM table in the next two
+    /// lines.
     ///
     /// Table detection sits behind a cheap `|` guard in block dispatch, but it
     /// still runs on many prose lines containing pipes. Peek the first two
     /// lines directly with `memchr` and inspect slices in place instead of
     /// collecting `lines().take(2)` into a temporary `Vec`.
-    pub(super) fn try_parse_table(&self) -> bool {
+    pub(super) fn try_parse_table(&self) -> Option<TableHead> {
         let bytes = self.source.as_bytes();
         let p0 = self.position;
         let nl0 = line_end(bytes, p0);
         if nl0 == bytes.len() {
-            return false;
+            return None;
         }
         // `nl0` already located the header line's terminator, so the
         // delimiter line starts one two-byte step past it.
         let p1 = self.skip_line_comments_from(line_terminator_end(bytes, nl0));
         if p1 >= bytes.len() {
-            return false;
+            return None;
         }
         let nl1 = line_end(bytes, p1);
 
         let first_line = whitespace::trim(&self.source[p0..nl0]);
-        if memchr(b'|', first_line.as_bytes()).is_none() {
-            return false;
-        }
+        memchr(b'|', first_line.as_bytes())?;
 
         // Second line must be the delimiter row (contains | and -)
         let second_line = whitespace::trim(&self.source[p1..nl1]);
         if memchr(b'|', second_line.as_bytes()).is_none()
             || memchr(b'-', second_line.as_bytes()).is_none()
         {
-            return false;
+            return None;
         }
 
         let header_cells = Self::table_header_cells(self.options.merged_table_cells, first_line);
-        header_cells > 0 && Self::table_delimiter_cells(second_line) == Some(header_cells)
+        (header_cells > 0 && Self::table_delimiter_cells(second_line) == Some(header_cells))
+            .then_some(TableHead {
+                header_end: nl0,
+                delimiter: (p1, nl1),
+                columns: header_cells,
+            })
     }
 
     /// The cells a trimmed header line contributes, counting horizontal
@@ -54,7 +67,7 @@ impl<'a> Parser<'a> {
     pub(super) fn table_header_cells(merged_table_cells: bool, line: &'a str) -> usize {
         if merged_table_cells {
             Self::table_row_cells_with_spans(line)
-                .map(|(_, _, _, span)| span)
+                .map(|(_, span)| span)
                 .sum()
         } else {
             Self::table_row_cells(line).count()
@@ -72,22 +85,25 @@ impl<'a> Parser<'a> {
         Some(cells)
     }
 
-    pub(super) fn parse_table(&mut self, start: usize) -> ParseResult<Option<Node<'a>>> {
-        let mut align: Vec<'a, AlignKind> = self.allocator.new_vec();
-
-        // Parse header row
+    pub(super) fn parse_table(
+        &mut self,
+        start: usize,
+        head: TableHead,
+    ) -> ParseResult<Option<Node<'a>>> {
         let header_start = self.position;
-        let header_line = self.consume_line();
-        self.position = self.skip_line_comments_from(self.position);
+        let header_line = &self.source[header_start..head.header_end];
+        let (delimiter_start, delimiter_end) = head.delimiter;
+        self.position = line_terminator_end(self.source.as_bytes(), delimiter_end);
 
-        // Parse delimiter row to get alignment
-        let delimiter_line = self.consume_line();
-        for cell in Self::table_row_cells(delimiter_line) {
+        // The delimiter row holds the alignment of every column.
+        let column_count = head.columns;
+        let mut align: Vec<'a, AlignKind> = self.allocator.new_vec_with_capacity(column_count);
+        for cell in Self::table_row_cells(&self.source[delimiter_start..delimiter_end]) {
             if let Some(alignment) = delimiter_alignment(cell) {
                 align.push(alignment);
             }
         }
-        let column_count = align.len();
+        debug_assert_eq!(align.len(), column_count);
 
         // Build the table AST directly instead of first collecting row slices
         // into short-lived heap Vecs. Each consumed source line is parsed into
@@ -167,35 +183,22 @@ impl<'a> Parser<'a> {
         // each discarded backing buffer live until the arena is dropped.
         let mut cells: Vec<'a, TableCell<'a>> = self.allocator.new_vec_with_capacity(column_count);
         let line_end = line_start + line.len();
+        // Most rows hold no autolink, and one look at the row is cheaper than
+        // one at every cell.
+        let may_autolink = self.may_hold_autolink(line);
         let mut logical_columns = 0;
         if merged {
-            for (cell_content, cell_start, cell_end, requested_span) in
-                Self::table_row_cells_with_spans(line)
-            {
+            for (cell, requested_span) in Self::table_row_cells_with_spans(line) {
                 if logical_columns >= column_count {
                     break;
                 }
                 let colspan = requested_span.min(column_count - logical_columns);
-                cells.push(self.parse_table_cell(
-                    cell_content,
-                    line_start,
-                    cell_start,
-                    cell_end,
-                    colspan,
-                )?);
+                cells.push(self.parse_table_cell(&cell, line_start, colspan, may_autolink)?);
                 logical_columns += colspan;
             }
         } else {
-            for (cell_content, cell_start, cell_end) in
-                Self::table_row_cells_with_offsets(line).take(column_count)
-            {
-                cells.push(self.parse_table_cell(
-                    cell_content,
-                    line_start,
-                    cell_start,
-                    cell_end,
-                    1,
-                )?);
+            for cell in Self::table_row_cells_with_offsets(line).take(column_count) {
+                cells.push(self.parse_table_cell(&cell, line_start, 1, may_autolink)?);
                 logical_columns += 1;
             }
         }
@@ -215,28 +218,34 @@ impl<'a> Parser<'a> {
 
     fn parse_table_cell(
         &self,
-        cell_content: &'a str,
+        cell: &RowCell<'a>,
         line_start: usize,
-        cell_start: usize,
-        cell_end: usize,
         colspan: usize,
+        may_autolink: bool,
     ) -> ParseResult<TableCell<'a>> {
-        let cell_content = unescape_table_pipes(self.allocator, cell_content);
-        let cell_children = if let Some(source_map) = &cell_content.source_map {
-            let mut children = self.parse_inline_block(cell_content.content, 0)?;
-            let source_offset = (line_start + cell_start) as u32;
+        let source_start = line_start + cell.start;
+        let parse = |content, offset| {
+            if may_autolink {
+                self.parse_inline_block(content, offset)
+            } else {
+                self.parse_inline_block_without_autolinks(content, offset)
+            }
+        };
+        let children = if cell.has_escaped_pipe {
+            let (content, source_map) = unescape_table_pipes(self.allocator, cell.content);
+            let mut children = parse(content, 0)?;
             for child in &mut children {
-                remap_table_cell_inline_spans(child, source_offset, source_map);
+                remap_table_cell_inline_spans(child, source_start as u32, &source_map);
             }
             children
         } else {
-            self.parse_inline_block(cell_content.content, line_start + cell_start)?
+            parse(cell.content, source_start)?
         };
         Ok(TableCell {
-            children: cell_children,
+            children,
             span: Span::new(
-                (line_start + cell_start) as u32,
-                (line_start + cell_end) as u32,
+                source_start as u32,
+                (source_start + cell.content.len()) as u32,
             ),
             colspan,
         })
@@ -247,12 +256,10 @@ impl<'a> Parser<'a> {
     /// Leading/trailing pipes are syntax delimiters, not empty cells in this
     /// parser's table model, so they are stripped once before splitting.
     pub(super) fn table_row_cells(line: &'a str) -> impl Iterator<Item = &'a str> {
-        Self::table_row_cells_with_offsets(line).map(|(cell, _, _)| cell)
+        Self::table_row_cells_with_offsets(line).map(|cell| cell.content)
     }
 
-    fn table_row_cells_with_offsets(
-        line: &'a str,
-    ) -> impl Iterator<Item = (&'a str, usize, usize)> {
+    fn table_row_cells_with_offsets(line: &'a str) -> impl Iterator<Item = RowCell<'a>> {
         let (trimmed, trimmed_start) = whitespace::trim_with_leading(line);
         let mut content_start = trimmed_start;
         let mut content_end = trimmed_start + trimmed.len();
@@ -278,21 +285,23 @@ impl<'a> Parser<'a> {
             }
 
             let mut search_start = cell_start;
+            let mut has_escaped_pipe = false;
             while let Some(relative) = memchr(b'|', &bytes[search_start..]) {
                 let pipe = search_start + relative;
                 if !is_escaped_table_pipe(bytes, pipe) {
                     let raw = &content[cell_start..pipe];
-                    let (cell, start, end) = trim_cell(raw, content_start + cell_start);
+                    let cell = trim_cell(raw, content_start + cell_start, has_escaped_pipe);
                     cell_start = pipe + 1;
-                    return Some((cell, start, end));
+                    return Some(cell);
                 }
+                has_escaped_pipe = true;
                 search_start = pipe + 1;
             }
 
             let raw = &content[cell_start..];
-            let (cell, start, end) = trim_cell(raw, content_start + cell_start);
+            let cell = trim_cell(raw, content_start + cell_start, has_escaped_pipe);
             cell_start = bytes.len() + 1;
-            Some((cell, start, end))
+            Some(cell)
         })
     }
 
@@ -300,9 +309,7 @@ impl<'a> Parser<'a> {
     /// horizontal spans. A terminal run is kept intact so `value ||` can
     /// express a span even though the final pipe is also the usual row
     /// boundary marker.
-    fn table_row_cells_with_spans(
-        line: &'a str,
-    ) -> impl Iterator<Item = (&'a str, usize, usize, usize)> {
+    fn table_row_cells_with_spans(line: &'a str) -> impl Iterator<Item = (RowCell<'a>, usize)> {
         let (trimmed, trimmed_start) = whitespace::trim_with_leading(line);
         let mut content_start = trimmed_start;
         let mut content_end = trimmed_start + trimmed.len();
@@ -338,11 +345,12 @@ impl<'a> Parser<'a> {
             }
 
             let mut search_start = cell_start;
+            let mut has_escaped_pipe = false;
             while let Some(relative) = memchr(b'|', &bytes[search_start..]) {
                 let pipe = search_start + relative;
                 if !is_escaped_table_pipe(bytes, pipe) {
                     let raw = &content[cell_start..pipe];
-                    let (cell, start, end) = trim_cell(raw, content_start + cell_start);
+                    let cell = trim_cell(raw, content_start + cell_start, has_escaped_pipe);
                     let mut pipe_count = 1;
                     while pipe + pipe_count < bytes.len()
                         && bytes[pipe + pipe_count] == b'|'
@@ -358,23 +366,36 @@ impl<'a> Parser<'a> {
                     } else {
                         pipe + pipe_count
                     };
-                    return Some((cell, start, end, pipe_count));
+                    return Some((cell, pipe_count));
                 }
+                has_escaped_pipe = true;
                 search_start = pipe + 1;
             }
 
             let raw = &content[cell_start..];
-            let (cell, start, end) = trim_cell(raw, content_start + cell_start);
+            let cell = trim_cell(raw, content_start + cell_start, has_escaped_pipe);
             cell_start = bytes.len() + 1;
-            Some((cell, start, end, 1))
+            Some((cell, 1))
         })
     }
 }
 
-fn trim_cell(cell: &str, offset: usize) -> (&str, usize, usize) {
-    let (trimmed, leading) = whitespace::trim_with_leading(cell);
-    let start = offset + leading;
-    (trimmed, start, start + trimmed.len())
+/// One cell of a row, trimmed.
+struct RowCell<'a> {
+    content: &'a str,
+    /// Where `content` starts in the row.
+    start: usize,
+    /// Whether `content` holds a `\|`.
+    has_escaped_pipe: bool,
+}
+
+fn trim_cell(raw: &str, offset: usize, has_escaped_pipe: bool) -> RowCell<'_> {
+    let (content, leading) = whitespace::trim_with_leading(raw);
+    RowCell {
+        content,
+        start: offset + leading,
+        has_escaped_pipe,
+    }
 }
 
 fn delimiter_alignment(cell: &str) -> Option<AlignKind> {
@@ -394,4 +415,45 @@ fn delimiter_alignment(cell: &str) -> Option<AlignKind> {
         (false, true) => AlignKind::Right,
         (false, false) => AlignKind::None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    // Test fixtures deliberately use owned formatting outside parser hot paths.
+    #![allow(clippy::disallowed_macros)]
+
+    use super::super::table_cell_source::is_escaped_table_pipe;
+    use crate::parser::Parser;
+
+    #[test]
+    fn cells_know_whether_they_hold_an_escaped_pipe() {
+        let mut escaped = 0;
+        for prefix_len in 0..=70 {
+            for backslashes in 0..=5 {
+                for end in ["", "|", " \\| end", " 日本語 \\| 🙂", "||", "\\\\|x"] {
+                    let row = format!(
+                        "| {}{}|{end} | b\\|c",
+                        "x".repeat(prefix_len),
+                        "\\".repeat(backslashes)
+                    );
+                    let check = |content: &str, has_escaped_pipe| {
+                        let bytes = content.as_bytes();
+                        let expected = (0..bytes.len())
+                            .any(|at| bytes[at] == b'|' && is_escaped_table_pipe(bytes, at));
+                        assert_eq!(has_escaped_pipe, expected, "{content:?} in {row:?}");
+                        usize::from(expected)
+                    };
+                    for cell in Parser::table_row_cells_with_offsets(&row) {
+                        assert_eq!(&row[cell.start..][..cell.content.len()], cell.content);
+                        escaped += check(cell.content, cell.has_escaped_pipe);
+                    }
+                    for (cell, _) in Parser::table_row_cells_with_spans(&row) {
+                        assert_eq!(&row[cell.start..][..cell.content.len()], cell.content);
+                        escaped += check(cell.content, cell.has_escaped_pipe);
+                    }
+                }
+            }
+        }
+        assert!(escaped > 1_000, "{escaped}");
+    }
 }

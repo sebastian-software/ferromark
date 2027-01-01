@@ -107,6 +107,27 @@ impl<'a> Parser<'a> {
         Ok(children)
     }
 
+    /// [`Self::parse_inline_block`] for content that is known to hold no
+    /// autolink.
+    pub(super) fn parse_inline_block_without_autolinks(
+        &self,
+        content: &'a str,
+        offset: usize,
+    ) -> ParseResult<Vec<'a, Node<'a>>> {
+        if self.phase == super::ParsePhase::Definitions {
+            return Ok(self.allocator.new_vec());
+        }
+        self.parse_inline(content, offset)
+    }
+
+    /// Whether a part of `content` can hold an autolink, for callers that
+    /// parse the parts as blocks of their own.
+    pub(super) fn may_hold_autolink(&self, content: &str) -> bool {
+        self.options.autolinks
+            && self.phase != super::ParsePhase::Definitions
+            && gfm_autolink::holds_needle::<gfm_autolink::AnyScheme>(content.as_bytes())
+    }
+
     fn allows_mdx_text_expression(&self) -> bool {
         self.options.mdx
     }
