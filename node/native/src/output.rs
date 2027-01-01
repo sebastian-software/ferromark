@@ -2,8 +2,8 @@
 //!
 //! V8 stores a string as Latin-1 if every character fits, and as UTF-16
 //! otherwise. `napi_create_string_utf8` leaves both the choice and the
-//! decoding to V8, whose decoder costs more than parsing and rendering
-//! together once the HTML holds a single non-ASCII character. So the HTML is
+//! decoding to V8, whose decoder is slow from the first non-ASCII character
+//! on and can cost more than parsing and rendering together. So the HTML is
 //! decoded here, and N-API only copies the units V8 stores anyway:
 //!
 //! - ASCII is Latin-1 already.
