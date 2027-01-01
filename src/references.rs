@@ -116,9 +116,11 @@ impl<'a> ReferenceSnapshot<'a> {
     pub fn collect(&self, document: &Document<'_>, source: &str) -> Vec<DocumentReference> {
         let mut references = Vec::new();
         visit_references(document, source, false, |identity, reference| {
+            let original = self.originals.get(&identity);
+            let unchanged = original.is_some_and(|original| original.unchanged(&reference));
             let mut entry = reference.owned();
-            match self.originals.get(&identity) {
-                Some(original) if original.unchanged(&reference) => {
+            match original {
+                Some(original) if unchanged => {
                     entry.kind = original.kind;
                     entry.span = original.source_span;
                 }
@@ -162,7 +164,7 @@ impl BorrowedReference<'_> {
             && self.span == current.span
     }
 
-    fn owned(&self) -> DocumentReference {
+    fn owned(self) -> DocumentReference {
         DocumentReference {
             kind: self.kind,
             destination: if self.kind == ReferenceKind::MdxAttribute {
@@ -170,7 +172,7 @@ impl BorrowedReference<'_> {
             } else {
                 self.destination.to_owned()
             },
-            text: self.text.clone(),
+            text: self.text,
             title: self.title.map(str::to_owned),
             element: self.element.map(str::to_owned),
             attribute: self.attribute.map(str::to_owned),
@@ -324,6 +326,10 @@ impl<'a, F: FnMut(usize, BorrowedReference<'a>)> ReferenceVisitor<'_, 'a, F> {
                 index += 1;
             }
             let run = &children[start..index];
+            // A run without a link is ordinary text, as most runs are.
+            if run.iter().all(|node| matches!(node, Node::Text(_))) {
+                continue;
+            }
             let end = children
                 .get(index)
                 .map_or(source_end, |node| node.span().start);
