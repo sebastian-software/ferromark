@@ -43,9 +43,8 @@ def main():
                   for workload in ('plain', 'active') for size in (300, 4096, 65536)]
         values.append(percent(index[feature, 'active', 4096, 'reuse']['on_over_off']))
         lines.append('| `' + feature + '` | ' + ' | '.join(values) + ' |')
-    lines += ['', '`highlight` and `soft_break` are currently ignored by the renderer;',
-              'their variation is a control, not evidence of implemented functionality.',
-              '`source_spans` changes even plain-prose HTML. All other plain-probe',
+    lines += ['', '`allow_link_refs` is on by default, so its row compares reference links',
+              'switched off with the default. `source_spans` changes even plain-prose HTML. All other plain-probe',
               'equality results are recorded rather than assumed.', '']
     (args.output / 'FEATURES.md').write_text('\n'.join(lines))
 
@@ -56,7 +55,7 @@ def main():
              'of per-document paired median ratios. Exact configurations are in the corpus.', '',
              '| Candidate | Document group | Count | Fresh time ratio | Reused time ratio | Identical HTML / AST |',
              '| --- | --- | ---: | ---: | ---: | ---: |']
-    for feature in ('commonmark', 'gfm-spec', 'comments', 'article', 'docs'):
+    for feature in ('commonmark', 'gfm-spec', 'ffm', 'comments', 'article', 'docs'):
         for group in ('comments', 'technical-docs', 'readme', 'reference', 'encyclopedia', 'plain-prose'):
             subset = [r for r in rows if r['group'] == 'profile' and r['feature'] == feature and r['workload'] == group]
             if not subset:
@@ -80,8 +79,8 @@ def main():
     lines = ['# Active-probe scaling', '',
              'Enabled primary-stage time divided by original input bytes. These are',
              'repeated syntax shapes at three sizes, not proofs of worst-case complexity.',
-             'Frontmatter has a fixed prefix and TOC a single marker; those shapes differ',
-             'from the features repeated throughout a document. Blank/escaped/near-miss',
+             'Frontmatter has a fixed prefix; that shape differs from the features',
+             'repeated throughout a document. Blank/escaped/near-miss',
              'and adversarial inputs need separate studies before complexity claims.', '',
              '| Feature | ~300 B ns/B | ~4 KiB ns/B | ~64 KiB ns/B | 64 KiB / 4 KiB time per byte |',
              '| --- | ---: | ---: | ---: | ---: |']

@@ -26,6 +26,22 @@ impl Stage {
     }
 }
 
+/// Sets the boolean option called `$name`, and reports whether it is listed.
+///
+/// `test_runner.py` compares both lists with the public option structs, so an
+/// option the core adds or removes fails a check instead of a later study.
+macro_rules! set_flag {
+    ($options:ident, $name:expr, $value:expr; $($field:ident,)+) => {
+        match $name.as_str() {
+            $(stringify!($field) => {
+                $options.$field = $value.as_bool().expect("boolean option");
+                true
+            })+
+            _ => false,
+        }
+    };
+}
+
 struct Verified {
     html: String,
     ast: String,
@@ -54,39 +70,39 @@ impl Engine {
         let config = Self::config(path);
         let mut options = ParserOptions::commonmark();
         for (name, value) in config["parser"].as_object().expect("parser options") {
+            if set_flag!(options, name, value;
+                footnotes,
+                highlight,
+                inline_footnotes,
+                allow_link_refs,
+                task_lists,
+                tables,
+                merged_table_cells,
+                table_attributes,
+                image_attributes,
+                image_alt_content,
+                image_captions,
+                blockquote_attributions,
+                line_comments,
+                front_matter,
+                strikethrough,
+                insertions,
+                autolinks,
+                superscript,
+                subscript,
+                math,
+                definition_lists,
+                heading_attributes,
+                extended_attributes,
+                bracketed_spans,
+                guillemet_digraphs,
+                cjk_emphasis,
+                mdx,
+                mdx_compatible,
+            ) {
+                continue;
+            }
             match name.as_str() {
-                "gfm" => options.gfm = value.as_bool().expect("boolean option"),
-                #[cfg(feature = "optional-writing")]
-                "highlight" => options.highlight = value.as_bool().expect("boolean option"),
-                #[cfg(feature = "optional-writing")]
-                "inline_footnotes" => options.inline_footnotes = value.as_bool().expect("boolean option"),
-                #[cfg(feature = "optional-writing")]
-                "allow_link_refs" => options.allow_link_refs = value.as_bool().expect("boolean option"),
-                "footnotes" => options.footnotes = value.as_bool().expect("boolean option"),
-                "task_lists" => options.task_lists = value.as_bool().expect("boolean option"),
-                "tables" => options.tables = value.as_bool().expect("boolean option"),
-                "merged_table_cells" => {
-                    options.merged_table_cells = value.as_bool().expect("boolean option")
-                }
-                "table_attributes" => {
-                    options.table_attributes = value.as_bool().expect("boolean option")
-                }
-                "line_comments" => options.line_comments = value.as_bool().expect("boolean option"),
-                "front_matter" => options.front_matter = value.as_bool().expect("boolean option"),
-                "strikethrough" => options.strikethrough = value.as_bool().expect("boolean option"),
-                "autolinks" => options.autolinks = value.as_bool().expect("boolean option"),
-                "superscript" => options.superscript = value.as_bool().expect("boolean option"),
-                "subscript" => options.subscript = value.as_bool().expect("boolean option"),
-                "math" => options.math = value.as_bool().expect("boolean option"),
-                "definition_lists" => {
-                    options.definition_lists = value.as_bool().expect("boolean option")
-                }
-                "heading_attributes" => {
-                    options.heading_attributes = value.as_bool().expect("boolean option")
-                }
-                "wiki_links" => options.wiki_links = value.as_bool().expect("boolean option"),
-                "cjk_emphasis" => options.cjk_emphasis = value.as_bool().expect("boolean option"),
-                "mdx" => options.mdx = value.as_bool().expect("boolean option"),
                 "max_nesting_depth" => {
                     options.max_nesting_depth = value.as_u64().expect("depth") as usize
                 }
@@ -100,48 +116,28 @@ impl Engine {
         let config = Self::config(path);
         let mut options = HtmlRendererOptions::commonmark();
         for (name, value) in config["renderer"].as_object().expect("renderer options") {
+            if set_flag!(options, name, value;
+                xhtml,
+                sanitize,
+                disallow_raw_html,
+                convert_md_links,
+                code_annotations,
+                code_annotation_default_line_numbers,
+                autolink_urls,
+                autolink_target_blank,
+                link_target_blank,
+                semantic_footnotes,
+                heading_permalinks,
+                source_spans,
+                heading_ids,
+                callouts,
+                code_fence_metadata,
+                table_colgroup,
+                table_column_names,
+            ) {
+                continue;
+            }
             match name.as_str() {
-                "xhtml" => options.xhtml = value.as_bool().expect("boolean option"),
-                "highlight" => options.highlight = value.as_bool().expect("boolean option"),
-                "sanitize" => options.sanitize = value.as_bool().expect("boolean option"),
-                "disallow_raw_html" => {
-                    options.disallow_raw_html = value.as_bool().expect("boolean option")
-                }
-                "convert_md_links" => {
-                    options.convert_md_links = value.as_bool().expect("boolean option")
-                }
-                "code_annotations" => {
-                    options.code_annotations = value.as_bool().expect("boolean option")
-                }
-                "code_annotation_default_line_numbers" => {
-                    options.code_annotation_default_line_numbers =
-                        value.as_bool().expect("boolean option")
-                }
-                "autolink_urls" => options.autolink_urls = value.as_bool().expect("boolean option"),
-                "autolink_target_blank" => {
-                    options.autolink_target_blank = value.as_bool().expect("boolean option")
-                }
-                "link_target_blank" => {
-                    options.link_target_blank = value.as_bool().expect("boolean option")
-                }
-                "semantic_footnotes" => {
-                    options.semantic_footnotes = value.as_bool().expect("boolean option")
-                }
-                "heading_permalinks" => {
-                    options.heading_permalinks = value.as_bool().expect("boolean option")
-                }
-                "source_spans" => options.source_spans = value.as_bool().expect("boolean option"),
-                "heading_ids" => options.heading_ids = value.as_bool().expect("boolean option"),
-                "callouts" => options.callouts = value.as_bool().expect("boolean option"),
-                "code_fence_metadata" => {
-                    options.code_fence_metadata = value.as_bool().expect("boolean option")
-                }
-                "table_colgroup" => {
-                    options.table_colgroup = value.as_bool().expect("boolean option")
-                }
-                "table_column_names" => {
-                    options.table_column_names = value.as_bool().expect("boolean option")
-                }
                 "soft_break" => {
                     options.soft_break = value.as_str().expect("string option").to_owned().into()
                 }
@@ -228,11 +224,19 @@ impl Engine {
         let arena_capacity_bytes = allocator.allocated_bytes();
         let mut renderer = HtmlRenderer::with_options(self.html_options.clone());
         let html = renderer.render(&document);
-        Verified { html, ast, arena_capacity_bytes, children }
+        Verified {
+            html,
+            ast,
+            arena_capacity_bytes,
+            children,
+        }
     }
 
     fn render_retained(&mut self, source: &str, output: bool) -> Verified {
-        let allocator = self.retained_allocator.as_mut().expect("retained allocator");
+        let allocator = self
+            .retained_allocator
+            .as_mut()
+            .expect("retained allocator");
         let (html, ast, arena_capacity_bytes, children) = {
             let document = Parser::with_options(allocator, source, self.options.clone())
                 .parse()
@@ -248,7 +252,12 @@ impl Engine {
             (html, ast, arena_capacity_bytes, children)
         };
         allocator.reset();
-        Verified { html, ast: ast.unwrap_or_default(), arena_capacity_bytes, children }
+        Verified {
+            html,
+            ast: ast.unwrap_or_default(),
+            arena_capacity_bytes,
+            children,
+        }
     }
 
     fn verify_one(&mut self, index: usize) -> Verified {
@@ -282,7 +291,10 @@ impl Engine {
     }
 
     fn bench_reuse(&mut self, source: &str) -> usize {
-        let allocator = self.retained_allocator.as_mut().expect("retained allocator");
+        let allocator = self
+            .retained_allocator
+            .as_mut()
+            .expect("retained allocator");
         let result = {
             let document = Parser::with_options(allocator, black_box(source), self.options.clone())
                 .parse()
@@ -295,7 +307,10 @@ impl Engine {
     }
 
     fn bench_parse(&mut self, source: &str) -> usize {
-        let allocator = self.retained_allocator.as_mut().expect("retained allocator");
+        let allocator = self
+            .retained_allocator
+            .as_mut()
+            .expect("retained allocator");
         let children = {
             let document = Parser::with_options(allocator, black_box(source), self.options.clone())
                 .parse()
@@ -356,7 +371,11 @@ fn main() {
         .iter()
         .map(|path| -> &'static str {
             let bytes = std::fs::read(path).expect("read input");
-            Box::leak(String::from_utf8(bytes).expect("UTF-8 input").into_boxed_str())
+            Box::leak(
+                String::from_utf8(bytes)
+                    .expect("UTF-8 input")
+                    .into_boxed_str(),
+            )
         })
         .collect();
     let mut engine = Engine::new(&args[0], &args[1], sources);

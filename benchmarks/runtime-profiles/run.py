@@ -30,6 +30,8 @@ def check_effect(case, values):
     effect = case['expected_effect']
     if effect == 'html' and html_equal:
         raise AssertionError(f"{case['name']}: active probe did not change HTML")
+    if effect == 'ast' and (not html_equal or ast_equal):
+        raise AssertionError(f"{case['name']}: active probe must change only the AST")
     if effect == 'none' and (not html_equal or not ast_equal):
         raise AssertionError(f"{case['name']}: expected exact HTML and AST equality")
     return {'html_equal': html_equal, 'ast_equal': ast_equal}
