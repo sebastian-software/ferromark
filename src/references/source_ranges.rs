@@ -26,11 +26,10 @@ struct Mapping {
     linear: bool,
 }
 
+/// Source ranges of the bare links in `run`, which consists of text nodes and
+/// at least one bare link. The entries of text nodes are `None`.
 pub(super) fn resolve_run(source: &str, run: &[Node<'_>], end: u32) -> Vec<Option<Span>> {
     let mut spans = vec![None; run.len()];
-    if !run.iter().any(|node| bare_link_text(node).is_some()) {
-        return spans;
-    }
     let start = run[0].span().start as usize;
     let end = match run.last() {
         Some(Node::Text(text)) => text.span.end,
