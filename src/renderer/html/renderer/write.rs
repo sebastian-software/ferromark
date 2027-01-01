@@ -12,7 +12,8 @@ use smallvec::SmallVec;
 use super::super::abbreviation::write_abbreviations_into_with_boundaries;
 use super::super::autolink::{find_autolink_match, find_default_http_autolink_match};
 use super::super::escape::{
-    write_attribute_escaped_into, write_escaped_into, write_url_escaped_into,
+    write_attribute_escaped_into, write_escaped_into, write_escaped_until_scheme,
+    write_url_escaped_into,
 };
 use super::super::heading::{
     HEADING_PERMALINK_CLASS, collect_heading_text_into, heading_has_permalink_marker,
@@ -118,41 +119,11 @@ impl HtmlRenderer {
             return;
         };
         if index.is_default_http() {
-            let Some(mut next_match) = find_default_http_autolink_match(s, 0) else {
-                write_escaped_into(&mut self.output, s);
-                return;
-            };
-            let target_blank = self.options.autolink_target_blank;
-            let sanitize = self.options.sanitize;
-            let out = &mut self.output;
-            let mut cursor = 0usize;
-            loop {
-                let (match_start, url_end) = next_match;
-                if match_start > cursor {
-                    write_escaped_into(out, &s[cursor..match_start]);
-                }
-                let url = &s[match_start..url_end];
-                let href = Self::sanitized_url_with_policy(url, sanitize, "#");
-                out.push_str("<a href=\"");
-                write_url_escaped_into(out, href);
-                out.push('"');
-                if target_blank {
-                    out.push_str(" target=\"_blank\" rel=\"noopener noreferrer\"");
-                }
-                out.push('>');
-                write_escaped_into(out, url);
-                out.push_str("</a>");
-                cursor = url_end.max(match_start + 1);
-                if cursor >= bytes.len() {
-                    break;
-                }
-                let Some(found) = find_default_http_autolink_match(s, cursor) else {
-                    break;
-                };
-                next_match = found;
-            }
-            if cursor < bytes.len() {
-                write_escaped_into(out, &s[cursor..]);
+            // The default patterns need `://`, which the escaper finds while
+            // it copies. Most text nodes end here.
+            let scheme = write_escaped_until_scheme(&mut self.output, s);
+            if scheme < bytes.len() {
+                self.write_text_from_scheme(s, scheme);
             }
             return;
         }
@@ -207,6 +178,41 @@ impl HtmlRenderer {
         if cursor < bytes.len() {
             write_escaped_into(out, &s[cursor..]);
         }
+    }
+
+    /// Writes the rest of a text node whose first `://` is at `scheme`.
+    ///
+    /// Everything in front of it is already in the output, including the
+    /// `http` or `https` of a match, which moves into its link.
+    #[inline(never)]
+    fn write_text_from_scheme(&mut self, s: &str, scheme: usize) {
+        let target_blank = self.options.autolink_target_blank;
+        let sanitize = self.options.sanitize;
+        let out = &mut self.output;
+        let mut cursor = scheme;
+        // A match that starts in front of `cursor` belongs to the `://` there.
+        let mut search = scheme.saturating_sub("https".len());
+        while let Some((match_start, url_end)) = find_default_http_autolink_match(s, search) {
+            if match_start < cursor {
+                out.truncate(out.len() - (cursor - match_start));
+            } else {
+                write_escaped_into(out, &s[cursor..match_start]);
+            }
+            let url = &s[match_start..url_end];
+            let href = Self::sanitized_url_with_policy(url, sanitize, "#");
+            out.push_str("<a href=\"");
+            write_url_escaped_into(out, href);
+            out.push('"');
+            if target_blank {
+                out.push_str(" target=\"_blank\" rel=\"noopener noreferrer\"");
+            }
+            out.push('>');
+            write_escaped_into(out, url);
+            out.push_str("</a>");
+            cursor = url_end;
+            search = url_end;
+        }
+        write_escaped_into(out, &s[cursor..]);
     }
 
     pub(in crate::renderer::html::renderer) fn write_url_escaped(&mut self, s: &str) {
