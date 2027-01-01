@@ -69,6 +69,37 @@ fn script_spans_do_not_steal_strikethrough_or_code_spans() {
 }
 
 #[test]
+fn a_search_for_a_script_closer_leaves_code_spans_in_front_of_it_intact() {
+    let options = ParserOptions {
+        superscript: true,
+        subscript: true,
+        ..ParserOptions::default()
+    };
+    for (source, expected) in [
+        // The search steps over a code span and meets a run without a
+        // partner. The span is still one when the parse gets there.
+        ("^a `x` ``b", "<p>^a <code>x</code> ``b</p>"),
+        ("^a ~b `~` ``c", "<p>^a ~b <code>~</code> ``c</p>"),
+        // To the first search, the run in the attribute pairs with the one
+        // near the end, which hides the second `^`. To the parse it is part
+        // of a tag, and the second `^` has a closer of its own.
+        (
+            "^a <i t=\"``\"> ^b `^` c^ `` ```",
+            "<p>^a <i t=\"``\"> <sup>b <code>^</code> c</sup> `` ```</p>",
+        ),
+        // A span stays on its line, also with a code span across the break.
+        ("^a\nb^", "<p>^a\nb^</p>"),
+        ("^a `b\nc` d^", "<p>^a <code>b c</code> d^</p>"),
+        ("^a `b\nc` ^d^", "<p>^a <code>b c</code> <sup>d</sup></p>"),
+    ] {
+        let allocator = Allocator::new();
+        let document = parse_with_options(&allocator, source, options.clone());
+        let html = ferromark::HtmlRenderer::new().render(&document);
+        assert_eq!(html.trim_end(), expected, "for {source:?}");
+    }
+}
+
+#[test]
 fn script_span_closing_delimiters_ignore_code_spans() {
     let allocator = Allocator::new();
     let options = ParserOptions {
