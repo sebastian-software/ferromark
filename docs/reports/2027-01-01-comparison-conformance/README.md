@@ -2,7 +2,7 @@
 
 Finite output agreement with 652 CommonMark 0.31.2 examples and 28 **GFM extension** examples. This is not a full GFM conformance score or a performance eligibility filter.
 
-Measured 2027-01-01T18:07:54.022399+00:00 on macOS-27.3.1-arm64-arm-64bit-Mach-O; Ferromark source `253aa5292b48362e1c43a4989ea22448bc703a87`.
+Measured 2027-01-01T18:25:32.423525+00:00 on macOS-27.3.1-arm64-arm-64bit-Mach-O; Ferromark source `9dfce1d2e85c01758ffc3bac0a6d028fd7908a10`.
 
 [Method, reproduction command, and comparison rules](../../../benchmarks/conformance/README.md). [Build provenance](build.json). [Machine-readable summary](summary.json). Each library link below retains every input, expected/actual HTML, error, and classification.
 
