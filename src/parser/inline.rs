@@ -31,13 +31,12 @@ struct InlineSource<'source, 'ranges> {
 /// What one inline slice has found out about its closers so far.
 #[derive(Default)]
 struct CloserMemos {
-    dead_backticks: BacktickDeadEnds,
     superscript: ScriptClosers,
     subscript: ScriptClosers,
 }
 
 pub(in crate::parser) use self::autolink::autolink_end;
-pub(in crate::parser) use self::code_span::BacktickDeadEnds;
+pub(in crate::parser) use self::code_span::BacktickRuns;
 pub(in crate::parser) use self::link_target::{
     parse_destination as parse_link_destination, parse_title as parse_link_title,
 };
@@ -414,7 +413,7 @@ impl<'a> Parser<'a> {
                 }
             }
             b'^' if self.options.inline_footnotes && bytes.get(*pos + 1) == Some(&b'[') => {
-                self.parse_inline_footnote(content, offset, children, pos)?;
+                self.parse_inline_footnote(content, offset, children, pos, &mut markers.backticks)?;
             }
             b'~' if self.options.strikethrough => {
                 let run_len = Self::marker_run_len(bytes, *pos, b'~');
@@ -485,20 +484,20 @@ impl<'a> Parser<'a> {
                 )?;
             }
             b'$' if self.options.math => {
-                self.parse_inline_math(content, offset, children, pos);
+                self.parse_inline_math(content, offset, children, pos, &mut markers.backticks);
             }
             b'*' | b'_' => {
                 self.push_delimiter_run(content, offset, children, delimiters, pos);
             }
             b'`' => {
-                self.parse_inline_code(content, offset, children, pos, &mut memos.dead_backticks);
+                self.parse_inline_code(content, offset, children, pos, &mut markers.backticks);
             }
             b'[' => {
                 // Whether the bracket became a link only matters to a
                 // bracket around it (`Parser::parse_bracket_text`).
                 self.parse_link(content, offset, children, markers, pos)?;
             }
-            b'!' => self.parse_image(content, offset, children, pos)?,
+            b'!' => self.parse_image(content, offset, children, pos, &mut markers.backticks)?,
             _ => {
                 Self::push_text(
                     children,

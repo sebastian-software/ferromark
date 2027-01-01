@@ -3,6 +3,7 @@
 //! Split out of `inline.rs` so the walk itself stays readable: this file is
 //! one cursor and the rule for when it has to be recomputed.
 
+use super::code_span::BacktickRuns;
 use super::scan::{
     INLINE_MARKER_HIGHLIGHT, INLINE_MARKER_INSERTIONS, INLINE_MARKER_MATH, INLINE_MARKER_MDX,
     INLINE_MARKER_SUPERSCRIPT, next_inline_marker,
@@ -48,11 +49,14 @@ pub(in crate::parser) struct InlineMarkerScan {
     optional: u8,
     notes_only: bool,
     pub(super) has_insertion_opener: bool,
+    /// For every walk over the slice: the parse of a link, a note, or a
+    /// formula steps over the same code spans.
+    pub(in crate::parser) backticks: BacktickRuns,
     scan: ForwardScan,
 }
 
 impl InlineMarkerScan {
-    pub(in crate::parser) const fn new(options: &crate::ParserOptions) -> Self {
+    pub(in crate::parser) fn new(options: &crate::ParserOptions) -> Self {
         let mut optional = 0;
         if options.mdx {
             optional |= INLINE_MARKER_MDX;
@@ -73,6 +77,7 @@ impl InlineMarkerScan {
             optional,
             notes_only: options.inline_footnotes && !options.superscript,
             has_insertion_opener: false,
+            backticks: BacktickRuns::default(),
             scan: ForwardScan::new(),
         }
     }
@@ -164,6 +169,7 @@ mod tests {
                         optional: options,
                         notes_only: false,
                         has_insertion_opener: false,
+                        backticks: BacktickRuns::default(),
                         scan: ForwardScan::new(),
                     };
                     assert_eq!(
@@ -188,6 +194,7 @@ mod tests {
                             optional: options,
                             notes_only: false,
                             has_insertion_opener: false,
+                            backticks: BacktickRuns::default(),
                             scan: ForwardScan::new(),
                         };
                         assert_eq!(
@@ -210,6 +217,7 @@ mod tests {
                 optional: options,
                 notes_only: false,
                 has_insertion_opener: false,
+                backticks: BacktickRuns::default(),
                 scan: ForwardScan::new(),
             };
             for from in 0..=bytes.len() {

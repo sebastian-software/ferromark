@@ -5,6 +5,7 @@ use crate::ast::{InlineMath, MathBlock, Node, Span};
 use memchr::{memchr, memchr2};
 use smallvec::SmallVec;
 
+use super::inline::BacktickRuns;
 use super::line_scan::{is_line_ending_byte, next_line_start};
 use super::{MathCloserKey, Parser};
 use crate::parser::error::ParseResult;
@@ -117,6 +118,7 @@ impl<'a> Parser<'a> {
         offset: usize,
         children: &mut Vec<'a, Node<'a>>,
         pos: &mut usize,
+        backticks: &mut BacktickRuns,
     ) {
         let bytes = content.as_bytes();
         let open_len = if bytes.get(*pos + 1) == Some(&b'$') {
@@ -125,7 +127,7 @@ impl<'a> Parser<'a> {
             1
         };
         if !can_open_inline(bytes, *pos, open_len)
-            && !self.can_open_digit_prefixed_inline_math(content, *pos, open_len)
+            && !self.can_open_digit_prefixed_inline_math(content, *pos, open_len, backticks)
         {
             Self::push_text(
                 children,
@@ -138,7 +140,7 @@ impl<'a> Parser<'a> {
         }
 
         let inner_start = *pos + open_len;
-        if let Some(close) = self.inline_math_close(content, inner_start, open_len) {
+        if let Some(close) = self.inline_math_close(content, inner_start, open_len, backticks) {
             let span = Span::new((offset + *pos) as u32, (offset + close + open_len) as u32);
             children.push(Node::InlineMath(InlineMath {
                 value: &content[inner_start..close],
@@ -186,7 +188,13 @@ impl<'a> Parser<'a> {
     /// start inside a region the walk stepped over is not: the bytes that
     /// hid it from this walk need not hide it from the parse, so it scans
     /// for itself.
-    fn inline_math_close(&self, content: &'a str, from: usize, open_len: usize) -> Option<usize> {
+    fn inline_math_close(
+        &self,
+        content: &'a str,
+        from: usize,
+        open_len: usize,
+        backticks: &mut BacktickRuns,
+    ) -> Option<usize> {
         let bytes = content.as_bytes();
         let key = (content.as_ptr() as usize, content.len(), open_len as u8);
         if let CachedMathCloser::Hit(known) = self.cached_math_closer_window(key, from) {
@@ -221,7 +229,7 @@ impl<'a> Parser<'a> {
         }
 
         let mut read = MathGaps::new();
-        let close = scan_inline_math_close(bytes, from, open_len, &mut read);
+        let close = scan_inline_math_close(bytes, from, open_len, backticks, &mut read);
         if !read.is_empty() {
             let mut gaps = self.extension_memos().math_closer_gaps.borrow_mut();
             let windows = gaps.entry(key).or_default();
@@ -254,6 +262,7 @@ impl<'a> Parser<'a> {
         content: &'a str,
         index: usize,
         open_len: usize,
+        backticks: &mut BacktickRuns,
     ) -> bool {
         let bytes = content.as_bytes();
         let next = bytes.get(index + open_len).copied();
@@ -262,16 +271,22 @@ impl<'a> Parser<'a> {
             .and_then(|prev| bytes.get(prev).copied());
         matches!(next, Some(b'0'..=b'9'))
             && !matches!(prev, Some(b'0'..=b'9'))
-            && self.has_closing_inline_math(content, index, open_len)
+            && self.has_closing_inline_math(content, index, open_len, backticks)
     }
 
-    fn has_closing_inline_math(&self, content: &'a str, index: usize, open_len: usize) -> bool {
+    fn has_closing_inline_math(
+        &self,
+        content: &'a str,
+        index: usize,
+        open_len: usize,
+        backticks: &mut BacktickRuns,
+    ) -> bool {
         let inner_start = index + open_len;
         let first_emphasis = self.first_emphasis_byte(content, inner_start);
         if first_emphasis == content.len() {
             return false;
         }
-        let Some(close) = self.inline_math_close(content, inner_start, open_len) else {
+        let Some(close) = self.inline_math_close(content, inner_start, open_len, backticks) else {
             return false;
         };
         first_emphasis < close
@@ -331,6 +346,7 @@ fn scan_inline_math_close(
     bytes: &[u8],
     from: usize,
     open_len: usize,
+    backticks: &mut BacktickRuns,
     read: &mut MathGaps,
 ) -> Option<usize> {
     let mut cursor = from;
@@ -338,8 +354,7 @@ fn scan_inline_math_close(
     while let Some(relative) = memchr2(b'$', b'`', &bytes[cursor..]) {
         let candidate = cursor + relative;
         if bytes[candidate] == b'`' {
-            cursor = Parser::closed_code_span_end(bytes, candidate)
-                .unwrap_or_else(|| candidate + Parser::marker_run_len(bytes, candidate, b'`'));
+            cursor = backticks.skip(bytes, candidate);
             read.push((window_start, candidate, None));
             window_start = cursor;
             continue;

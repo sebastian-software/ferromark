@@ -8,6 +8,7 @@ use smallvec::SmallVec;
 
 use super::Parser;
 use super::byte_class::ByteClass;
+use super::inline::BacktickRuns;
 
 impl<'a> Parser<'a> {
     pub(super) fn marker_run_len(bytes: &[u8], start: usize, marker: u8) -> usize {
@@ -126,8 +127,12 @@ impl<'a> Parser<'a> {
     /// ordinary text between them is skipped with [`BRACKET_STOP`]. Link
     /// text is the second-largest scalar walk after destinations on
     /// link-dense documents, so this matters for every `[`.
-    pub(super) fn scan_balanced(content: &str, cursor: usize) -> (usize, bool) {
-        Self::walk_balanced::<false>(content, cursor, false, &mut |_, _, _| {})
+    pub(super) fn scan_balanced(
+        content: &str,
+        cursor: usize,
+        backticks: &mut BacktickRuns,
+    ) -> (usize, bool) {
+        Self::walk_balanced::<false>(content, cursor, false, backticks, &mut |_, _, _| {})
     }
 
     /// [`Self::scan_balanced`], answered from the openers an earlier walk
@@ -142,20 +147,25 @@ impl<'a> Parser<'a> {
     /// walk ends unbalanced is one such a walk ends unbalanced too. An opener
     /// inside a region a walk skipped whole is never recorded, so a scan that
     /// starts inside a code span still walks for itself.
-    pub(super) fn scan_balanced_matched(&self, content: &'a str, cursor: usize) -> (usize, bool) {
+    pub(super) fn scan_balanced_matched(
+        &self,
+        content: &'a str,
+        cursor: usize,
+        backticks: &mut BacktickRuns,
+    ) -> (usize, bool) {
         if let Some(matched) = self.bracket_match(content, cursor) {
             return matched;
         }
         let (close, nested) = if self.options.guillemet_digraphs {
-            Self::walk_balanced::<false>(content, cursor, true, &mut |_, _, _| {})
+            Self::walk_balanced::<false>(content, cursor, true, backticks, &mut |_, _, _| {})
         } else {
-            Self::scan_balanced(content, cursor)
+            Self::scan_balanced(content, cursor, backticks)
         };
         if nested && close >= content.len() {
             // Nothing closes this bracket, and the same is true for every
             // opener behind it in the run — the shape that walked to the end
             // of the content once per opener. One more walk decides them all.
-            return self.record_bracket_matches(content, cursor);
+            return self.record_bracket_matches(content, cursor, backticks);
         }
         (close, nested)
     }
@@ -166,7 +176,12 @@ impl<'a> Parser<'a> {
     /// Only called where the walk pays for itself: a region about to be
     /// parsed in place, or a run of openers with nothing to close them.
     /// Bracket text that is never re-walked must not pay for the map.
-    pub(super) fn record_bracket_matches(&self, content: &'a str, cursor: usize) -> (usize, bool) {
+    pub(super) fn record_bracket_matches(
+        &self,
+        content: &'a str,
+        cursor: usize,
+        backticks: &mut BacktickRuns,
+    ) -> (usize, bool) {
         if let Some(matched) = self.bracket_match(content, cursor) {
             return matched;
         }
@@ -176,6 +191,7 @@ impl<'a> Parser<'a> {
             content,
             cursor,
             self.options.guillemet_digraphs,
+            backticks,
             &mut |start, close, nested| {
                 self.bracket_matches()
                     .borrow_mut()
@@ -241,6 +257,7 @@ impl<'a> Parser<'a> {
         content: &str,
         cursor: usize,
         guillemet_digraphs: bool,
+        backticks: &mut BacktickRuns,
         matched: &mut impl FnMut(usize, usize, bool),
     ) -> (usize, bool) {
         let bytes = content.as_bytes();
@@ -248,7 +265,6 @@ impl<'a> Parser<'a> {
         // that go past it are the ones this record exists for, and they
         // spill once. Never touched without `RECORD`.
         let mut open: SmallVec<[(usize, u32); 16]> = SmallVec::new();
-        let mut dead_backticks = super::inline::BacktickDeadEnds::default();
         let mut dead_html = [false; 4];
         let mut depth = 1;
         let mut opens = 0u32;
@@ -265,48 +281,7 @@ impl<'a> Parser<'a> {
                     let escapes_next = at + 1 < bytes.len() && bytes[at + 1].is_ascii_punctuation();
                     at += if escapes_next { 2 } else { 1 };
                 }
-                b'`' => {
-                    let run = Self::marker_run_len(bytes, at, b'`');
-                    at += run;
-                    if dead_backticks.is_dead(run) {
-                        continue;
-                    }
-                    let mut scan = at;
-                    let mut saw_any_tick = false;
-                    let mut seen_short_once = 0u64;
-                    let mut seen_short_twice = 0u64;
-                    let mut seen_long: SmallVec<[usize; 8]> = SmallVec::new();
-                    let mut closed = false;
-                    while scan < bytes.len() {
-                        let Some(off) = memchr(b'`', &bytes[scan..]) else {
-                            break;
-                        };
-                        saw_any_tick = true;
-                        scan += off;
-                        let closer = Self::marker_run_len(bytes, scan, b'`');
-                        if closer == run {
-                            at = scan + closer;
-                            closed = true;
-                            break;
-                        }
-                        super::inline::BacktickDeadEnds::note_run(
-                            closer,
-                            scan > 0 && bytes[scan - 1] == b'\\',
-                            &mut seen_short_once,
-                            &mut seen_short_twice,
-                            &mut seen_long,
-                        );
-                        scan += closer;
-                    }
-                    if !closed {
-                        dead_backticks.record_eof_scan(
-                            run,
-                            saw_any_tick,
-                            seen_short_twice,
-                            seen_long,
-                        );
-                    }
-                }
+                b'`' => at = backticks.skip(bytes, at),
                 b'<' => {
                     if guillemet_digraphs {
                         let angle_run = Self::marker_run_len(bytes, at, b'<');

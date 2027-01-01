@@ -5,7 +5,7 @@
     clippy::disallowed_types
 )]
 
-use super::Parser;
+use super::{BacktickRuns, Parser};
 use crate::allocator::Allocator;
 use crate::parser::byte_class::tests::assert_backends_match_flags;
 
@@ -68,7 +68,7 @@ fn scalar_scan_balanced(content: &str, mut cursor: usize) -> (usize, bool) {
 
 fn check(content: &str, from: usize) {
     assert_eq!(
-        Parser::scan_balanced(content, from),
+        Parser::scan_balanced(content, from, &mut BacktickRuns::default()),
         scalar_scan_balanced(content, from),
         "input: {content:?} from {from}"
     );
@@ -189,14 +189,16 @@ fn scan_matches_scalar_on_mixed_inputs() {
 fn check_matched(content: &str) {
     let allocator = Allocator::new();
     let parser = Parser::new(&allocator, content);
+    // One record for the slice, as in a parse.
+    let mut backticks = BacktickRuns::default();
     // Cold: every start walks for itself, some of them recording.
     for from in 0..=content.len() {
         if !content.is_char_boundary(from) {
             continue;
         }
         assert_eq!(
-            parser.scan_balanced_matched(content, from),
-            Parser::scan_balanced(content, from),
+            parser.scan_balanced_matched(content, from, &mut backticks),
+            Parser::scan_balanced(content, from, &mut BacktickRuns::default()),
             "cold scan of {content:?} from {from}"
         );
     }
@@ -205,7 +207,7 @@ fn check_matched(content: &str) {
     let recorded = Parser::new(&allocator, content);
     for from in 0..=content.len() {
         if content.is_char_boundary(from) {
-            recorded.record_bracket_matches(content, from);
+            recorded.record_bracket_matches(content, from, &mut backticks);
         }
     }
     for from in 0..=content.len() {
@@ -213,8 +215,8 @@ fn check_matched(content: &str) {
             continue;
         }
         assert_eq!(
-            recorded.scan_balanced_matched(content, from),
-            Parser::scan_balanced(content, from),
+            recorded.scan_balanced_matched(content, from, &mut backticks),
+            Parser::scan_balanced(content, from, &mut BacktickRuns::default()),
             "recorded scan of {content:?} from {from}"
         );
     }

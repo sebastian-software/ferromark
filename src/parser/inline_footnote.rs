@@ -8,6 +8,7 @@ use crate::ast::Visit;
 use rustc_hash::FxHashSet;
 
 use super::Parser;
+use super::inline::BacktickRuns;
 use super::whitespace;
 
 #[derive(Default)]
@@ -30,12 +31,13 @@ impl<'a> Parser<'a> {
         offset: usize,
         children: &mut Vec<'a, Node<'a>>,
         pos: &mut usize,
+        backticks: &mut BacktickRuns,
     ) -> ParseResult<()> {
         let start = *pos;
         let body_start = start + 2;
         let has_closer = self.has_closer_from(content, body_start, b']');
         if has_closer {
-            let (close, _) = self.scan_balanced_matched(content, body_start);
+            let (close, _) = self.scan_balanced_matched(content, body_start, backticks);
             if close < content.len() && close > body_start {
                 let body = &content[body_start..close];
                 // An inline note cannot cross a paragraph boundary. Block parsing

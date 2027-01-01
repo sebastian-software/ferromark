@@ -3,7 +3,7 @@
 use crate::allocator::Vec;
 use crate::ast::{Image, ImageAlt, Node, Span};
 
-use super::Parser;
+use super::{BacktickRuns, Parser};
 use crate::parser::error::ParseResult;
 use crate::parser::short_scan;
 
@@ -14,6 +14,7 @@ impl<'a> Parser<'a> {
         offset: usize,
         children: &mut Vec<'a, Node<'a>>,
         pos: &mut usize,
+        backticks: &mut BacktickRuns,
     ) -> ParseResult<()> {
         let bytes = content.as_bytes();
         if *pos + 1 >= content.len() || bytes[*pos + 1] != b'[' {
@@ -40,7 +41,7 @@ impl<'a> Parser<'a> {
 
         *pos += 2;
         let alt_start = *pos;
-        *pos = self.scan_balanced_matched(content, *pos).0;
+        *pos = self.scan_balanced_matched(content, *pos, backticks).0;
 
         if *pos < content.len() && bytes[*pos] == b']' {
             let close = *pos;
@@ -69,7 +70,7 @@ impl<'a> Parser<'a> {
                 && self.has_closer_from(content, close + 2, b']')
             {
                 let label_start = close + 2;
-                let (label_end, _) = self.scan_balanced_matched(content, label_start);
+                let (label_end, _) = self.scan_balanced_matched(content, label_start, backticks);
                 if label_end < content.len() && bytes[label_end] == b']' {
                     well_formed_reference = true;
                     let raw_label = &content[label_start..label_end];
