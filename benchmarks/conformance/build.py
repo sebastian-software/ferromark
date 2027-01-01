@@ -90,8 +90,8 @@ def prepare(root, inputs):
     go_env = {key: value for key, value in env.items() if key not in ('GOFLAGS', 'GOOS', 'GOARCH', 'GOGC', 'GOMEMLIMIT', 'GOMAXPROCS', 'GOEXPERIMENT') and not key.startswith(('GOAMD', 'GOARM', 'GOPPC', 'GOMIPS', 'GOWASM'))}
     go_env.update(CGO_ENABLED='0', GOTOOLCHAIN='local', GOWORK='off')
     go_version = subprocess.check_output(['go', 'version'], text=True, env=go_env).strip()
-    if go_version.split()[2] != 'go1.27.1':
-        raise ValueError('Use Go 1.27.1 from the performance campaign')
+    if go_version.split()[2] != 'go1.27.5':
+        raise ValueError('Use Go 1.27.5 from the performance campaign')
     run(['go', '-C', gold, 'build', '-mod=readonly', '-trimpath', '-o', root / 'goldmark-worker', '.'], override=go_env)
     binaries = {'native': Path(native_info['binary']), 'rust': rust / 'target/release/markdown-ecosystem-worker', 'goldmark': root / 'goldmark-worker'}
     for engine, (url, commit, _) in eco_pins.PINS.items():
@@ -115,7 +115,7 @@ def prepare(root, inputs):
     addon_env = dict(env)
     addon_env.pop('RUSTFLAGS', None)
     run(['cargo', 'build', '-p', 'ferromark-node', '--profile', 'release-node', '--locked'], override=addon_env)
-    target = subprocess.check_output(['node', '--input-type=module', '-e', 'import {benchmarkTarget} from "./benchmarks/markdown-ecosystem/benchmark-target.mjs"; console.log(benchmarkTarget(process.platform,process.arch));'], cwd=REPO, text=True).strip()
+    target = subprocess.check_output(['node', '--input-type=module', '-e', 'import {localTarget} from "./benchmarks/markdown-ecosystem/benchmark-target.mjs"; console.log(localTarget());'], cwd=REPO, text=True).strip()
     lib = 'libferromark_node.dylib' if sys.platform == 'darwin' else ('ferromark_node.dll' if sys.platform == 'win32' else 'libferromark_node.so')
     addon = REPO / 'node/ferromark' / ('ferromark.' + target + '.node')
     shutil.copyfile(REPO / 'target/release-node' / lib, addon)

@@ -125,7 +125,7 @@ def preflight():
     triple = native_archive.prepare.host_triple(rustc)
     assert triple.split('-', 1)[0] in (('aarch64',) if details['architecture'] == 'arm64' else ('x86_64',)), 'Rust host architecture differs'
     go = subprocess.check_output(['go', 'version'], text=True).strip().split()
-    assert go[2] == 'go1.27.1', 'Use the pinned Go 1.27.1 compiler'
+    assert go[2] == 'go1.27.5', 'Use the pinned Go 1.27.5 compiler'
     assert go[3].split('/')[1] == ('arm64' if details['architecture'] == 'arm64' else 'amd64'), 'Go process architecture differs'
     if git('status', '--porcelain'):
         raise ValueError('Commit the measured changes first, or use a clean worktree; no files were changed.')

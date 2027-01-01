@@ -4,7 +4,7 @@ use std::io::{self, BufRead, Write};
 use std::time::{Duration, Instant};
 
 #[global_allocator]
-static ALLOC: bun_alloc::Mimalloc = bun_alloc::Mimalloc;
+static ALLOC: bun_malloc::Global = bun_malloc::Global;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -153,15 +153,19 @@ impl Engine for V1 {
         }
     }
 }
+use bun_md::root::Strikethrough;
 struct Bun {
     options: bun_md::root::Options,
 }
 impl Bun {
     fn new(gfm: bool) -> Self {
-        let mut options = bun_md::root::Options::default();
-        for (name, _, setter) in bun_md::root::Options::BOOL_FIELD_SETTERS {
-            setter(&mut options, gfm && matches!(*name, "tables" | "strikethrough" | "tasklists"));
-        }
+        // The default leaves every other extension off.
+        let options = bun_md::root::Options {
+            tables: gfm,
+            strikethrough: if gfm { Strikethrough::OneOrTwoTildes } else { Strikethrough::Off },
+            tasklists: gfm,
+            ..bun_md::root::Options::default()
+        };
         Self { options }
     }
 }

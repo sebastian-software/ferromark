@@ -33,25 +33,36 @@ import tarfile
 import tomllib
 
 
-BUN_REVISION = "744846f844374847c902b5e7fd59b4342a51ef99"
+BUN_REVISION = "9749a871ac9f4fec0bc51eea60116890314e5e37"
 # Released competitor sources; historical reports retain their own pins.
-BUN_VERSION = "1.4.2"
-OX_VERSION = "3.2.13"
+BUN_VERSION = "1.5.0"
+OX_VERSION = "3.16.4"
 MD4C_VERSION = "0.6.0"
-BUN_TOOLCHAIN = "nightly-2026-07-20"
+BUN_TOOLCHAIN = "nightly-2026-11-14"
 FERROMARK_V1_REVISION = "4e151415a15c67e9d3735f719b0bed3e25d8cff8"
 FERROMARK_V2_REVISION = "e93394ee4c2d5e3022eaf3fd0c3b542bcd5eb97a"
-OX_REVISION = "616cc793d4d1b2256098d9775d62a3f3baef524f"
+OX_REVISION = "24ffb2577c8ffeac3bff19fdeaa4d2c854b667e2"
 MD4C_REVISION = "7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4"
-OX_ARCHIVE_SHA256 = "acf5720ed792c10d1f94b47719f26d14d567fc457a0384bad445d720cfe6fee1"
+OX_ARCHIVE_SHA256 = "0565643e88a5583f71f61ac1c857f0b96dc3c778d769e821c351f8638d592acf"
+PULLDOWN_VERSION = "0.13.6"
 
-MI_ARCHIVE_SHA256 = "f36343416ad823dfcca61bd18ad4bb7f0d8814ab77e0fd5ef169f4a9cddeb8b8"
 HWY_ARCHIVE_SHA256 = "741d705781e0b3e406beda8f1f994fbae01321237ce8023a1ad90fbaf7940c25"
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
 BASE_RUSTFLAGS = "-C target-cpu=generic"
+# The one profile behind every engine in the executable. The workspace root is
+# Bun's manifest, so the harness writes its own values there: since 1.5.0 Bun
+# turns LTO off in Cargo and leaves it to its own link step.
+RELEASE_PROFILE = {
+    "opt-level": 3,
+    "lto": "fat",
+    "codegen-units": 1,
+    "panic": "abort",
+    "debug": "line-tables-only",
+    "strip": "none",
+}
 # The worker's own engine names, harness syntax profiles, and lifecycles.  The
 # PGO training pass drives this exact matrix so no engine's Rust code is left
 # without profile data in the shared executable.
@@ -73,7 +84,7 @@ ENGINE_PROFILE_DATA = {
 
 # Everything that differs between the supported build hosts.  Both use clang
 # and clang++ with the same flags, the same sources and adapters, the same
-# mimalloc configuration, and `-C target-cpu=generic` (generic AArch64 on Apple
+# allocator, and `-C target-cpu=generic` (generic AArch64 on Apple
 # Silicon, the x86-64 baseline on x86-64).  The C++ runtime and the pthread
 # stack query are the platform's own; Bun's Highway search selects its own
 # OS(DARWIN)/OS(LINUX) branch through native.h.
@@ -255,7 +266,7 @@ def sha_tree(root: Path) -> str:
 def copy_native_archives(cache: Path, native: Path) -> dict[str, str]:
     native.mkdir(parents=True, exist_ok=True)
     result: dict[str, str] = {}
-    for name, expected in (("mimalloc", MI_ARCHIVE_SHA256), ("highway", HWY_ARCHIVE_SHA256)):
+    for name, expected in (("highway", HWY_ARCHIVE_SHA256),):
         source = cache / f"{name}.tar.gz"
         if not source.is_file():
             raise SystemExit(f"missing pinned local native archive: {source}")
@@ -378,13 +389,7 @@ def finalize_existing(build: Path, worker_source: Path) -> None:
         "toolchain": BUN_TOOLCHAIN,
         "rustc": subprocess.check_output(["rustc", f"+{BUN_TOOLCHAIN}", "-vV"], text=True),
         "rustflags": "-C target-cpu=generic",
-        "optimization": {
-            "opt_level": 3,
-            "lto": "fat",
-            "codegen_units": 1,
-            "panic": "abort",
-            "debug": "line-tables-only",
-        },
+        "optimization": optimization(build / "bun" / "Cargo.toml"),
         "sources": source_records,
         "native_archives": native_records,
         "binary": str(binary),
@@ -436,22 +441,102 @@ def rewrite_bun_members(cargo: Path, member: str) -> None:
     cargo.write_text(text[:start] + "members = " + json.dumps(members) + text[end:])
 
 
+def set_release_profile(cargo: Path) -> None:
+    """Replace every profile in the workspace manifest with the harness's own."""
+    text = cargo.read_text()
+    expected = {**tomllib.loads(text), "profile": {"release": RELEASE_PROFILE}}
+    kept, dropping = [], False
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith("["):
+            try:
+                dropping = "profile" in tomllib.loads(line)
+            except tomllib.TOMLDecodeError:
+                pass  # An array inside a table, not a table header.
+        if not dropping:
+            kept.append(line)
+    values = "".join(f"{key} = {json.dumps(value)}\n" for key, value in RELEASE_PROFILE.items())
+    text = "".join(kept).rstrip() + "\n\n[profile.release]\n" + values
+    if tomllib.loads(text) != expected:
+        raise SystemExit(f"cannot replace the profiles in {cargo}")
+    cargo.write_text(text)
+
+
+def optimization(cargo: Path) -> dict:
+    """The profile the workspace builds with, read back for the evidence."""
+    profiles = tomllib.loads(cargo.read_text()).get("profile")
+    if profiles != {"release": RELEASE_PROFILE}:
+        raise SystemExit(f"unexpected profiles in {cargo}: {profiles}")
+    return {
+        key.replace("-", "_"): RELEASE_PROFILE[key]
+        for key in ("opt-level", "lto", "codegen-units", "panic", "debug")
+    }
+
+
+def cargo_plan(command: list[str], bun: Path, env: dict[str, str]) -> dict:
+    """What Cargo would build, with the settings it resolved for every crate."""
+    result = subprocess.run(
+        [*command, "-Z", "unstable-options", "--unit-graph"], cwd=bun, env=env, capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit(f"Cargo cannot plan the build:\n{result.stderr}")
+    return json.loads(result.stdout)
+
+
+def check_cargo_plan(plan: dict) -> int:
+    """Check every crate in the executable against the recorded profile.
+
+    The manifest is not the whole story: a Cargo configuration file in the home
+    directory or above the build can change a profile or override a package.
+    Any other setting Cargo reports, such as extra compiler flags for one
+    package, must be off, except for the names in ``unrelated``.  Build scripts
+    and procedural macros run during the build only and are skipped.  Returns
+    the number of crates checked.
+    """
+    expected = {
+        "opt_level": str(RELEASE_PROFILE["opt-level"]),
+        "lto": RELEASE_PROFILE["lto"],
+        "codegen_units": RELEASE_PROFILE["codegen-units"],
+        "panic": RELEASE_PROFILE["panic"],
+        "debuginfo": RELEASE_PROFILE["debug"],
+        # Cargo's default. Anything else changes the paths in panic messages.
+        "trim_paths": "none",
+    }
+    # The profile's name, and where debug information and symbols end up.
+    unrelated = {"name", "split_debuginfo", "strip"}
+    units = plan["units"]
+    pending, seen = list(plan["roots"]), set()
+    while pending:
+        index = pending.pop()
+        unit = units[index]
+        if index in seen or {"custom-build", "proc-macro"} & set(unit["target"]["kind"]):
+            continue
+        seen.add(index)
+        actual = {key: value for key, value in unit["profile"].items()
+                  if key in expected or (value and key not in unrelated)}
+        if actual != expected:
+            raise SystemExit(f"Cargo would build {unit['target']['name']} with {actual}, expected {expected}; "
+                             "look for a [profile] in a Cargo configuration file")
+        pending.extend(dependency["index"] for dependency in unit["dependencies"])
+    return len(seen)
+
+
+def cargo_build(command: list[str], bun: Path, env: dict[str, str]) -> int:
+    """Check what Cargo would build, then build it.  Returns the crates checked."""
+    checked = check_cargo_plan(cargo_plan(command, bun, env))
+    run(command, cwd=bun, env=env)
+    return checked
+
+
 def compile_native(bun: Path, md4c: Path, native: Path, env: dict[str, str]) -> None:
-    mi = native / "mimalloc"
     hwy = native / "highway"
-    run([
-        "clang", "-O3", "-DNDEBUG", "-DMI_STATIC_LIB", "-DMI_SKIP_COLLECT_ON_EXIT=1",
-        "-DMI_NO_PROCESS_DETACH=1", "-DMI_BUILD_RELEASE", "-DMI_CMAKE_BUILD_TYPE=release",
-        "-fvisibility=hidden", "-ftls-model=initial-exec", f"-I{mi}/include", "-c",
-        mi / "src/static.c", "-o", native / "mimalloc.o",
-    ], env=env)
-    run(["ar", "rcs", native / "libmimalloc.a", native / "mimalloc.o"], env=env)
+    # Since 1.5.0 Bun's allocator is the Rust crate `bun_malloc`. Cargo builds it
+    # with the worker; md4c only needs Bun's own header for its C interface.
+    allocator_header = bun / "src/malloc/include"
 
     md_objects = []
     for name in ("md4c", "md4c-html", "entity"):
         obj = native / f"{name}.o"
         run([
-            "clang", "-O3", "-DNDEBUG", "-std=c99", f"-I{mi}/include", "-include",
+            "clang", "-O3", "-DNDEBUG", "-std=c99", f"-I{allocator_header}", "-include",
             HERE / "md4c_alloc.h", "-c", md4c / "src" / f"{name}.c", "-o", obj,
         ], env=env)
         md_objects.append(obj)
@@ -639,7 +724,7 @@ def run_pgo(args: argparse.Namespace, build: Path, bun: Path, command: list[str]
         "LLVM_PROFILE_FILE": str(build / "profraw-build" / "build-%p.profraw"),
     }
     print("PGO: building the instrumented worker", flush=True)
-    run(command, cwd=bun, env=generate_env)
+    cargo_build(command, bun, generate_env)
     instrumented = Path(generate_env["CARGO_TARGET_DIR"]) / "release" / "native-comparison-worker"
 
     inputs = build / "pgo-training-inputs"
@@ -734,13 +819,7 @@ def main() -> None:
         "toolchain": BUN_TOOLCHAIN,
         "rustc": rustc_version,
         "rustflags": "-C target-cpu=generic",
-        "optimization": {
-            "opt_level": 3,
-            "lto": "fat",
-            "codegen_units": 1,
-            "panic": "abort",
-            "debug": "line-tables-only",
-        },
+        "optimization": None,
         "platform": platform_record(host, host_triple(rustc_version), linker_env),
         "engines": {},
     }
@@ -772,6 +851,7 @@ def main() -> None:
     # tree mutated by preparation; the checked-out source remains untouched.
     shutil.copytree(sources / "bun", bun, symlinks=True)
     rewrite_bun_members(bun / "Cargo.toml", "comparison-worker")
+    set_release_profile(bun / "Cargo.toml")
     # Seed the generated workspace from the campaign lock. --lockfile requires
     # exact replay; --bun-lock permits explicit refresh/revision preparation.
     # Only this disposable copy can be changed by Cargo.
@@ -812,23 +892,24 @@ path = "worker.rs"
 
 [dependencies]
 bun_md.workspace = true
-bun_alloc.workspace = true
+bun_malloc.workspace = true
 bun_core.workspace = true
 ferromark_v1 = { package = "ferromark", path = "../sources/ferromark_v1" }
 ferromark_v2 = { package = "ferromark", path = "FERROMARK_V2" }
 ox_content_allocator = { package = "ox_content_allocator", path = "../sources/ox_content/crates/ox_content_allocator" }
 ox_content_parser = { package = "ox_content_parser", path = "../sources/ox_content/crates/ox_content_parser" }
 ox_content_renderer = { package = "ox_content_renderer", path = "../sources/ox_content/crates/ox_content_renderer" }
-pulldown-cmark = "=0.13.4"
+pulldown-cmark = "=PULLDOWN_VERSION"
 html-escape = "=0.2.14"
 serde_json = "1"
-""".replace("FERROMARK_V2", ferromark_v2))
+""".replace("FERROMARK_V2", ferromark_v2).replace("PULLDOWN_VERSION", PULLDOWN_VERSION))
     # These source paths are relative to the Bun checkout after it is copied.
     # Keep all source trees under build/sources so the generated workspace is
     # relocatable as one unit.
     cargo = bun / "comparison-worker" / "Cargo.toml"
     cargo_text = cargo.read_text().replace('path = "../sources/', 'path = "../../sources/')
     cargo.write_text(cargo_text)
+    records["optimization"] = optimization(bun / "Cargo.toml")
 
     env = os.environ.copy()
     env.pop("CARGO_ENCODED_RUSTFLAGS", None)
@@ -859,7 +940,6 @@ serde_json = "1"
     println!("cargo:rustc-link-search=native={{}}", {json.dumps(str(native))});
     println!("cargo:rustc-link-lib=static=bun_bench_native");
     println!("cargo:rustc-link-lib=static=md4c");
-    println!("cargo:rustc-link-lib=static=mimalloc");
     println!("cargo:rustc-link-lib={host["cxx_runtime"]}");
 }}
 ''')
@@ -887,7 +967,7 @@ serde_json = "1"
             records["rustflags"] = env["RUSTFLAGS"]
             print("PGO: building the optimized worker", flush=True)
         env["CARGO_TARGET_DIR"] = str(build / "target")
-        run(command, cwd=bun, env=env)
+        records["optimization_checked_crates"] = cargo_build(command, bun, env)
         resolved = registry_packages(bun / "Cargo.lock")
         if any(union.get(key) != checksum for key, checksum in resolved.items() if key in union):
             raise SystemExit("Cargo selected a registry checksum/version outside the frozen lock union")

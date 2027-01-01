@@ -82,7 +82,7 @@ def main():
     result['ox-content'] = dict(revision=prepare.OX_REVISION, archive_sha256=prepare.OX_ARCHIVE_SHA256,
         checked_files=len(ox), mismatches=[], sha256=ox)
     native = {}
-    for name, expected in (('mimalloc', prepare.MI_ARCHIVE_SHA256), ('highway', prepare.HWY_ARCHIVE_SHA256)):
+    for name, expected in (('highway', prepare.HWY_ARCHIVE_SHA256),):
         archive_path = b / 'native' / (name + '.tar.gz')
         assert prepare.sha(archive_path) == expected
         count = 0

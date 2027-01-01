@@ -4,7 +4,6 @@ import argparse
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib
-from html.parser import HTMLParser
 import importlib.util
 import json
 from pathlib import Path
@@ -17,7 +16,7 @@ import tomllib
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-REPORT = 'docs/reports/2026-10-10-comparison-conformance'
+REPORT = 'docs/reports/2027-01-01-comparison-conformance'
 DATA = REPO / 'homepage/app/data/comparison-conformance.json'
 SUITES = {'commonmark': ('CommonMark 0.31.2', 652), 'gfm': ('GFM extensions', 28)}
 
@@ -80,7 +79,7 @@ def fixtures():
     return {'commonmark': cm, 'gfm': gfm}
 
 
-class UnsafeNormalization(HTMLParser):
+class UnsafeNormalization(verify.CommentParser):
     """Keep known limits of the campaign comparator from admitting differences."""
     def __init__(self, html):
         super().__init__(convert_charrefs=False)

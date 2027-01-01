@@ -31,26 +31,32 @@ measurement loop. Each worker loads its input before accepting commands.
 
 The standalone Bun integration is adapted from Ferromark v1's
 `benchmarks/bun-comparison` (MIT OR Apache-2.0). Its original Rust parser,
-renderer, internal crates, Highway search implementation, and mimalloc sources
-are compiled directly. The stack adapter supplies the actual cached pthread
+renderer, internal crates, allocator, and Highway search implementation are
+compiled directly. The stack adapter supplies the actual cached pthread
 stack boundary on macOS and Linux; recursion checks remain active. A forced
 header supplies platform/release assertion macros in place of Bun's WebKit
 umbrella header.
 The resulting executable is **not the full Bun runtime** and these timings do
 not estimate the JavaScript-facing `Bun.markdown.html()` call.
 
-All six engines share one native executable and Bun's mimalloc environment.
-Rust uses Bun's global allocator; md4c's C allocation calls are redirected by
-`md4c_alloc.h` to that same allocator. The parser and renderer algorithms remain
-unchanged. This controls allocator differences, but is not a stock system-malloc
-comparison. All Rust crates use the same pinned nightly compiler, generic CPU
-baseline, release optimization, fat LTO, one codegen unit, and panic abort.
-C/C++ use clang `-O3`; Highway retains runtime target dispatch. The default
-build enables no PGO and no cross-language LTO; `prepare.py --pgo` adds the
-separate, clearly labeled build described in
-[Profile-guided optimization](#profile-guided-optimization) below. The build
-runs on macOS (Apple Silicon) and Linux (x86-64); the few platform differences
-are listed under [Platforms](#platforms).
+All six engines share one native executable and the allocator of the pinned Bun
+release. Rust uses Bun's global allocator; md4c's C allocation calls are
+redirected by `md4c_alloc.h` to that same allocator. Bun 1.5.0 replaced its
+mimalloc fork with the Rust crate `bun_malloc`, which keeps mimalloc's `mi_*`
+interface. Reports up to Bun 1.4.2 therefore measured with mimalloc. The parser
+and renderer algorithms remain unchanged. This controls allocator differences,
+but is not a stock system-malloc comparison. All Rust crates use the same pinned
+nightly compiler, generic CPU baseline, release optimization, fat LTO, one
+codegen unit, and panic abort. `prepare.py` replaces every profile in Bun's
+manifest with this one; Bun turns LTO off there since 1.5.0, because its own
+build runs it at the final link. Before each Rust build, `prepare.py` also asks
+Cargo how it would build each crate and stops when one differs, for example
+because of a Cargo configuration file in the home directory. C/C++ use clang
+`-O3`; Highway retains runtime target dispatch. The default build enables no PGO
+and no cross-language LTO; `prepare.py --pgo` adds the separate, clearly labeled
+build described in [Profile-guided optimization](#profile-guided-optimization)
+below. The build runs on macOS (Apple Silicon) and Linux (x86-64); the few
+platform differences are listed under [Platforms](#platforms).
 
 The single Cargo workspace also uses a common pinned dependency resolution,
 seeded from the committed campaign lock. This differs from individual
@@ -126,7 +132,7 @@ statistical significance claim. Raw windows and process-round ranges are retaine
 
 `prepare.py` builds on macOS and Linux and refuses other hosts. Both platforms
 use clang and clang++ with the same flags, the same pinned sources and
-adapters, the same mimalloc configuration and md4c allocator redirection, the
+adapters, the same allocator and md4c allocator redirection, the
 same pinned nightly Rust toolchain, and the same `RUSTFLAGS`. What differs is
 listed in `prepare.PLATFORMS` and recorded in every `build.json` under
 `platform`, together with the host triple and both clang versions:
@@ -139,15 +145,18 @@ listed in `prepare.PLATFORMS` and recorded in every `build.json` under
 | Bun's `OS()` branch (`native.h`) | `OS(DARWIN)`: Highway `memmem` replaces libc's through an assembler alias | `OS(LINUX)`: the same replacement through a weak alias |
 | `-C target-cpu=generic` | generic AArch64 | the x86-64 baseline (SSE2); v2, v1's `memchr`, and Highway still select SSSE3/AVX2 paths at run time |
 | Compiler and linker versions | Apple clang and ld64 from the installed Xcode tools | the runner's default clang and GNU ld |
-| PGO training-binary stubs (`pgo_stubs.c`) | the shared list | the shared list plus the Bun support symbols GNU ld also resolves; the measured executable links none of them |
+| PGO training-binary stubs (`pgo_stubs.c`) | one shared list; the measured executable links none of them | the same list; GNU ld needs more of it than ld64 |
 
 On macOS, the adapters compile to byte-identical objects and `prepare.py`
 passes Cargo the same environment as before Linux support, so the macOS
-executable is unchanged. Bun's own Linux release build also turns on
-mimalloc's global `malloc` override and disables transparent huge pages for
-mimalloc arenas. The harness applies neither, on either platform: every engine
-already allocates through the same mimalloc, and one mimalloc configuration
-keeps the platforms comparable.
+executable is unchanged. Bun's own Linux release build also gives its allocator
+the names `malloc` and `operator new` for the whole executable
+(`src/global_allocator`). The harness does not, on either platform: every engine
+already allocates through the same allocator, and one configuration keeps the
+platforms comparable. Bun also patches Highway's run-time check for Arm SVE2;
+the harness compiles the unpatched pinned archive. The managed benchmark hosts,
+macOS arm64 and Linux x86-64, never reach that check. A Linux arm64 machine can:
+the patch guards against virtual machines that report SVE2 without SVE.
 
 The Linux path is exercised on GitHub's x86-64 runners by the
 [workflow](#linux-x86-64-workflow) below. `run.py` records `pmset` power and
@@ -169,11 +178,12 @@ and adds:
    the existing `RUSTFLAGS`, into its own `target-profile-generate` directory.
    Cargo's own build scripts write elsewhere, so only training profiles are
    merged. That throwaway binary also links `pgo_stubs.c`: instrumentation
-   keeps Bun's unreachable WebKit, URL, and simdutf support code alive, so the
-   linker needs symbols the standalone integration does not build. GNU ld on
-   Linux resolves more of them than ld64 on macOS, so Linux adds 42 function
-   stubs and one zero-initialized data symbol (Bun's closed-stdio flags). Every
-   function stub aborts, and none of them reaches the measured worker — the final
+   keeps Bun's unreachable WebKit, URL, compression, and simdutf support code
+   alive, so the linker needs symbols the standalone integration does not build.
+   The list holds 139 function stubs and two zero-initialized data symbols
+   (Bun's closed-stdio flags and a zstd buffer length) for both platforms. A Bun
+   update can need more; the linker names every missing symbol. Every function
+   stub aborts, and none of them reaches the measured worker — the final
    `-Cprofile-use` build carries no instrumentation, so that dead code is
    removed again and the measured executable links exactly like the default
    build.
@@ -275,7 +285,7 @@ Adjust source paths below for your checkout layout;
 on Linux, use a directory under `/tmp` instead of `/private/tmp`. The commands
 are the same on both platforms. The builds run with `--offline`, so on a
 machine whose Cargo registry cache lacks the locked crates, fill it first with
-`cargo +nightly-2026-07-20 fetch` in the `bun/` directory of a throwaway
+`cargo +nightly-2026-11-14 fetch` in the `bun/` directory of a throwaway
 `prepare.py` run without `--compile`, as the workflow does.
 
 ```sh

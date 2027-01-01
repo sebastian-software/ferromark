@@ -6,9 +6,10 @@ with all 652 CommonMark 0.31.2 examples and the 28 extension examples extracted
 from the frozen official GFM website response. **GFM extensions** is a subset
 score, not a full GFM conformance percentage.
 
-The private comparison workspace retains the exact library versions from the
-performance campaign. Spec adapters select the closest available public
-configuration instead of the reduced shared timing profile. The
+The versions are the current pins of the private comparison workspace. After a
+version refresh they can be newer than the versions behind the published
+timings, until the next performance campaign. Spec adapters select the closest
+available public configuration instead of the reduced shared timing profile. The
 [profiles](profiles.json) record exact settings and differences. No output is
 rewritten to remove IDs, classes, code whitespace, URL differences, or errors.
 Native addons use their released Node API, not a substituted Rust API.
@@ -16,7 +17,7 @@ Native addons use their released Node API, not a substituted Rust API.
 ## Run locally
 
 On macOS or Linux, use Python 3.11+, the repository Rust toolchain,
-`nightly-2026-07-20`, Go 1.27.1, Node, npm, CMake, clang, git, and curl. A full
+`nightly-2026-11-14`, Go 1.27.5, Node, npm, CMake, clang, git, and curl. A full
 run needs network access for pinned sources and package archives. Commit the
 adapter changes first so the native build archives that source revision.
 

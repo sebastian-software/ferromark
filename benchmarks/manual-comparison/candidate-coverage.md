@@ -14,6 +14,12 @@ Campaign pin update on **2026-10-01**: TanStack Markdown is now 1.0.0. The
 HTML workload and candidate selection are unchanged. See
 [dependency readiness](dependency-readiness.md) for the release and checks.
 
+Campaign pin update on **2027-01-01**: most competitors moved to newer releases.
+The candidate selection, the public calls, and the workload are unchanged. The
+releases and download counts below are the dated review observations;
+[dependency readiness](dependency-readiness.md#what-changed-in-the-2027-01-01-refresh)
+lists the current pins. Sätteri 0.12.0 no longer uses a pulldown-derived parser.
+
 The additional subset, language/runtime, and streaming candidates below remain
 an explicit backlog. This matrix is not a claim to cover every Markdown engine.
 
