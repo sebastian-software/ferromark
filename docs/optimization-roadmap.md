@@ -132,6 +132,15 @@ on another EPYC 7763 agrees within 0.03 on every headline ratio, and the one on
 an EPYC 9V74 differs by up to 0.24. PGO gives v2 1.23× (M1 Pro) and 1.28× (EPYC
 7763) fresh on the held-out half.
 
+[Optimization round 7](reports/2027-01-02-perf-round-7/README.md) answered a
+comparison in which OX-Content 3.16 had closed most of the gap. Escaping reads
+every string once (#687), bare URLs are found on the way (#689), and the autolink
+pre-flight needs one search (#690). The round then went through the paths round 6
+had not covered: compiling to JSX (#672, #673, #700, #701, #702), text
+extraction (#676, #699), projection (#698), references (#703), typography (#675),
+and the Node boundary (#680, #681, #696, #697). The published addons now train on
+all of these (#694), and the musl addons for their own triple (#693).
+
 ## Next questions
 
 The [iteration-round report](reports/2026-09-15-arm-iterations/README.md) ranked
@@ -195,8 +204,10 @@ content resolved afterwards remains the larger, unattempted variant.
    index in two versions (#427: 1.010× with a 13% loss on raw HTML, then a tie
    with small-document losses; see its
    [record](reports/2026-09-24-perf-round-6/REJECTED.md#427-the-autolink-pre-flight-from-recorded-trigger-offsets)).
-   Treat the per-block pre-flight as a floor unless autolinking moves into
-   inline parsing itself.
+   Round 7 kept the pass and made it one search for rare byte pairs (#690, parse
+   1.08×). Two versions inside the inline marker scan were not faster again.
+   About 12% of parse time is still spent here, and it stays a floor unless
+   autolinking moves into inline parsing itself.
 5. **Render: heading ids and the tag filter.** Round 6 addressed both: #418
    compares a tag only with the filtered names sharing its initial, and #422
    plans heading ids in reusable claim storage. What remains is the slugifier
@@ -215,11 +226,11 @@ content resolved afterwards remains the larger, unattempted variant.
    small documents. The renderer's ASCII URL-span scan for autolinks is still
    NEON-only and has not been timed on x86-64. Targets without a vector path
    of their own, such as `wasm32`, are neither run in CI nor timed.
-7. **Next measurements.** The six-engine native comparison has only run on
-   Apple Silicon. It should run on Linux x86-64, together with a fresh Apple
-   Silicon run, before new comparison numbers are published. The Node N-API
-   boundary — how much of a Node call is spent crossing into and out of Rust
-   rather than parsing and rendering — has not been measured on its own.
+7. **Larger steps.** What the profile still shows needs a different structure
+   rather than a faster loop: a blocks-first parse (#653), containers parsed on
+   the original source (#654), a compact AST (#655), one walk for text, outline,
+   and references (#662), and one allocator for the JSX pipeline (#659). Each is
+   tracked in its issue.
 
 Ferroni's candidate scanner (`src/regset.rs`) and Ferrocat's structural scans
 (`crates/ferrocat-po/src/scan.rs`) remain useful references in those repositories.
