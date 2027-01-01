@@ -50,8 +50,9 @@ def plan(**changes):
     """A Cargo unit graph: the worker, one engine, a build script, and a macro."""
     profile = {
         'name': 'release', 'opt_level': '3', 'lto': 'fat', 'codegen_units': 1, 'panic': 'abort',
-        'debuginfo': 'line-tables-only', 'codegen_backend': None, 'debug_assertions': False,
-        'overflow_checks': False, 'incremental': False}
+        'debuginfo': 'line-tables-only', 'split_debuginfo': 'unpacked', 'codegen_backend': None,
+        'debug_assertions': False, 'overflow_checks': False, 'rpath': False, 'incremental': False,
+        'strip': {'resolved': 'None'}, 'trim_paths': 'none'}
     build = profile | {'opt_level': '0', 'lto': 'false', 'codegen_units': 16}
     return {'roots': [0], 'units': [
         {'target': {'name': 'worker', 'kind': ['bin']}, 'profile': profile,
@@ -98,7 +99,8 @@ class ReleaseProfileTests(unittest.TestCase):
     def test_plan_is_checked_for_every_crate_in_the_executable(self):
         self.assertEqual(prepare.check_cargo_plan(plan()), 2)
         for change in ({'lto': 'false'}, {'lto': 'thin'}, {'opt_level': '0'}, {'codegen_units': 16},
-                       {'panic': 'unwind'}, {'debug_assertions': True}, {'codegen_backend': 'cranelift'}):
+                       {'panic': 'unwind'}, {'debug_assertions': True}, {'codegen_backend': 'cranelift'},
+                       {'rustflags': ['-Copt-level=0']}, {'hint_mostly_unused': True}):
             with self.subTest(change=change), self.assertRaisesRegex(SystemExit, 'would build engine'):
                 prepare.check_cargo_plan(plan(**change))
 

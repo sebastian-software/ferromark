@@ -486,8 +486,9 @@ def check_cargo_plan(plan: dict) -> int:
 
     The manifest is not the whole story: a Cargo configuration file in the home
     directory or above the build can change a profile or override a package.
-    Build scripts and procedural macros run during the build only and are
-    skipped.  Returns the number of crates checked.
+    Any other setting Cargo reports, such as extra compiler flags for one
+    package, must be off.  Build scripts and procedural macros run during the
+    build only and are skipped.  Returns the number of crates checked.
     """
     expected = {
         "opt_level": str(RELEASE_PROFILE["opt-level"]),
@@ -495,11 +496,9 @@ def check_cargo_plan(plan: dict) -> int:
         "codegen_units": RELEASE_PROFILE["codegen-units"],
         "panic": RELEASE_PROFILE["panic"],
         "debuginfo": RELEASE_PROFILE["debug"],
-        "codegen_backend": None,
-        "debug_assertions": False,
-        "overflow_checks": False,
-        "incremental": False,
     }
+    # Names and debug information only; none of these changes the code.
+    unrelated = {"name", "split_debuginfo", "strip", "trim_paths"}
     units = plan["units"]
     pending, seen = list(plan["roots"]), set()
     while pending:
@@ -508,12 +507,20 @@ def check_cargo_plan(plan: dict) -> int:
         if index in seen or {"custom-build", "proc-macro"} & set(unit["target"]["kind"]):
             continue
         seen.add(index)
-        actual = {key: unit["profile"][key] for key in expected}
+        actual = {key: value for key, value in unit["profile"].items()
+                  if key in expected or (value and key not in unrelated)}
         if actual != expected:
             raise SystemExit(f"Cargo would build {unit['target']['name']} with {actual}, expected {expected}; "
                              "look for a [profile] in a Cargo configuration file")
         pending.extend(dependency["index"] for dependency in unit["dependencies"])
     return len(seen)
+
+
+def cargo_build(command: list[str], bun: Path, env: dict[str, str]) -> int:
+    """Check what Cargo would build, then build it.  Returns the crates checked."""
+    checked = check_cargo_plan(cargo_plan(command, bun, env))
+    run(command, cwd=bun, env=env)
+    return checked
 
 
 def compile_native(bun: Path, md4c: Path, native: Path, env: dict[str, str]) -> None:
@@ -714,7 +721,7 @@ def run_pgo(args: argparse.Namespace, build: Path, bun: Path, command: list[str]
         "LLVM_PROFILE_FILE": str(build / "profraw-build" / "build-%p.profraw"),
     }
     print("PGO: building the instrumented worker", flush=True)
-    run(command, cwd=bun, env=generate_env)
+    cargo_build(command, bun, generate_env)
     instrumented = Path(generate_env["CARGO_TARGET_DIR"]) / "release" / "native-comparison-worker"
 
     inputs = build / "pgo-training-inputs"
@@ -948,7 +955,6 @@ serde_json = "1"
         command = ["cargo", f"+{BUN_TOOLCHAIN}", "build", "--release", "--offline", "-p", "native-comparison-worker"]
         if args.lockfile:
             command.append("--locked")
-        records["optimization_checked_crates"] = check_cargo_plan(cargo_plan(command, bun, env))
         if args.pgo:
             records["pgo"] = run_pgo(args, build, bun, command, env, records["rustc"])
             env["RUSTFLAGS"] = (
@@ -958,7 +964,7 @@ serde_json = "1"
             records["rustflags"] = env["RUSTFLAGS"]
             print("PGO: building the optimized worker", flush=True)
         env["CARGO_TARGET_DIR"] = str(build / "target")
-        run(command, cwd=bun, env=env)
+        records["optimization_checked_crates"] = cargo_build(command, bun, env)
         resolved = registry_packages(bun / "Cargo.lock")
         if any(union.get(key) != checksum for key, checksum in resolved.items() if key in union):
             raise SystemExit("Cargo selected a registry checksum/version outside the frozen lock union")
