@@ -12,9 +12,10 @@ use ferromark::{
     CodeHighlightInput, HighlightedCodeBlock, HtmlCodeBlockInput, HtmlRenderHooks,
     JsxCodeBlockInput, JsxHighlightedCodeBlock, html_to_jsx,
 };
-use napi::bindgen_prelude::{Either, Error, FnArgs, Function, Result, Status};
+use napi::bindgen_prelude::{Either3, Error, FnArgs, Function, Result, Status};
 use napi_derive::napi;
 
+use crate::highlighted_html::PendingLines;
 use crate::output::OutputText;
 
 /// The rendering stage and original location of one code block.
@@ -43,12 +44,13 @@ pub struct CodeHookResult {
     pub dark_background: Option<String>,
 }
 
-pub(crate) type CodeCallbackResult = Option<Either<String, CodeHookResult>>;
+/// The facade only passes lines on that the addon read for this very block.
+pub(crate) type CodeCallbackResult<'a> = Option<Either3<String, &'a PendingLines, CodeHookResult>>;
 
 pub(crate) type CodeCallback<'a> = Function<
     'a,
     FnArgs<(OutputText, Option<String>, Option<String>, CodeBlockStage)>,
-    CodeCallbackResult,
+    CodeCallbackResult<'a>,
 >;
 
 /// Calls the dispatcher and keeps the first JavaScript error for the caller.
@@ -76,7 +78,7 @@ impl<'a> JsCodeHooks<'a> {
         language: Option<&str>,
         meta: Option<&str>,
         span: Span,
-    ) -> CodeCallbackResult {
+    ) -> CodeCallbackResult<'a> {
         if self.error.is_some() {
             return None;
         }
@@ -107,11 +109,11 @@ impl<'a> JsCodeHooks<'a> {
     /// Whole-block replacement for JSX output: JSX source, or HTML to convert.
     pub(crate) fn render_jsx(&mut self, input: JsxCodeBlockInput<'_>) -> Option<String> {
         match self.call("render", input.code, input.language, input.meta, input.span)? {
-            Either::A(jsx) => Some(jsx),
-            Either::B(object) => match object.html {
-                Some(html) => Some(html_to_jsx(&html)),
-                None => self.fail(RENDER_RESULT),
-            },
+            Either3::A(jsx) => Some(jsx),
+            Either3::C(CodeHookResult {
+                html: Some(html), ..
+            }) => Some(html_to_jsx(&html)),
+            _ => self.fail(RENDER_RESULT),
         }
     }
 
@@ -137,9 +139,14 @@ impl<'a> JsCodeHooks<'a> {
         meta: Option<&str>,
         span: Span,
     ) -> Option<CodeHookResult> {
-        match self.call("highlight", code, language, meta, span)? {
-            Either::B(object) if object.lines.is_some() => Some(object),
-            _ => self.fail(HIGHLIGHT_RESULT),
+        let object = match self.call("highlight", code, language, meta, span)? {
+            Either3::A(_) => None,
+            Either3::B(pending) => pending.take(),
+            Either3::C(object) => Some(object),
+        };
+        match object.filter(|object| object.lines.is_some()) {
+            Some(object) => Some(object),
+            None => self.fail(HIGHLIGHT_RESULT),
         }
     }
 }
@@ -152,11 +159,11 @@ const HIGHLIGHT_RESULT: &str =
 impl HtmlRenderHooks for JsCodeHooks<'_> {
     fn render_code_block(&mut self, input: HtmlCodeBlockInput<'_>) -> Option<String> {
         match self.call("render", input.code, input.language, input.meta, input.span)? {
-            Either::A(html) => Some(html),
-            Either::B(object) => match object.html {
-                Some(html) => Some(html),
-                None => self.fail(RENDER_RESULT),
-            },
+            Either3::A(html) => Some(html),
+            Either3::C(CodeHookResult {
+                html: Some(html), ..
+            }) => Some(html),
+            _ => self.fail(RENDER_RESULT),
         }
     }
 
