@@ -27,6 +27,9 @@ the bytes `readFileSync(path)` returns. Nothing changes for existing calls.
 fails, whatever the threads did. The message starts with `Document <index>: ` or
 with the path. HTML that is too long for a JavaScript string counts as a
 failure of its document. Invalid arguments reject too; neither method throws.
+They are found before any document renders, so they come first and name no
+index. Besides entries of the wrong type, that covers bytes above the size limit
+of the parser, with the same `TypeError` or `RangeError` as `toHtml()`.
 
 **Inputs.** Strings and bytes are copied before the method returns, so the
 caller can change them afterwards. The [rules for bytes](2026-09-24-node-bytes-input.md)
@@ -35,6 +38,10 @@ and size limits, except that their errors are plain `Error` objects: the limit
 shows on a background thread, which cannot create a `RangeError`. Relative paths
 get the working directory before the method returns, so a later
 `process.chdir()` changes nothing. They are not normalized, except by Windows.
+On Unix, the working directory and the path together must fit the system's path
+limit, which `readFileSync(path)` only applies to the path. Opening files
+relative to a directory handle would avoid that, but needs unsafe code or a
+dependency for a rare case.
 Each array entry is read once, by index.
 
 **Panics.** napi-rs does not catch a panic in background work; it would end the

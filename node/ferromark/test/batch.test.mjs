@@ -249,7 +249,26 @@ test("invalid arguments reject with a TypeError", async () => {
     await assert.rejects(renderer[name]([], 2), TypeError);
   }
   await assert.rejects(renderer.toHtmlFiles([new URL("https://example.org/a.md")]), TypeError);
-  await assert.rejects(renderer.toHtmlBatch([42]), { code: "ERR_INVALID_ARG_TYPE" });
+});
+
+// Arguments are checked before any document renders, so an earlier document
+// that would fail does not matter.
+test("invalid entries come before documents that fail", async (t) => {
+  const renderer = new Renderer();
+  const invalid = `${"> ".repeat(150)}nested too deeply`;
+  await assert.rejects(renderer.toHtmlBatch([invalid, 42]), { code: "ERR_INVALID_ARG_TYPE" });
+  let bytes;
+  try {
+    // Zero-filled pages are only mapped, and the addon reads none of them.
+    bytes = new Uint8Array(2 ** 32);
+  } catch {
+    t.skip("cannot allocate a 4 GiB Uint8Array here");
+    return;
+  }
+  await assert.rejects(renderer.toHtmlBatch([invalid, bytes]), {
+    name: "RangeError",
+    code: "ERR_OUT_OF_RANGE",
+  });
 });
 
 // A helper thread has a smaller stack than the main thread. The parser's limit
