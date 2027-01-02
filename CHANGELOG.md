@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.1](https://github.com/sebastian-software/ferromark/compare/v4.3.0...v4.3.1) (2027-01-02)
+
+
+### Performance Improvements
+
+* **parser:** look for definition lists without stopping at colons ([#719](https://github.com/sebastian-software/ferromark/issues/719)) ([22dd5ef](https://github.com/sebastian-software/ferromark/commit/22dd5efb1cf2db16ade37a2a264c86ee1592746e))
+
 ## [4.3.0](https://github.com/sebastian-software/ferromark/compare/v4.2.1...v4.3.0) (2027-01-02)
 
 
