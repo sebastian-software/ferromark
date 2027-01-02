@@ -357,6 +357,15 @@ export declare function toHtml(markdown: string | Uint8Array, options?: Options)
 /** Render UTF-8 HTML directly into a Node.js Buffer. */
 export declare function toHtmlBuffer(markdown: string | Uint8Array, options?: Options): Buffer;
 
+// oxlint-disable-next-line typescript/consistent-type-definitions -- preserve public declaration merging
+export interface BatchOptions {
+  /**
+   * The most threads that render at the same time. Small batches use fewer.
+   * Defaults to 4, or to the number of available CPUs if that is lower.
+   */
+  concurrency?: number;
+}
+
 /** Reusable Markdown renderer with fixed options. */
 export declare class Renderer {
   constructor(options?: Options);
@@ -364,6 +373,22 @@ export declare class Renderer {
   toHtml(markdown: string | Uint8Array): string;
   /** Render UTF-8 HTML directly into a Node.js Buffer. */
   toHtmlBuffer(markdown: string | Uint8Array): Buffer;
+  /**
+   * Render many documents on background threads, without blocking the event
+   * loop meanwhile. Resolves to one HTML string per document, in order, each
+   * the same as `toHtml()` returns. All inputs are copied before the call
+   * returns. Rejects with the first document that fails.
+   */
+  toHtmlBatch(
+    markdown: ReadonlyArray<string | Uint8Array>,
+    batchOptions?: BatchOptions,
+  ): Promise<string[]>;
+  /**
+   * Read and render many UTF-8 Markdown files on background threads. Works
+   * like `toHtmlBatch()` with the contents of each file, but the Markdown never
+   * enters JavaScript. Relative paths start at the working directory.
+   */
+  toHtmlFiles(paths: ReadonlyArray<string | URL>, batchOptions?: BatchOptions): Promise<string[]>;
 }
 
 /**

@@ -1,3 +1,4 @@
+pub mod batch;
 #[cfg(feature = "boundary-bench")]
 pub mod boundary;
 pub mod code_callback;
@@ -14,7 +15,9 @@ pub mod projection;
 pub mod text;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
+use crate::batch::{HtmlBatch, Sources};
 use crate::input::Utf8Input;
 use crate::options::{CoreOptions, addon_defaults};
 use crate::output::{OutputText, js_string};
@@ -27,7 +30,7 @@ use ferromark_transforms::{
     EmojiShortcodesPass, GitHubReferencesPass, TransformContext, TransformPipeline,
     TypographyLanguage, TypographyOptions, TypographyPass,
 };
-use napi::bindgen_prelude::{Buffer, Either3, Error, Null, Result, Status, Undefined};
+use napi::bindgen_prelude::{AsyncTask, Buffer, Either3, Error, Null, Result, Status, Undefined};
 use napi::{Env, JsString};
 use napi_derive::napi;
 
@@ -51,6 +54,7 @@ pub fn __test_panic_in_default_renderer(
 }
 
 #[napi(object)]
+#[derive(Clone)]
 pub struct TypographyConfig {
     pub language: Option<String>,
     pub dashes: Option<bool>,
@@ -58,6 +62,7 @@ pub struct TypographyConfig {
 }
 
 #[napi(object)]
+#[derive(Clone)]
 pub struct NativePassConfig {
     pub kind: Option<String>,
     pub language: Option<String>,
@@ -67,6 +72,7 @@ pub struct NativePassConfig {
 }
 
 #[napi(object)]
+#[derive(Clone)]
 pub struct Options {
     pub render_policy: Option<String>,
     pub allow_html: Option<bool>,
@@ -435,6 +441,8 @@ pub fn to_html_buffer(
 /// Reuses arena storage and HTML buffers; documents never outlive a call.
 #[napi]
 pub struct Renderer {
+    /// The options this renderer came from, for the threads of a batch.
+    options: Option<Arc<Options>>,
     allocator: Allocator,
     parser: ParserOptions,
     html: HtmlRenderer,
@@ -446,7 +454,10 @@ pub struct Renderer {
 impl Renderer {
     #[napi(constructor, catch_unwind)]
     pub fn new(options: Option<Options>) -> Result<Self> {
-        Self::with_allocator(options, Allocator::new())
+        let kept = options.clone().map(Arc::new);
+        let mut renderer = Self::with_allocator(options, Allocator::new())?;
+        renderer.options = kept;
+        Ok(renderer)
     }
 
     /// Internal to the `ferromark` facade: the constructor with packed options.
@@ -496,6 +507,38 @@ impl Renderer {
         self.trim_retained_buffers();
         output
     }
+
+    // Every input is copied before this returns, so JavaScript can change a
+    // `Uint8Array` afterwards.
+    #[napi(
+        catch_unwind,
+        js_name = "toHtmlBatch",
+        ts_return_type = "Promise<string[]>"
+    )]
+    pub fn to_html_batch(
+        &self,
+        #[napi(ts_arg_type = "(string | Uint8Array)[]")] markdown: Vec<Utf8Input>,
+        concurrency: Option<u32>,
+    ) -> Result<AsyncTask<HtmlBatch>> {
+        let texts = markdown
+            .into_iter()
+            .map(Utf8Input::try_into_string)
+            .collect::<Result<_>>()?;
+        Ok(self.batch(Sources::Texts(texts), concurrency))
+    }
+
+    #[napi(
+        catch_unwind,
+        js_name = "toHtmlFiles",
+        ts_return_type = "Promise<string[]>"
+    )]
+    pub fn to_html_files(
+        &self,
+        paths: Vec<String>,
+        concurrency: Option<u32>,
+    ) -> Result<AsyncTask<HtmlBatch>> {
+        Ok(self.batch(Sources::Files(paths), concurrency))
+    }
 }
 
 impl Renderer {
@@ -511,12 +554,17 @@ impl Renderer {
         .try_with_heading_id_prefix(options.heading_id_prefix)
         .map_err(|error| Error::new(Status::InvalidArg, error.to_string()))?;
         Ok(Self {
+            options: None,
             allocator,
             parser: options.parser,
             html,
             html_options,
             pipeline: options.pipeline,
         })
+    }
+
+    fn batch(&self, sources: Sources, concurrency: Option<u32>) -> AsyncTask<HtmlBatch> {
+        AsyncTask::new(HtmlBatch::new(self.options.clone(), sources, concurrency))
     }
 
     /// The Rust side of the reused `toHtml` and `toHtmlBuffer`, and of the

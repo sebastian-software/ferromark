@@ -1,0 +1,221 @@
+// `Renderer.toHtmlBatch()` and `Renderer.toHtmlFiles()` render on background
+// threads (`node/native/src/batch.rs`). These tests hold both to the output of
+// `toHtml()` on the same renderer, whatever the number of threads.
+
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import test, { after } from "node:test";
+import { pathToFileURL } from "node:url";
+import { Worker } from "node:worker_threads";
+
+import { Renderer } from "../index.mjs";
+import { broadCorpus, specExamples } from "./corpus.mjs";
+
+const documents = [
+  ...broadCorpus(),
+  ...specExamples("commonmark-0.31.2-spec.txt"),
+  ...specExamples("gfm-extensions-spec.txt"),
+  "",
+  "\uFEFF# Byte order mark\n",
+  "“Quotes” ü 日本 🧪\n",
+];
+
+const optionSets = [
+  undefined,
+  {},
+  {
+    renderPolicy: "trusted",
+    headingOffset: 1,
+    headingIdPrefix: "docs-",
+    linkBasePath: "/base/",
+    typography: { language: "de" },
+  },
+  { passes: [{ kind: "emojiShortcodes" }], footnotes: false },
+];
+
+const directory = mkdtempSync(join(tmpdir(), "ferromark-batch-"));
+after(() => rmSync(directory, { recursive: true }));
+
+/**
+ * Writes one file into the temporary directory.
+ * @param name File name.
+ * @param contents Text or bytes of the file.
+ * @returns The absolute path.
+ */
+function file(name, contents) {
+  const path = join(directory, name);
+  writeFileSync(path, contents);
+  return path;
+}
+
+const paths = documents.map((markdown, index) => file(`${index}.md`, markdown));
+
+test("a batch returns what toHtml returns, in order", async () => {
+  for (const options of optionSets) {
+    const renderer = new Renderer(options);
+    const expected = documents.map((markdown) => renderer.toHtml(markdown));
+    const mixed = documents.map((markdown, index) =>
+      index % 2 === 0 ? markdown : Buffer.from(markdown),
+    );
+    for (const concurrency of [undefined, null, 1, 2, 8, 1e9]) {
+      const batchOptions = concurrency === null ? null : { concurrency };
+      const [texts, files] = await Promise.all([
+        renderer.toHtmlBatch(mixed, batchOptions),
+        renderer.toHtmlFiles(paths, batchOptions),
+      ]);
+      assert.deepEqual(texts, expected);
+      assert.deepEqual(files, expected);
+    }
+  }
+});
+
+test("empty and small batches resolve", async () => {
+  const renderer = new Renderer();
+  assert.deepEqual(await renderer.toHtmlBatch([]), []);
+  assert.deepEqual(await renderer.toHtmlFiles([]), []);
+  assert.deepEqual(await renderer.toHtmlBatch(["*a*"]), ["<p><em>a</em></p>\n"]);
+});
+
+test("the renderer stays usable while batches run", async () => {
+  const renderer = new Renderer();
+  const expected = documents.map((markdown) => renderer.toHtml(markdown));
+  const batches = [
+    renderer.toHtmlBatch(documents),
+    renderer.toHtmlFiles(paths),
+    renderer.toHtmlBatch(documents.toReversed()),
+  ];
+  const during = documents.map((markdown) => renderer.toHtml(markdown));
+  const [texts, files, reversed] = await Promise.all(batches);
+  assert.deepEqual(during, expected);
+  assert.deepEqual(texts, expected);
+  assert.deepEqual(files, expected);
+  assert.deepEqual(reversed.toReversed(), expected);
+});
+
+test("a batch copies bytes before the call returns", async () => {
+  const bytes = Buffer.from("before\n".repeat(20_000));
+  const expected = new Renderer().toHtml(bytes);
+  const pending = new Renderer().toHtmlBatch([bytes, bytes]);
+  bytes.fill("x");
+  assert.deepEqual(await pending, [expected, expected]);
+});
+
+test("files take URLs, relative paths and invalid UTF-8", async () => {
+  const invalid = Buffer.from([0xef, 0xbb, 0xbf, 0x61, 0xff, 0xe2, 0x82, 0x0a]);
+  const path = file("ünïcode name.md", invalid);
+  const renderer = new Renderer();
+  const expected = renderer.toHtml(readFileSync(path));
+  assert.ok(expected.includes("\uFFFD\uFFFD"));
+  assert.deepEqual(
+    await renderer.toHtmlFiles([path, pathToFileURL(path), relative(process.cwd(), path)]),
+    [expected, expected, expected],
+  );
+});
+
+test("the first failing document rejects the batch", async () => {
+  const renderer = new Renderer();
+  const invalid = `${"> ".repeat(150)}nested too deeply`;
+  const reason = message(() => renderer.toHtml(invalid));
+  const valid = Array.from({ length: 400 }, (_, index) => `# ${index}\n\n${"text ".repeat(200)}`);
+
+  for (const concurrency of [1, 8]) {
+    const texts = valid.with(390, invalid).with(150, invalid).with(151, invalid);
+    await assert.rejects(renderer.toHtmlBatch(texts, { concurrency }), {
+      name: "Error",
+      message: `Document 150: ${reason}`,
+    });
+
+    const broken = file("broken.md", invalid);
+    const missing = join(directory, "missing.md");
+    const files = Array.from({ length: 400 }, () => paths[0]);
+    await assert.rejects(
+      renderer.toHtmlFiles(files.with(20, broken).with(21, missing), { concurrency }),
+      { name: "Error", message: `${broken}: ${reason}` },
+    );
+    await assert.rejects(
+      renderer.toHtmlFiles(files.with(20, missing).with(21, broken), { concurrency }),
+      (error) => error instanceof Error && error.message.startsWith(`${missing}: `),
+    );
+    await assert.rejects(renderer.toHtmlFiles([directory], { concurrency }), Error);
+  }
+  // A failed batch leaves nothing behind.
+  assert.deepEqual(await renderer.toHtmlBatch(["*a*"]), ["<p><em>a</em></p>\n"]);
+});
+
+/**
+ * @param call Function that throws.
+ * @returns The message of its error.
+ */
+function message(call) {
+  try {
+    call();
+  } catch (error) {
+    return error.message;
+  }
+  throw new Error("expected an error");
+}
+
+test("invalid arguments reject with a TypeError", async () => {
+  const renderer = new Renderer();
+  for (const name of ["toHtmlBatch", "toHtmlFiles"]) {
+    for (const value of [undefined, null, "a.md", new Set(["a.md"]), { length: 1 }]) {
+      await assert.rejects(renderer[name](value), TypeError);
+    }
+    for (const value of [[42], ["", null], Array.from({ length: 1 }), [{}]]) {
+      await assert.rejects(renderer[name](value), TypeError);
+    }
+    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "2"]) {
+      await assert.rejects(renderer[name]([], { concurrency }), TypeError);
+    }
+    await assert.rejects(renderer[name]([], { threads: 2 }), {
+      name: "TypeError",
+      message: 'unknown batch option "threads"',
+    });
+    await assert.rejects(renderer[name]([], 2), TypeError);
+  }
+  await assert.rejects(renderer.toHtmlFiles([new URL("https://example.org/a.md")]), TypeError);
+  await assert.rejects(renderer.toHtmlBatch([42]), { code: "ERR_INVALID_ARG_TYPE" });
+});
+
+// A helper thread has a smaller stack than the main thread. The parser's limit
+// of 100 levels has to hold there, too.
+test("the deepest nesting renders on every thread", async () => {
+  const renderer = new Renderer();
+  const nested = ["> ", "- ", "1. ", "> - "].map(
+    (marker) => `${marker.repeat(Math.floor(195 / marker.length))}${"*a **b ".repeat(40)}`,
+  );
+  const batch = Array.from({ length: 64 }, (_, index) =>
+    index % 2 === 0 ? nested[(index / 2) % nested.length] : "text\n\n".repeat(20_000),
+  );
+  const expected = batch.map((markdown) => renderer.toHtml(markdown));
+  assert.deepEqual(await renderer.toHtmlBatch(batch, { concurrency: 8 }), expected);
+});
+
+test("a worker can end while its batch runs", async () => {
+  const worker = new Worker(
+    `
+      const { parentPort, workerData } = require("node:worker_threads");
+      import(workerData.facade).then(({ Renderer }) => {
+        const batches = Array.from({ length: 8 }, () =>
+          new Renderer().toHtmlBatch(workerData.documents),
+        );
+        parentPort.postMessage("started");
+        return Promise.all(batches);
+      });
+    `,
+    {
+      eval: true,
+      workerData: {
+        facade: new URL("../index.mjs", import.meta.url).href,
+        documents: [...documents, ...documents, ...documents],
+      },
+    },
+  );
+  await once(worker, "message");
+  await worker.terminate();
+  const html = await new Renderer().toHtmlBatch(documents);
+  assert.equal(html.length, documents.length);
+});

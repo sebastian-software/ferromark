@@ -10,7 +10,7 @@ import { version } from "../../version";
 
 <RuntimeSwitch topic="getting-started" />
 
-Render Markdown in a Node.js application with a synchronous, native API.
+Render Markdown in a Node.js application with a fast, native API.
 Use **Node.js 22.12 or newer**. TypeScript declarations are included.
 
 ## Install
@@ -54,6 +54,7 @@ package for your platform.
 | Send HTML as bytes             | `toHtmlBuffer(markdown, options?)`        | UTF-8 `Buffer`                         |
 | Get HTML and metadata          | `transform(markdown, options?)`           | HTML, headings, optional front matter  |
 | Render many documents          | `new Renderer(options?)`                  | Reuses native parser scratch           |
+| Render in the background       | `renderer.toHtmlFiles(paths)`             | Promise of one HTML string per file    |
 | Highlight code and diagrams    | `toHtmlWithCodeRenderer(markdown, hooks)` | HTML with engine output in code blocks |
 | Highlight and collect metadata | `transformWithCodeRenderer()`             | HTML, headings, optional front matter  |
 
@@ -61,8 +62,11 @@ Every call that takes Markdown accepts `markdown: string | Uint8Array`: a string
 or its UTF-8 bytes in a `Uint8Array` such as a `Buffer` from `fs.readFile(path)`.
 [Render a file from bytes](/node/pipelines) shows the example.
 
-These calls are synchronous. For sustained CPU work in a server, use a worker
-thread so rendering does not occupy the request-handling event loop.
+These calls are synchronous, except for `renderer.toHtmlFiles()` and
+`renderer.toHtmlBatch()`, which
+[render on background threads](/node/pipelines#render-many-documents-in-the-background).
+For other sustained CPU work in a server, use a worker thread so rendering does
+not occupy the request-handling event loop.
 
 ## Compile JSX for a build pipeline
 

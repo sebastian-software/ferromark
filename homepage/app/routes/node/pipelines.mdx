@@ -109,6 +109,30 @@ parser scratch allocations while resetting headings, references, and footnotes
 between documents. Each call returns its own HTML. `Renderer` provides
 `toHtml()` and `toHtmlBuffer()`; use `transform()` when you need metadata.
 
+## Render many documents in the background
+
+A `Renderer` can also take a whole collection at once. It renders on background
+threads, so the event loop stays free, and returns a promise:
+
+```js
+import { Renderer } from "ferromark";
+
+const renderer = new Renderer({ headingIds: true });
+const pages = await renderer.toHtmlFiles(["guide.md", "api.md"]);
+const html = await renderer.toHtmlBatch(["# First page", "# Next page"]);
+console.log(pages, html);
+```
+
+`toHtmlFiles()` reads UTF-8 files itself, from paths or file URLs, without
+bringing the Markdown into JavaScript. `toHtmlBatch()` takes strings or UTF-8
+bytes. Both resolve to one HTML string per document, in order, each the same as
+`toHtml()` returns. The first document that fails rejects the promise, and the
+error names its path or index.
+
+A batch uses up to four threads, and small batches use fewer. Pass
+`{ concurrency }` as the second argument to change the limit. Batches return
+HTML only: use `transform()` when you need headings or front matter.
+
 ## Send UTF-8 HTML directly
 
 ```js

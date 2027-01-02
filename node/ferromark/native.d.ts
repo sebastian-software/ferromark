@@ -45,6 +45,8 @@ export declare class Renderer {
   static withPackedOptions(set: number, on: number, headingOffset?: number | undefined | null, headingIdPrefix?: string | undefined | null, linkBasePath?: string | undefined | null, typography?: TypographyConfig | undefined | null, passes?: Array<NativePassConfig> | undefined | null): Renderer
   toHtml(markdown: string | Uint8Array): string
   toHtmlBuffer(markdown: string | Uint8Array): Buffer
+  toHtmlBatch(markdown: (string | Uint8Array)[], concurrency?: number | undefined | null): Promise<string[]>
+  toHtmlFiles(paths: Array<string>, concurrency?: number | undefined | null): Promise<string[]>
 }
 
 /** Names of the factories compiled into this particular addon. */
