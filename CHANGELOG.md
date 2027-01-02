@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.3.0](https://github.com/sebastian-software/ferromark/compare/v4.2.1...v4.3.0) (2027-01-02)
+
+
+### Features
+
+* **node:** render many documents in the background ([#716](https://github.com/sebastian-software/ferromark/issues/716)) ([39bef56](https://github.com/sebastian-software/ferromark/commit/39bef568f43d1081d3255da92e5231df32feaa9a))
+
+
+### Bug Fixes
+
+* **node:** keep bold and italic code with a light and dark theme ([#713](https://github.com/sebastian-software/ferromark/issues/713)) ([39bb66c](https://github.com/sebastian-software/ferromark/commit/39bb66cb5ffbd0666344da57f2628e3ddc77c22d))
+
+
+### Performance Improvements
+
+* **node:** highlight code about twice as fast ([#715](https://github.com/sebastian-software/ferromark/issues/715)) ([8a37487](https://github.com/sebastian-software/ferromark/commit/8a374871ad552ef9dbc3cf12979ee465e44c410d))
+
 ## [4.2.1](https://github.com/sebastian-software/ferromark/compare/v4.2.0...v4.2.1) (2027-01-02)
 
 
