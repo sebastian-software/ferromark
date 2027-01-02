@@ -1,29 +1,20 @@
 //! The search for the next line that could be a definition list body.
 //!
 //! With definition lists on, every parser asks this of its whole source once,
-//! and nearly always the answer is that there is none. Most prose has few
-//! colons, and then nothing beats a search for the byte. But next to URLs, in
-//! code and in tables they are common, and a search that stops at each of them
-//! spends its time on starting over. A marker also has a blank on both sides,
-//! and next to nothing else does. So where colons are dense, some of the source
-//! is read in blocks, and only a block that holds such a colon is looked at byte
-//! by byte.
+//! and nearly always the answer is that there is none. Colons themselves are
+//! common, in prose, in URLs and in code, so a search that stops at each of
+//! them spends its time on starting over. A marker also has a blank on both
+//! sides, and next to nothing else does. So the source is read in blocks, and
+//! only a block that holds such a colon is looked at byte by byte.
 
-use std::ops::ControlFlow;
-
-use memchr::memchr_iter;
+use memchr::{memchr, memchr_iter};
 
 /// Bytes that one step decides about.
 const BLOCK: usize = 128;
 
-/// Blocks without a colon after which the search for the byte takes over again.
-/// The colons of a heading say little about the prose below it.
-const QUIET: usize = 3;
-
-/// Colons are dense if, from where the search for the byte began, there is more
-/// than one in this many bytes. To stop at one costs about as much as to read
-/// this many bytes in blocks instead of searching them for the byte.
-const DENSE: usize = 256;
+/// Blocks without a colon after which the next colon is searched for instead.
+/// For a long way that is at least as fast, and faster with wide vectors.
+const QUIET: usize = 8;
 
 /// Offset of the first `:` at or after `from` that starts a line, after at most
 /// three spaces, and has a blank, a line ending or nothing behind it. The
@@ -31,63 +22,65 @@ const DENSE: usize = 256;
 ///
 /// This is only the syntax a marker needs. Whether it starts a body depends on
 /// what the line is part of.
-pub(super) fn next(bytes: &[u8], mut from: usize) -> usize {
-    'search: while let Some(rest) = bytes.get(from..) {
-        for (others, offset) in memchr_iter(b':', rest).enumerate() {
-            let colon = from + offset;
-            if is_marker(bytes, colon) {
-                return colon;
-            }
-            // One colon says nothing yet, and many lines have just that.
-            if others > 0 && (others + 1) * DENSE > offset {
-                match read_blocks(bytes, colon + 1) {
-                    ControlFlow::Break(marker) => return marker,
-                    ControlFlow::Continue(end) => from = end,
-                }
-                continue 'search;
-            }
-        }
-        break;
+pub(super) fn next(bytes: &[u8], from: usize) -> usize {
+    let marker_in = |from: usize, to: usize| {
+        memchr_iter(b':', bytes.get(from..to).unwrap_or_default())
+            .map(|offset| from + offset)
+            .find(|&colon| is_marker(bytes, colon))
+    };
+    // A block needs a byte before it, which the first byte does not have.
+    if from == 0 && bytes.first() == Some(&b':') && is_marker(bytes, 0) {
+        return 0;
     }
-    bytes.len()
-}
-
-/// Breaks with the first marker, or continues with the offset behind the last
-/// block it read. `at` must have a byte before it.
-fn read_blocks(bytes: &[u8], mut at: usize) -> ControlFlow<usize, usize> {
+    let mut at = from.max(1);
     let mut quiet = 0;
-    while quiet < QUIET
-        && let Some(window) = bytes[at - 1..].first_chunk()
-    {
-        let [colon, lone_colon] = holds_colon(window);
-        if lone_colon
-            && let Some(marker) = memchr_iter(b':', &bytes[at..at + BLOCK])
-                .map(|offset| at + offset)
-                .find(|&colon| is_marker(bytes, colon))
+    while let Some(window) = bytes.get(at - 1..).and_then(<[u8]>::first_chunk) {
+        if !holds_colon(window) {
+            quiet += 1;
+        } else if holds_lone_colon(window)
+            && let Some(marker) = marker_in(at, at + BLOCK)
         {
-            return ControlFlow::Break(marker);
+            return marker;
+        } else {
+            quiet = 0;
         }
-        quiet = if colon { 0 } else { quiet + 1 };
         at += BLOCK;
+        if quiet == QUIET {
+            let Some(colon) = memchr(b':', &bytes[at..]) else {
+                return bytes.len();
+            };
+            at += colon;
+            quiet = 0;
+        }
     }
-    ControlFlow::Continue(at)
+    marker_in(at, bytes.len()).unwrap_or(bytes.len())
 }
 
-/// Whether one of the inner bytes is a `:`, and whether one is a `:` between
-/// two bytes that are at most a space.
+/// Whether one of the inner bytes is a `:`.
 ///
-/// There is no branch in the loop, so compilers turn it into vector code. Only
-/// with the flags as bytes does that keep sixteen of them in a vector.
+/// There is no branch in this loop or the next one, so compilers turn them into
+/// vector code. Only with the flags as bytes does that keep sixteen of them in
+/// a vector.
 #[inline]
-fn holds_colon(window: &[u8; BLOCK + 2]) -> [bool; 2] {
-    let (mut colons, mut lone_colons) = (0, 0);
+fn holds_colon(window: &[u8; BLOCK + 2]) -> bool {
+    let mut found = 0;
     for index in 0..BLOCK {
-        let colon = u8::from(window[index + 1] == b':');
-        colons |= colon;
-        lone_colons |=
-            colon & u8::from(window[index] <= b' ') & u8::from(window[index + 2] <= b' ');
+        found |= u8::from(window[index + 1] == b':');
     }
-    [colons != 0, lone_colons != 0]
+    found != 0
+}
+
+/// Whether one of the inner bytes is a `:` between two bytes that are at most
+/// a space.
+#[inline]
+fn holds_lone_colon(window: &[u8; BLOCK + 2]) -> bool {
+    let mut found = 0;
+    for index in 0..BLOCK {
+        found |= u8::from(window[index + 1] == b':')
+            & u8::from(window[index] <= b' ')
+            & u8::from(window[index + 2] <= b' ');
+    }
+    found != 0
 }
 
 /// Whether the `:` at `colon` is a marker.
@@ -160,7 +153,6 @@ mod tests {
         ];
         for len in lengths {
             for marker in [": ", "\n:\n", "\r   :\t", "\n    : ", "\n:x", " : ", "::"] {
-                // With two colons in front, the blocks start right behind them.
                 for front in ["", "x:x:"] {
                     for at in front.len()..=front.len() + len {
                         let mut source = front.as_bytes().to_vec();
@@ -176,17 +168,14 @@ mod tests {
     }
 
     #[test]
-    fn finds_a_marker_around_the_last_block_of_a_run() {
-        let front = b"x:x:";
-        let end = front.len() + QUIET * BLOCK;
-        for at in end - BLOCK..end + BLOCK {
-            // Colons behind the run start the next one.
-            for behind in ["", "x:x:x:", "x:\n: x"] {
-                let mut source = front.to_vec();
+    fn finds_a_marker_behind_a_long_way_without_colons() {
+        for front in ["", "x:"] {
+            let end = front.len() + QUIET * BLOCK;
+            for at in end - 2 * BLOCK..end + 2 * BLOCK {
+                let mut source = front.as_bytes().to_vec();
                 source.resize(at, b'x');
-                source.extend_from_slice(b"\n  : x");
-                source.extend_from_slice(behind.as_bytes());
-                source.resize(end + 3 * BLOCK, b'x');
+                source.extend_from_slice(b"\n  : x\n: x:");
+                source.resize(end + 4 * BLOCK, b'x');
                 let found = check(&source, 0);
                 assert_eq!(found, at + 3);
                 check(&source, found + 1);
@@ -212,8 +201,7 @@ mod tests {
             (state >> 33) as usize
         };
         for _ in 0..1_000 {
-            // Sparse colons are searched for, dense ones are read in blocks.
-            let spacing = [4, 32, 128][random() % 3];
+            let spacing = [4, 32, 512][random() % 3];
             let mut source = Vec::new();
             for _ in 0..random() % 800 {
                 let token = if random() % spacing == 0 {
