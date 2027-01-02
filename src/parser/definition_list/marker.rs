@@ -3,9 +3,9 @@
 //! With definition lists on, every parser asks this of its whole source once,
 //! and nearly always the answer is that there is none. Colons themselves are
 //! common, in prose, in URLs and in code, so a search that stops at each of
-//! them spends its time on starting over. A marker also has a blank on both
-//! sides, and next to nothing else does. So the source is read in blocks, and
-//! only a block that holds such a colon is looked at byte by byte.
+//! them spends its time on starting over. Next to none of them could open a
+//! line, though, and the two bytes before a colon tell. So the source is read in
+//! blocks, and only a block that holds such a colon is looked at byte by byte.
 
 use memchr::{memchr, memchr_iter};
 
@@ -28,35 +28,40 @@ pub(super) fn next(bytes: &[u8], from: usize) -> usize {
             .map(|offset| from + offset)
             .find(|&colon| is_marker(bytes, colon))
     };
-    // A block needs a byte before it, which the first byte does not have.
-    if from == 0 && bytes.first() == Some(&b':') && is_marker(bytes, 0) {
-        return 0;
-    }
-    let mut at = from.max(1);
-    let mut quiet = 0;
-    while let Some(window) = bytes.get(at - 1..).and_then(<[u8]>::first_chunk) {
-        if !holds_colon(window) {
-            quiet += 1;
-        } else if holds_lone_colon(window)
-            && let Some(marker) = marker_in(at, at + BLOCK)
-        {
-            return marker;
-        } else {
-            quiet = 0;
+    let mut at = from;
+    if bytes.len() > from + BLOCK + 2 {
+        // A block needs two bytes before it.
+        if from < 2 {
+            if let Some(marker) = marker_in(from, 2) {
+                return marker;
+            }
+            at = 2;
         }
-        at += BLOCK;
-        if quiet == QUIET {
-            let Some(colon) = memchr(b':', &bytes[at..]) else {
-                return bytes.len();
-            };
-            at += colon;
-            quiet = 0;
+        let mut quiet = 0;
+        while let Some(window) = bytes[at - 2..].first_chunk() {
+            if !holds_colon(window) {
+                quiet += 1;
+            } else if holds_opening_colon(window)
+                && let Some(marker) = marker_in(at, at + BLOCK)
+            {
+                return marker;
+            } else {
+                quiet = 0;
+            }
+            at += BLOCK;
+            if quiet == QUIET {
+                let Some(colon) = memchr(b':', &bytes[at..]) else {
+                    return bytes.len();
+                };
+                at += colon;
+                quiet = 0;
+            }
         }
     }
     marker_in(at, bytes.len()).unwrap_or(bytes.len())
 }
 
-/// Whether one of the inner bytes is a `:`.
+/// Whether the block behind the first two bytes holds a `:`.
 ///
 /// There is no branch in this loop or the next one, so compilers turn them into
 /// vector code. Only with the flags as bytes does that keep sixteen of them in
@@ -65,20 +70,21 @@ pub(super) fn next(bytes: &[u8], from: usize) -> usize {
 fn holds_colon(window: &[u8; BLOCK + 2]) -> bool {
     let mut found = 0;
     for index in 0..BLOCK {
-        found |= u8::from(window[index + 1] == b':');
+        found |= u8::from(window[index + 2] == b':');
     }
     found != 0
 }
 
-/// Whether one of the inner bytes is a `:` between two bytes that are at most
-/// a space.
+/// Whether the block behind the first two bytes holds a `:` that could open a
+/// line: the byte before it is a line ending, or both bytes before it are at
+/// most a space. Other control characters pass as line endings.
 #[inline]
-fn holds_lone_colon(window: &[u8; BLOCK + 2]) -> bool {
+fn holds_opening_colon(window: &[u8; BLOCK + 2]) -> bool {
     let mut found = 0;
     for index in 0..BLOCK {
-        found |= u8::from(window[index + 1] == b':')
-            & u8::from(window[index] <= b' ')
-            & u8::from(window[index + 2] <= b' ');
+        let [before, last] = [window[index], window[index + 1]];
+        found |= u8::from(window[index + 2] == b':')
+            & (u8::from(last < b' ') | (u8::from(last <= b' ') & u8::from(before <= b' ')));
     }
     found != 0
 }
