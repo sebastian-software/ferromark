@@ -11,6 +11,7 @@ use super::whitespace;
 use crate::parser::error::ParseResult;
 
 mod lines;
+mod marker;
 
 use self::lines::{DefinitionBodyLine, has_unclosed_inline_code, trim_line_span};
 
@@ -188,25 +189,7 @@ impl<'a> Parser<'a> {
         {
             return marker;
         }
-        let bytes = self.source.as_bytes();
-        let mut marker = bytes.len();
-        for relative in memchr::memchr_iter(b':', &bytes[start..]) {
-            let colon = start + relative;
-            if !matches!(
-                bytes.get(colon + 1),
-                None | Some(b' ' | b'\t' | b'\n' | b'\r')
-            ) {
-                continue;
-            }
-            let mut prefix = colon;
-            while prefix > 0 && colon - prefix < 3 && bytes[prefix - 1] == b' ' {
-                prefix -= 1;
-            }
-            if prefix == 0 || matches!(bytes[prefix - 1], b'\n' | b'\r') {
-                marker = colon;
-                break;
-            }
-        }
+        let marker = marker::next(self.source.as_bytes(), start);
         self.definition_marker.set(Some((start, marker)));
         marker
     }
