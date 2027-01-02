@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.1](https://github.com/sebastian-software/ferromark/compare/v4.2.0...v4.2.1) (2027-01-02)
+
+
+### Performance Improvements
+
+* **html:** filter disallowed tags without restarting the search ([#711](https://github.com/sebastian-software/ferromark/issues/711)) ([9420e76](https://github.com/sebastian-software/ferromark/commit/9420e76f3ceae269a5914d7adea4e7b68a11ef68))
+
 ## [4.2.0](https://github.com/sebastian-software/ferromark/compare/v4.1.0...v4.2.0) (2027-01-01)
 
 
