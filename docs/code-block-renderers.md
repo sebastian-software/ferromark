@@ -124,10 +124,10 @@ const hooks = composeCodeHooks(
 const result = compileJsx(markdown, { codeBlockComponent: "CodeBlock" }, hooks);
 ```
 
-`createLineHighlighter` adapts any Shiki-compatible synchronous highlighter. It
-reads tokens and block colors through the `tokens` and `pre` transformer hooks
-and writes the same per-line fragments as the native Ferriki integration,
-including `--shiki-light`/`--shiki-dark` variables for a theme pair. Load the
+`createLineHighlighter` adapts a highlighter from `@ferriki/core`. It takes
+Ferriki's finished HTML apart and writes the same per-line fragments as the
+native Ferriki integration, including `--shiki-light`/`--shiki-dark` variables
+for a theme pair. Transformers set on the highlighter do not run. Load the
 document's languages before rendering; a missing language falls back to plain
 code and reports through `onHighlightError`.
 

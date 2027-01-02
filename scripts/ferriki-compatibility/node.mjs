@@ -72,6 +72,34 @@ const { lines: pairLines } = createLineHighlighter(highlighter, { themes: dual.t
 );
 assert.match(pairLines[0], /font-weight:bold;--shiki-light-font-weight:bold/);
 
+// The line highlighter takes Ferriki's HTML apart and only reads tokens when
+// that fails. Hiding the HTML forces the tokens; both must agree.
+const tokensOnly = {
+  codeToHtml(code, options) {
+    const html = highlighter.codeToHtml(code, options);
+    return options.transformers.length > 0 ? html : "";
+  },
+};
+const htmlOnly = {
+  codeToHtml(code, options) {
+    assert.equal(options.transformers.length, 0, "Ferriki's HTML must be readable");
+    return highlighter.codeToHtml(code, options);
+  },
+};
+function lineFragments(peer, options) {
+  const onHighlightError = (error) => {
+    if (error.code !== "ERR_UNSUPPORTED") throw error;
+  };
+  const highlight = createLineHighlighter(peer, { ...options, onHighlightError });
+  return cases.tokens.map(({ code, lang }) => highlight(code, lang));
+}
+for (const options of [{ theme: "nord" }, { theme: cases.customTheme.name }, dual]) {
+  const { theme, themes } = options;
+  const fragments = lineFragments(htmlOnly, { theme, themes });
+  assert.ok(fragments.some((fragment) => fragment?.lines[0]?.startsWith("<span style=")));
+  assert.deepEqual(fragments, lineFragments(tokensOnly, { theme, themes }));
+}
+
 // Exercise the public offline cache contract. The main peer run uses a fresh
 // cache populated only after each CDN payload matches the release manifest.
 const release = JSON.parse(await readFile(join(assetRoot, "release-manifest.json"), "utf8"));

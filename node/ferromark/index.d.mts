@@ -230,7 +230,7 @@ export type HighlightTokenVariant = {
   "text-decoration"?: string;
 };
 
-/** One highlighted token as Shiki-compatible transformers receive it. */
+/** One highlighted token as Ferriki passes it to transformers. */
 export type HighlightToken = {
   content: string;
   color?: string;
@@ -241,8 +241,10 @@ export type HighlightToken = {
 // oxlint-disable-next-line typescript/consistent-type-definitions -- preserve public declaration merging
 export interface TokenHighlighter {
   /**
-   * Shiki-compatible synchronous highlighting with transformers. Ferromark
-   * reads the tokens and the `<pre>` colors from the `tokens` and `pre` hooks.
+   * Ferriki's synchronous highlighting. Ferromark first asks for finished HTML
+   * with an empty `transformers` list. For HTML it cannot take apart, it calls
+   * again and reads the tokens and the `<pre>` colors from the `tokens` and
+   * `pre` hooks.
    */
   codeToHtml(
     code: string,
@@ -274,9 +276,8 @@ export interface LineHighlightOptions {
 }
 
 /**
- * Adapt a Shiki-compatible highlighter, such as one from `@ferriki/core`, to
- * the highlighting stage. Load the languages before rendering; failures fall
- * back to plain code.
+ * Adapt a highlighter from `@ferriki/core` to the highlighting stage. Load the
+ * languages before rendering; failures fall back to plain code.
  */
 export declare function createLineHighlighter(
   highlighter: TokenHighlighter,
