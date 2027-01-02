@@ -95,8 +95,8 @@ fn check(source: &str, options: &ParserOptions) -> Outcome {
         assert!(
             segments
                 .iter()
-                .any(|&(start, end)| (start..end).contains(&(survivor as usize))),
-            "candidate at {survivor} is outside {segments:?} for {source:?}"
+                .any(|&(start, end)| (start..end).contains(&survivor.last)),
+            "candidate at {survivor:?} is outside {segments:?} for {source:?}"
         );
     }
     assert!(
@@ -136,6 +136,8 @@ fn option_matrix() -> Vec<(&'static str, ParserOptions)> {
         }),
         with("math", |options| options.math = true),
         with("tables", |options| options.tables = true),
+        with("line_comments", |options| options.line_comments = true),
+        ("ffm", ParserOptions::ffm()),
         (
             "gfm_without_tables",
             ParserOptions {
@@ -329,6 +331,16 @@ fn generated_token_soup_collects_the_same_definitions() {
         "<pre>",
         "|",
         "#",
+        "//",
+        "\n// ",
+        "[a]: /u\n",
+        "\n[b]: /v",
+        "\n[^c]: w\n",
+        "\n: ",
+        "\n\n",
+        "\n\u{feff}",
+        "[x] ",
+        "\n- [ ] ",
     ];
     let mut state = 0x9e37_79b9_7f4a_7c15u64;
     let mut next = move || {
@@ -339,7 +351,7 @@ fn generated_token_soup_collects_the_same_definitions() {
     };
     let matrix = option_matrix();
     let mut checks = 0usize;
-    for _ in 0..1_500 {
+    for _ in 0..5_000 {
         let len = next() % 40;
         let mut source = String::new();
         for _ in 0..len {
@@ -350,5 +362,5 @@ fn generated_token_soup_collects_the_same_definitions() {
             checks += 1;
         }
     }
-    assert!(checks > 10_000, "expected a broad sweep, got {checks}");
+    assert!(checks > 40_000, "expected a broad sweep, got {checks}");
 }
