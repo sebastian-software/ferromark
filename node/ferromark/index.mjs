@@ -1342,8 +1342,27 @@ function dualTokenStyle(token) {
   const declarations = [];
   if (light.color) declarations.push(`color:${light.color}`, `--shiki-light:${light.color}`);
   if (dark.color) declarations.push(`--shiki-dark:${dark.color}`);
-  declarations.push(...dualFontDeclarations(light.fontStyle ?? 0, dark.fontStyle ?? 0));
+  declarations.push(...dualFontDeclarations(variantFontStyle(light), variantFontStyle(dark)));
   return declarations.join(";");
+}
+
+/** CSS font values, which Ferriki reports for each theme of a pair. */
+const FONT_VALUES = new Map([
+  ["italic", FONT_ITALIC],
+  ["bold", FONT_BOLD],
+  ["underline", FONT_UNDERLINE],
+  ["line-through", FONT_STRIKETHROUGH],
+  ["underline line-through", FONT_UNDERLINE | FONT_STRIKETHROUGH],
+]);
+
+/**
+ * @param {import('./index.mjs').HighlightTokenVariant} variant A token's style in one theme.
+ * @returns {number} TextMate font style flags.
+ */
+function variantFontStyle(variant) {
+  if (variant.fontStyle != null) return variant.fontStyle;
+  const values = [variant["font-style"], variant["font-weight"], variant["text-decoration"]];
+  return values.reduce((flags, value) => flags | (FONT_VALUES.get(value ?? "") ?? 0), 0);
 }
 
 /**

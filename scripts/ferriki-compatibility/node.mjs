@@ -12,7 +12,9 @@ const peerUrl = pathToFileURL(require.resolve("@ferriki/core")).href;
 const { createHighlighterCoreSync, ferrikiVersion } = await import(peerUrl);
 const cases = JSON.parse(await readFile(casesPath, "utf8"));
 assert.equal(ferrikiVersion(), cases.ferrikiVersion, "published native version");
-const { toHtmlWithHighlighter } = await import(pathToFileURL(facadePath).href);
+const { createLineHighlighter, toHtmlWithHighlighter } = await import(
+  pathToFileURL(facadePath).href
+);
 const cacheDir = join(assetRoot, "by-digest");
 const highlighter = createHighlighterCoreSync({
   assets: { remote: false, cacheDir },
@@ -62,6 +64,13 @@ result.dualThemeHtml = highlighter.codeToHtml(dual.code, {
   themes: dual.themes,
 });
 assert.match(result.dualThemeHtml, /--shiki-dark/);
+
+// A theme pair carries font styles differently from a single theme.
+const { lines: pairLines } = createLineHighlighter(highlighter, { themes: dual.themes })(
+  "**b**",
+  "markdown",
+);
+assert.match(pairLines[0], /font-weight:bold;--shiki-light-font-weight:bold/);
 
 // Exercise the public offline cache contract. The main peer run uses a fresh
 // cache populated only after each CDN payload matches the release manifest.
