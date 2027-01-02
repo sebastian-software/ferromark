@@ -36,5 +36,49 @@ fn bench_fresh_renderer(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_fresh_renderer);
+/// Raw HTML as documents have it: a table of short cells, inline tags between
+/// words, and a long comment without a tag.
+fn bench_disallowed_raw_html(c: &mut Criterion) {
+    let row = "<tr>\n  <td><code>allowJs</code></td>\n  <td>\n    <p><code>boolean</code></p>\n  \
+               </td>\n  <td>Allow JavaScript files to be a part of your program.</td>\n</tr>\n";
+    let inputs = [
+        (
+            "table",
+            format!("<table><tbody>\n{}</tbody></table>\n", row.repeat(100)),
+        ),
+        (
+            "inline",
+            "Press <kbd>Ctrl</kbd> and <b>wait</b>,<br>then read on.\n\n".repeat(200),
+        ),
+        (
+            "comment",
+            format!("<!--\n{}-->\n", "Nothing but words in here.\n".repeat(400)),
+        ),
+    ];
+    let mut group = c.benchmark_group("raw_html");
+    for (name, markdown) in &inputs {
+        let allocator = Allocator::for_source_len(markdown.len());
+        let document = Parser::new(&allocator, markdown).parse().unwrap();
+        group.throughput(Throughput::Bytes(markdown.len() as u64));
+        for disallow_raw_html in [false, true] {
+            let mut renderer = HtmlRenderer::with_options(HtmlRendererOptions {
+                disallow_raw_html,
+                ..HtmlRendererOptions::new()
+            });
+            let filter = if disallow_raw_html {
+                "filtered"
+            } else {
+                "as_is"
+            };
+            group.bench_function(format!("{name}/{filter}"), |b| {
+                b.iter(|| {
+                    black_box(renderer.render_borrowed(black_box(&document)));
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+criterion_group!(benches, bench_fresh_renderer, bench_disallowed_raw_html);
 criterion_main!(benches);
