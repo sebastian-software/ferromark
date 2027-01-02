@@ -1,4 +1,5 @@
 import type {
+  BatchOptions,
   CodeBlockRenderer,
   CodeHighlighter,
   DocumentReference,
@@ -57,6 +58,14 @@ toHtml("# Typed", options);
 const output: Buffer = toHtmlBuffer("# Buffered", options);
 output.toString("utf8");
 const renderer = new Renderer(options);
+const batchOptions: BatchOptions = { concurrency: 2 };
+const batch: string[] = await renderer.toHtmlBatch(["# a", Buffer.from("# b")], batchOptions);
+const files: string[] = await renderer.toHtmlFiles(["a.md", new URL("file:///b.md")] as const);
+toHtml([...batch, ...files].join(""));
+// @ts-expect-error Batches do not take numbers.
+await renderer.toHtmlBatch([42]);
+// @ts-expect-error Unknown batch options are errors.
+await renderer.toHtmlFiles([], { threads: 2 });
 renderer.toHtml("# Reused");
 const reusedOutput: Buffer = renderer.toHtmlBuffer("# Buffered and reused");
 reusedOutput.toString("utf8");

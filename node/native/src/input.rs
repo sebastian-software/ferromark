@@ -140,7 +140,10 @@
 
 use std::cell::{Cell, OnceCell};
 use std::ffi::CString;
+use std::fs::File;
+use std::io::Read;
 use std::marker::PhantomData;
+use std::path::Path;
 use std::ptr;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -407,7 +410,7 @@ unsafe fn classify(env: sys::napi_env, value: sys::napi_value) -> Result<Kind> {
     }
     if length > MAX_BYTES {
         // SAFETY: the same call.
-        return Err(unsafe { throw(env, Throw::RangeError, &too_long(length)) });
+        return Err(unsafe { throw(env, Throw::RangeError, &too_long(length as u64)) });
     }
     Ok(Kind::Bytes)
 }
@@ -681,7 +684,7 @@ unsafe fn view(env: sys::napi_env, value: sys::napi_value) -> View {
     if length == 0 || data.is_null() {
         return View::Empty;
     }
-    assert!(length <= MAX_BYTES, "{}", too_long(length));
+    assert!(length <= MAX_BYTES, "{}", too_long(length as u64));
     // SAFETY: the same call; `buffer` is the handle N-API just returned. V8
     // reports a `SharedArrayBuffer` as not an `ArrayBuffer`.
     if holds(|result| unsafe { sys::napi_is_arraybuffer(env, buffer, result) }) {
@@ -718,6 +721,34 @@ unsafe fn read(
 fn range_error(env: sys::napi_env, message: &str) -> Error {
     // SAFETY: the caller passes the `env` handle of the current N-API call.
     unsafe { throw(env, Throw::RangeError, message) }
+}
+
+/// Reads a Markdown file under the rules for a `Uint8Array` of its bytes.
+///
+/// This needs no N-API handle, so background threads can call it.
+pub fn read_file(path: &Path) -> std::result::Result<String, String> {
+    read_file_within(path, MAX_BYTES)
+}
+
+fn read_file_within(path: &Path, max_bytes: usize) -> std::result::Result<String, String> {
+    let file = File::open(path).map_err(|error| error.to_string())?;
+    let length = file.metadata().map_err(|error| error.to_string())?.len();
+    if length > max_bytes as u64 {
+        return Err(too_long(length));
+    }
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(length as usize)
+        .map_err(|error| error.to_string())?;
+    // A device or a growing file can hold more than its length says. One byte
+    // above the limit is enough to notice.
+    file.take(max_bytes as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| error.to_string())?;
+    if bytes.len() > max_bytes {
+        return Err(too_long(bytes.len() as u64));
+    }
+    decode(bytes, max_bytes)
 }
 
 /// Decodes bytes like `Buffer#toString('utf8')`, bounding the resulting UTF-8
@@ -773,7 +804,7 @@ fn decoded_too_long(max_decoded_bytes: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode, encode_utf8, lossy_output_len_at_most};
+    use super::{decode, encode_utf8, lossy_output_len_at_most, read_file_within};
 
     #[test]
     fn utf16_encodes_like_the_standard_library_at_every_offset() {
@@ -811,6 +842,22 @@ mod tests {
         assert!(decode(vec![0xff, 0xff], 5).is_err());
         assert_eq!(decode(b"valid".to_vec(), 5).unwrap(), "valid");
         assert!(decode(b"valid".to_vec(), 4).is_err());
+    }
+
+    #[test]
+    fn files_obey_both_byte_limits() {
+        let path = std::env::temp_dir().join(format!("ferromark-input-{}", std::process::id()));
+        std::fs::write(&path, [0xff; 5]).unwrap();
+        let read = |limit| read_file_within(&path, limit);
+        let results = [read(15), read(14), read(5), read(4)];
+        std::fs::remove_file(&path).unwrap();
+
+        let [fits, expanded, full, long] = results;
+        assert_eq!(fits.unwrap(), "\u{fffd}".repeat(5));
+        assert!(expanded.unwrap_err().starts_with("decoded markdown"));
+        assert!(full.unwrap_err().starts_with("decoded markdown"));
+        assert!(long.unwrap_err().ends_with("received 5 bytes"));
+        assert!(read(15).is_err(), "the file is gone");
     }
 
     #[test]
@@ -895,7 +942,7 @@ unsafe fn copy_shared(data: *const u8, length: usize) -> Vec<u8> {
 }
 
 /// The message for Markdown bytes above `MAX_BYTES`.
-fn too_long(length: usize) -> String {
+fn too_long(length: u64) -> String {
     format!("markdown must be at most {MAX_BYTES} bytes long, received {length} bytes")
 }
 

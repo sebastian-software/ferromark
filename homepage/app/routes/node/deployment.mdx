@@ -22,11 +22,15 @@ for the target OS, architecture, and libc rather than copying a local install.
 
 ## Keep the event loop responsive
 
-Rendering is synchronous CPU work. Small renders can run in a request handler;
-move sustained document batches to worker threads when that work affects
-request latency. Create one reusable `Renderer` inside each worker. Measure
-with your own input and concurrency: the [native benchmark studies](/guide/benchmarks)
-do not measure a Node.js application's request latency.
+Most calls are synchronous CPU work. Small renders can run in a request handler.
+For many documents, `renderer.toHtmlBatch(documents)` and
+`renderer.toHtmlFiles(paths)` render on background threads and return a promise;
+see [Render many documents](/node/pipelines#render-many-documents-in-the-background).
+Move other sustained work, such as `transform()`, `compileJsx()` or code hooks,
+to worker threads when it affects request latency, with one reusable `Renderer`
+inside each worker. Measure with your own input and concurrency: the
+[native benchmark studies](/guide/benchmarks) do not measure a Node.js
+application's request latency.
 
 ## Troubleshoot installation
 

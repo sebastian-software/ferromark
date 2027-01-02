@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { types } from "node:util";
 
 import { createNativeLoader } from "./native-target.mjs";
@@ -501,6 +502,69 @@ export class Renderer {
   toHtmlBuffer(markdown) {
     return this.#native.toHtmlBuffer(markdown);
   }
+
+  /**
+   * Render many documents on background threads.
+   * @param {ReadonlyArray<string | Uint8Array>} markdown Markdown sources to render.
+   * @param {import('./index.mjs').BatchOptions} [batchOptions] Thread limit.
+   * @returns {Promise<string[]>} One HTML string per document, in order.
+   */
+  async toHtmlBatch(markdown, batchOptions) {
+    const sources = entries(markdown, "markdown");
+    return this.#native.toHtmlBatch(sources, batchConcurrency(batchOptions));
+  }
+
+  /**
+   * Read and render many UTF-8 Markdown files on background threads.
+   * @param {ReadonlyArray<string | URL>} paths Files to render.
+   * @param {import('./index.mjs').BatchOptions} [batchOptions] Thread limit.
+   * @returns {Promise<string[]>} One HTML string per file, in order.
+   */
+  async toHtmlFiles(paths, batchOptions) {
+    const files = entries(paths, "paths").map((path) => filePath(path));
+    return this.#native.toHtmlFiles(files, batchConcurrency(batchOptions));
+  }
+}
+
+/**
+ * Reads each entry of a caller's array once, without its iterator. A batch has
+ * as many results as the array had entries when the call began.
+ * @template T
+ * @param {ReadonlyArray<T>} value Argument to check and copy.
+ * @param {string} name Argument name for the error.
+ * @returns {T[]} A plain array with the same entries.
+ */
+function entries(value, name) {
+  if (!Array.isArray(value)) throw new TypeError(`${name} must be an array`);
+  return Array.from({ length: value.length }, (_, index) => value[index]);
+}
+
+/**
+ * @param {unknown} path One entry of `paths`.
+ * @returns {string} The path for the addon.
+ */
+function filePath(path) {
+  if (typeof path === "string") return path;
+  if (path instanceof URL) return fileURLToPath(path);
+  throw new TypeError("paths must hold strings or file URLs");
+}
+
+/**
+ * @param {import('./index.mjs').BatchOptions | null | undefined} batchOptions Options to check.
+ * @returns {number | undefined} The thread limit, or `undefined` for the default.
+ */
+function batchConcurrency(batchOptions) {
+  if (batchOptions == null) return;
+  if (typeof batchOptions !== "object") throw new TypeError("batchOptions must be an object");
+  const { concurrency, ...unknown } = batchOptions;
+  const [key] = Reflect.ownKeys(unknown);
+  if (key != null) throw new TypeError(`unknown batch option "${String(key)}"`);
+  if (concurrency == null) return;
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new TypeError("concurrency must be a positive integer");
+  }
+  // Keeps the value in range; no machine benefits from more threads.
+  return Math.min(concurrency, 1024);
 }
 
 /**
@@ -1783,6 +1847,8 @@ export function transformWithHighlighter(markdown, highlighter, highlightOptions
  * @typedef {{
  *   toHtml(markdown: string | Uint8Array): string
  *   toHtmlBuffer(markdown: string | Uint8Array): import('node:buffer').Buffer
+ *   toHtmlBatch(markdown: ReadonlyArray<string | Uint8Array>, concurrency?: number): Promise<string[]>
+ *   toHtmlFiles(paths: ReadonlyArray<string>, concurrency?: number): Promise<string[]>
  * }} NativeRendererSession
  * @typedef {import('./index.mjs').CompileJsxOptions | import('./index.mjs').CompileJsxModuleOptions} NativeJsxOptions
  * @typedef {Omit<import('./index.mjs').JsxResult, 'mappings'> & { mappings: Uint32Array }} NativeJsxResult

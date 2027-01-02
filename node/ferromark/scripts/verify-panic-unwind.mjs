@@ -126,6 +126,48 @@ for (const markdown of documents) {
     0,
     `a panic in the kept one-shot renderer was not contained:\n${keptRendererCheck.stderr}`,
   );
+
+  // A batch renders on background threads (node/native/src/batch.rs), where
+  // napi-rs catches no panic. One must reject the promise with the document it
+  // belongs to, on the pool thread as on a helper thread, and later batches
+  // must work. Exit codes: 2 no error, 3 another error, 4 wrong HTML.
+  const batchCheck = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      `import { createRequire } from 'node:module';
+const addon = createRequire(import.meta.url)(${JSON.stringify(join(outputDir, nativeBinding))});
+const renderer = new addon.Renderer();
+const documents = Array.from({ length: 400 }, () => 'text '.repeat(400));
+const html = documents.map((markdown) => renderer.toHtml(markdown));
+for (const concurrency of [1, 2, 8]) {
+  for (const index of [0, 1, 200, 399]) {
+    const batch = documents.with(index, 'ferromark N-API panic-unwind verification');
+    try {
+      await renderer.toHtmlBatch(batch, concurrency);
+      process.exit(2);
+    } catch (error) {
+      const expected = 'Document ' + index + ': ';
+      if (!(error instanceof Error && error.message.startsWith(expected) && error.message.includes('panic-unwind'))) process.exit(3);
+    }
+  }
+  // Outside a document, on every thread of the batch.
+  try {
+    await renderer.toHtmlBatch(documents.with(0, 'ferromark N-API panic-unwind verification of a thread'), concurrency);
+    process.exit(2);
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes('of a thread'))) process.exit(3);
+  }
+  const after = await renderer.toHtmlBatch(documents, concurrency);
+  if (after.length !== html.length || after.some((value, index) => value !== html[index])) process.exit(4);
+}`,
+    ],
+    { encoding: "utf8" },
+  );
+
+  assert.ifError(batchCheck.error);
+  assert.equal(batchCheck.status, 0, `a panic in a batch was not contained:\n${batchCheck.stderr}`);
 } finally {
   await rm(outputDir, { force: true, recursive: true });
 }

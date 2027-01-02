@@ -39,7 +39,7 @@ options are already known. Preparation does not cache rendered JSX: highlighting
 and code callbacks run on each render.
 
 All these calls are synchronous. Use worker threads for sustained CPU work in a
-server. Document inputs accept a string or UTF-8 `Uint8Array`, including a Node
+server; the background batches of `Renderer` return HTML, not JSX. Document inputs accept a string or UTF-8 `Uint8Array`, including a Node
 `Buffer`. Standalone `code` is a string.
 
 ## Compile a first document
