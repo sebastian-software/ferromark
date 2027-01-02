@@ -168,7 +168,10 @@ function lineTokens(line, dual) {
     ? {
         content: line,
         offset: 0,
-        variants: { light: { color: "#CF222E", fontStyle: 1 }, dark: { color: "#FF7B72" } },
+        variants: {
+          light: { color: "#CF222E", "font-style": "italic" },
+          dark: { color: "#FF7B72" },
+        },
       }
     : { content: line, offset: 0, color: "#CF222E", fontStyle: 2 };
   return [first, { content: " <&>", offset: line.length }];
@@ -226,6 +229,35 @@ test("line highlighters mirror the native dual-theme fragments", () => {
   });
   const { body } = compileJsx("```ts\na\n```\n", {}, { highlightCodeBlock: highlight });
   assert.match(body, /"--shiki-dark-bg": "#0d1117"/);
+});
+
+/** The declarations Ferromark writes for a token with these theme variants. */
+function themePairStyle(light, dark) {
+  const highlighter = {
+    codeToHtml(_code, { transformers }) {
+      transformers[0].tokens([[{ content: "a", variants: { light, dark } }]]);
+    },
+  };
+  const themes = { light: "a", dark: "b" };
+  const [line] = createLineHighlighter(highlighter, { themes })("a", "ts").lines;
+  return /style="([^"]*)"/.exec(line)?.[1].split(";");
+}
+
+test("line highlighters keep every font style of a theme pair", () => {
+  const expected = [
+    "font-weight:bold",
+    "--shiki-light-font-weight:bold",
+    "--shiki-dark-font-weight:normal",
+    "text-decoration:underline",
+    "--shiki-light-text-decoration:underline",
+    "--shiki-dark-text-decoration:underline line-through",
+  ];
+  // Ferriki names CSS values; TextMate flags mean the same.
+  const light = { "font-weight": "bold", "text-decoration": "underline" };
+  const dark = { "text-decoration": "underline line-through" };
+  assert.deepEqual(themePairStyle(light, dark), expected);
+  assert.deepEqual(themePairStyle({ fontStyle: 6 }, { fontStyle: 12 }), expected);
+  assert.equal(themePairStyle({ "font-style": "normal" }, {}), undefined);
 });
 
 test("line highlighters report failures with the block location and fall back", () => {

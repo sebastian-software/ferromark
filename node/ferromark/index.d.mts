@@ -221,12 +221,21 @@ export declare function createHighlighterCodeRenderer(
   highlightOptions: HighlightOptions,
 ): CodeBlockRenderer;
 
+/** A token's style in one theme, with font styles as CSS values or TextMate flags. */
+export type HighlightTokenVariant = {
+  color?: string;
+  fontStyle?: number;
+  "font-style"?: string;
+  "font-weight"?: string;
+  "text-decoration"?: string;
+};
+
 /** One highlighted token as Shiki-compatible transformers receive it. */
 export type HighlightToken = {
   content: string;
   color?: string;
   fontStyle?: number;
-  variants?: Readonly<Record<string, { color?: string; fontStyle?: number }>>;
+  variants?: Readonly<Record<string, HighlightTokenVariant>>;
 };
 
 // oxlint-disable-next-line typescript/consistent-type-definitions -- preserve public declaration merging
