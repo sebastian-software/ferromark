@@ -45,6 +45,9 @@ checks cover the root package and all members. A Cargo `include` list decides
 what the published archive contains, so compare `cargo package --list` whenever
 you change it.
 
+When you push to a pull request, CI cancels the run of the previous commit. Runs on
+`main`, manual runs, and re-runs are never cancelled by another run.
+
 Releases are automatic. Every push to `main` updates one release pull request,
 and **merging that pull request tags the version and publishes both
 registries**, so a change that lands on `main` is a change you are willing to
