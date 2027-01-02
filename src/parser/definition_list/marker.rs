@@ -16,9 +16,9 @@ use memchr::memchr_iter;
 /// Bytes that one step decides about.
 const BLOCK: usize = 128;
 
-/// Blocks that are read before the search for the byte gets its next chance. A
-/// few colons at the top of a document say little about the prose below them.
-const RUN: usize = 16;
+/// Blocks without a colon after which the search for the byte takes over again.
+/// The colons of a heading say little about the prose below it.
+const QUIET: usize = 3;
 
 /// Colons are dense if, from where the search for the byte began, there is more
 /// than one in this many bytes. To stop at one costs about as much as to read
@@ -52,39 +52,42 @@ pub(super) fn next(bytes: &[u8], mut from: usize) -> usize {
     bytes.len()
 }
 
-/// Breaks with the first marker in the next blocks, or continues with the
-/// offset behind them. `at` must have a byte before it.
+/// Breaks with the first marker, or continues with the offset behind the last
+/// block it read. `at` must have a byte before it.
 fn read_blocks(bytes: &[u8], mut at: usize) -> ControlFlow<usize, usize> {
-    for _ in 0..RUN {
-        let Some(window) = bytes[at - 1..].first_chunk() else {
-            break;
-        };
-        if holds_lone_colon(window)
+    let mut quiet = 0;
+    while quiet < QUIET
+        && let Some(window) = bytes[at - 1..].first_chunk()
+    {
+        let [colon, lone_colon] = holds_colon(window);
+        if lone_colon
             && let Some(marker) = memchr_iter(b':', &bytes[at..at + BLOCK])
                 .map(|offset| at + offset)
                 .find(|&colon| is_marker(bytes, colon))
         {
             return ControlFlow::Break(marker);
         }
+        quiet = if colon { 0 } else { quiet + 1 };
         at += BLOCK;
     }
     ControlFlow::Continue(at)
 }
 
-/// Whether one of the inner bytes is a `:` between two bytes that are at most
-/// a space.
+/// Whether one of the inner bytes is a `:`, and whether one is a `:` between
+/// two bytes that are at most a space.
 ///
 /// There is no branch in the loop, so compilers turn it into vector code. Only
 /// with the flags as bytes does that keep sixteen of them in a vector.
 #[inline]
-fn holds_lone_colon(window: &[u8; BLOCK + 2]) -> bool {
-    let mut found = 0;
+fn holds_colon(window: &[u8; BLOCK + 2]) -> [bool; 2] {
+    let (mut colons, mut lone_colons) = (0, 0);
     for index in 0..BLOCK {
-        found |= u8::from(window[index + 1] == b':')
-            & u8::from(window[index] <= b' ')
-            & u8::from(window[index + 2] <= b' ');
+        let colon = u8::from(window[index + 1] == b':');
+        colons |= colon;
+        lone_colons |=
+            colon & u8::from(window[index] <= b' ') & u8::from(window[index + 2] <= b' ');
     }
-    found != 0
+    [colons != 0, lone_colons != 0]
 }
 
 /// Whether the `:` at `colon` is a marker.
@@ -111,7 +114,7 @@ mod tests {
         clippy::disallowed_types
     )]
 
-    use super::{BLOCK, RUN, next};
+    use super::{BLOCK, QUIET, next};
 
     /// The search must give what a look at every offset gives.
     #[track_caller]
@@ -173,9 +176,9 @@ mod tests {
     }
 
     #[test]
-    fn finds_a_marker_around_the_end_of_a_run_of_blocks() {
+    fn finds_a_marker_around_the_last_block_of_a_run() {
         let front = b"x:x:";
-        let end = front.len() + RUN * BLOCK;
+        let end = front.len() + QUIET * BLOCK;
         for at in end - BLOCK..end + BLOCK {
             // Colons behind the run start the next one.
             for behind in ["", "x:x:x:", "x:\n: x"] {
