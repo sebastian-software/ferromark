@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createLineHighlighter } from "../index.mjs";
+import {
+  compileJsx,
+  composeCodeHooks,
+  createLineHighlighter,
+  toHtmlWithCodeRenderer,
+} from "../index.mjs";
 
-/** A stand-in for Ferriki that returns `html`, and reports one token to transformers. */
-function htmlHighlighter(html) {
+/** A stand-in for Ferriki that returns `html`, and reports `tokens` to transformers. */
+function htmlHighlighter(html, tokens = [[{ content: "from tokens" }]]) {
   const calls = [];
   return {
     calls,
     codeToHtml(_code, { transformers }) {
       calls.push(transformers.length);
-      transformers[0]?.tokens([[{ content: "from tokens" }]]);
+      transformers[0]?.tokens(tokens);
       return html;
     },
   };
@@ -78,6 +83,10 @@ test("line highlighters read tokens when the HTML has another form", () => {
     lines(page('<span>a</span></span><span class="line">')),
     pair("color:red"),
     pair("--shiki-light:inherit;--shiki-dark:red"),
+    // No property is left over, and tokens without a style get no tag.
+    pair("--shiki-dark-font-style:inherit"),
+    // The addon would replace a lone surrogate.
+    lines(page("<span>\uD800</span>")),
     // Rust and JavaScript disagree on whether these are whitespace.
     lines(page("<span>a</span>"), "a\u0085"),
     lines(page("<span>a</span>"), "\uFEFFa"),
@@ -85,4 +94,83 @@ test("line highlighters read tokens when the HTML has another form", () => {
   for (const [index, result] of declined.entries()) {
     assert.deepEqual(result, ["from tokens"], `case ${index}`);
   }
+});
+
+test("a theme without block colors still gives every property", () => {
+  const html = page("<span>a</span>");
+  const colors = { foreground: undefined, background: undefined };
+  const lines = ["a"];
+  assert.deepEqual(createLineHighlighter(htmlHighlighter(html), { theme: "x" })("a", "ts"), {
+    lines,
+    ...colors,
+  });
+  assert.deepEqual(
+    createLineHighlighter(htmlHighlighter(html), { themes: { light: "a", dark: "b" } })("a", "ts"),
+    { lines, ...colors, darkForeground: undefined, darkBackground: undefined },
+  );
+});
+
+test("the addon's own renderer writes what JavaScript gets from the hook", () => {
+  const themes = { light: "a", dark: "b" };
+  const style =
+    "--shiki-light:#111;--shiki-light-font-weight:bold;--shiki-dark:#eee;--shiki-dark-font-weight:inherit";
+  // The last line of a fence ends in a line break, so the code has one more.
+  const end = '</span>\n<span class="line">';
+  const tokens = [[{ content: "from tokens" }], []];
+  const pages = [
+    [page(`<span style="color:red">a &#x3C; "ü"</span><span> > b</span>${end}`), { theme: "x" }],
+    [page(`<span style="${style}">a</span><span></span>${end}`), { themes }],
+    // The addon leaves these to the tokens.
+    [page(`<b>a</b>${end}`), { theme: "x" }],
+    [page(`<span class="k">a</span>${end}`), { themes }],
+  ];
+  for (const [html, options] of pages) {
+    const colored = html.replace('class="x"', 'class="x" style="color:#111;--shiki-light:#111"');
+    const hook = createLineHighlighter(htmlHighlighter(colored, tokens), options);
+    const wrapped = (...block) => hook(...block);
+    assert.ok(hook("a", "ts").lines.length > 0);
+    for (const render of [
+      (highlightCodeBlock) => toHtmlWithCodeRenderer("```ts\na\n```\n", { highlightCodeBlock }),
+      (highlightCodeBlock) => compileJsx("```ts\na\n```\n", {}, { highlightCodeBlock }).body,
+      (highlightCodeBlock) =>
+        toHtmlWithCodeRenderer(
+          "```ts\na\n```\n",
+          composeCodeHooks({ highlightCodeBlock: () => null }, { highlightCodeBlock }),
+        ),
+    ]) {
+      assert.notEqual(
+        render(hook),
+        render(() => null),
+      );
+      assert.equal(render(hook), render(wrapped));
+    }
+  }
+});
+
+test("lines from tokens are checked like those of any other hook", () => {
+  const tokens = Object.assign([[{ content: "a" }], []], { map: () => [42, ""] });
+  const highlightCodeBlock = createLineHighlighter(htmlHighlighter("", tokens), { theme: "x" });
+  for (const hooks of [{ highlightCodeBlock }, composeCodeHooks({ highlightCodeBlock })]) {
+    for (const render of [toHtmlWithCodeRenderer, (source, hook) => compileJsx(source, {}, hook)]) {
+      assert.throws(() => render("```ts\na\n```\n", hooks), TypeError);
+    }
+  }
+});
+
+test("line highlighters report errors and keep the plain block", () => {
+  const errors = [];
+  const highlightCodeBlock = createLineHighlighter(
+    {
+      codeToHtml() {
+        throw new Error("no grammar");
+      },
+    },
+    { theme: "x", onHighlightError: (error, context) => errors.push([error.message, context]) },
+  );
+  const html = toHtmlWithCodeRenderer("```ts\na\n```\n", { highlightCodeBlock });
+  assert.equal(
+    html,
+    toHtmlWithCodeRenderer("```ts\na\n```\n", () => null),
+  );
+  assert.deepEqual(errors, [["no grammar", { lang: "ts", start: 0, end: 12 }]]);
 });

@@ -59,11 +59,11 @@ Ferromark ships adapters without depending on an engine:
 `createDiagramCodeRenderer` for any synchronous `render(text, options)`
 renderer, and `createLineHighlighter` for highlighters from `@ferriki/core`.
 The line highlighter writes the same fragments as the native Ferriki JSX
-integration, including `--shiki-light`/`--shiki-dark` variables. It takes apart
-the HTML that Ferriki renders in Rust, because any transformer makes Ferriki
-build tokens and a syntax tree in JavaScript. Only HTML in another form is read
-through the `tokens` and `pre` transformer hooks; both ways give the same
-fragments.
+integration, including `--shiki-light`/`--shiki-dark` variables. Ferriki renders
+HTML in Rust, and the addon takes that HTML apart, because any transformer makes
+Ferriki build tokens and a syntax tree in JavaScript. For the addon's own
+renderer the lines stay in the addon. Only HTML in another form is read through
+the `tokens` and `pre` transformer hooks; both ways give the same fragments.
 The diagram adapter gives each fence the native integration's namespace,
 `<idPrefix>-<start offset>`. Both adapters fall back to ordinary code and report
 failures with the block range through `onRenderError` and `onHighlightError`.

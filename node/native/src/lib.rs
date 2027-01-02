@@ -4,6 +4,7 @@ pub mod boundary;
 pub mod code_callback;
 mod default_renderer;
 pub mod document;
+pub mod highlighted_html;
 pub mod input;
 pub mod jsx;
 pub mod jsx_compiler;

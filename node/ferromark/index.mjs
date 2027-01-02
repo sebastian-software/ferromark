@@ -1268,27 +1268,55 @@ export function createLineHighlighter(highlighter, highlightOptions) {
     themes == null
       ? { theme: /** @type {string} */ (theme) }
       : { themes, defaultColor: /** @type {const} */ (false) };
-  // Code hooks share the public (code, language, meta, block) shape.
-  // eslint-disable-next-line max-params
-  return (code, language, _meta, block) => {
-    if (language == null || language === "") return null;
-    try {
-      const options = { lang: language, ...themeOptions };
-      // Rust and JavaScript disagree on whether NEL and BOM are whitespace,
-      // which decides how Ferriki merges tokens.
-      if (!/[\u0085\uFEFF]/u.test(code)) {
-        // The empty list keeps the highlighter's own default transformers out.
-        const html = highlighter.codeToHtml(code, { ...options, transformers: [] });
-        const highlighted = linesFromHtml(html, themes != null);
-        if (highlighted != null) return highlighted;
+  const dual = themes != null;
+  /**
+   * @param {(addon: ReturnType<typeof loadNative>, html: string) => ReturnType<NativeCodeHighlighter>} read Reader of finished HTML.
+   * @returns {NativeCodeHighlighter} A highlighting-stage hook.
+   */
+  const hookWith =
+    (read) =>
+    // Code hooks share the public (code, language, meta, block) shape.
+    // eslint-disable-next-line max-params
+    (code, language, _meta, block) => {
+      if (language == null || language === "") return null;
+      const addon = loadNative();
+      try {
+        const options = { lang: language, ...themeOptions };
+        // Rust and JavaScript disagree on whether NEL and BOM are whitespace,
+        // which decides how Ferriki merges tokens.
+        if (!/[\u0085\uFEFF]/u.test(code)) {
+          // The empty list keeps the highlighter's own default transformers out.
+          const html = highlighter.codeToHtml(code, { ...options, transformers: [] });
+          // The addon reads UTF-8, which has no lone surrogates.
+          const highlighted =
+            typeof html === "string" && html.isWellFormed() ? read(addon, html) : null;
+          if (highlighted != null) return highlighted;
+        }
+        return linesFromTokens(highlighter, code, options);
+      } catch (error) {
+        onHighlightError?.(error, { lang: language, ...blockLocation(block) });
+        return null;
       }
-      return linesFromTokens(highlighter, code, options);
-    } catch (error) {
-      onHighlightError?.(error, { lang: language, ...blockLocation(block) });
-      return null;
-    }
-  };
+    };
+  const hook = /** @type {import('./index.mjs').CodeLineHighlighter} */ (
+    hookWith((addon, html) => {
+      const block = addon.highlightedHtmlLines(html, dual);
+      return block && highlightedLines(block.lines, block.style, dual);
+    })
+  );
+  nativeHighlighters.set(
+    hook,
+    hookWith((addon, html) => addon.readHighlightedHtml(html, dual)),
+  );
+  return hook;
 }
+
+/**
+ * Hooks for the addon's own renderer in place of public ones. They leave the
+ * lines in the addon, as an opaque value that only the native callback reads.
+ * @type {WeakMap<import('./index.mjs').CodeLineHighlighter, NativeCodeHighlighter>}
+ */
+const nativeHighlighters = new WeakMap();
 
 /**
  * @typedef {{ lang: string, theme?: string, themes?: { light: string, dark: string }, defaultColor?: false }} LineThemeOptions
@@ -1297,7 +1325,7 @@ export function createLineHighlighter(highlighter, highlightOptions) {
 /**
  * Reads the lines through transformer hooks. Any transformer makes Ferriki
  * build token objects and a syntax tree in JavaScript, so this path only
- * covers what `linesFromHtml` declines.
+ * covers what `highlighted_html.rs` in the addon declines. Both write the same.
  * @param {import('./index.mjs').TokenHighlighter} highlighter Synchronous highlighter.
  * @param {string} code Code block source.
  * @param {LineThemeOptions} options Language and themes.
@@ -1335,102 +1363,6 @@ function linesFromTokens(highlighter, code, options) {
       .join(""),
   );
   return highlightedLines(lines, captured.style, dual);
-}
-
-const HTML_HEAD = /^<pre class="[^"]*"([^>&]*)><code><span class="line">/;
-const HTML_LINE_BREAK = '</span>\n<span class="line">';
-const HTML_TAIL = "</span></code></pre>";
-const HTML_TOKEN = /<span([^>]*)>([^<]*)<\/span>/y;
-
-/**
- * Takes Ferriki's finished HTML apart. Without transformers Ferriki renders it
- * in Rust, several times faster than it hands tokens to JavaScript. The result
- * is the same as from `linesFromTokens`.
- * @param {string} html Complete highlighter output.
- * @param {boolean} dual Whether light and dark themes were requested.
- * @returns {import('./index.mjs').HighlightedCode | undefined} `undefined` for any other markup.
- */
-function linesFromHtml(html, dual) {
-  const head = HTML_HEAD.exec(html);
-  if (head == null || !html.endsWith(HTML_TAIL)) return;
-  // Only for this block: its strings are parts of `html` and keep all of it alive.
-  /** @type {Map<string, string | undefined>} */
-  const startTags = new Map();
-  const lines = [];
-  for (const source of html.slice(head[0].length, -HTML_TAIL.length).split(HTML_LINE_BREAK)) {
-    const line = lineFromHtml(source, dual, startTags);
-    if (line == null) return;
-    lines.push(line);
-  }
-  // The last match is on a new string, as `RegExp.input` keeps its subject alive.
-  const [, style] = / style="([^"]*)"/.exec(`<pre${head[1]}>`) ?? [];
-  return highlightedLines(lines, style, dual);
-}
-
-/**
- * @param {string} source One line of highlighter output.
- * @param {boolean} dual Whether light and dark themes were requested.
- * @param {Map<string, string | undefined>} startTags Start tags converted so far.
- * @returns {string | undefined} The fragment, unless the line holds anything but tokens.
- */
-function lineFromHtml(source, dual, startTags) {
-  let line = "";
-  let end = 0;
-  while (end < source.length) {
-    HTML_TOKEN.lastIndex = end;
-    const match = HTML_TOKEN.exec(source);
-    if (match == null) return;
-    const [token, attributes] = match;
-    if (!startTags.has(attributes)) startTags.set(attributes, startTagFromHtml(attributes, dual));
-    const startTag = startTags.get(attributes);
-    const text = textFromHtml(match[2]);
-    if (startTag == null || text == null) return;
-    line += startTag === "" || text === "" ? text : `${startTag}${text}</span>`;
-    end += token.length;
-  }
-  return line;
-}
-
-/**
- * @param {string} attributes Attributes of a highlighter token.
- * @param {boolean} dual Whether light and dark themes were requested.
- * @returns {string | undefined} The start tag Ferromark writes, or `""` for an unstyled token.
- */
-function startTagFromHtml(attributes, dual) {
-  if (attributes === "") return "";
-  const [, style] = /^ style="([^"&']+)"$/.exec(attributes) ?? [];
-  const css = dual && style != null ? dualStyleFromHtml(style) : style;
-  return css == null ? undefined : `<span style="${escapeAttribute(css)}">`;
-}
-
-/**
- * @param {string} text Escaped text as Ferriki writes it, with a bare `>`.
- * @returns {string | undefined} The text as `escapeHtml` writes it.
- */
-function textFromHtml(text) {
-  const bare = text.includes(">") ? text.replaceAll(">", "&gt;") : text;
-  if (!bare.includes("&")) return bare;
-  const escaped = bare.replaceAll("&#x3C;", "&lt;").replaceAll("&#x26;", "&amp;");
-  return /&(?!(?:lt|amp|gt);)/.test(escaped) ? undefined : escaped;
-}
-
-const PAIR_VARIABLE = /^--shiki-(light|dark)(?:-(font-style|font-weight|text-decoration))?$/;
-
-/**
- * @param {string} style Ferriki's variables for a theme pair.
- * @returns {string | undefined} The style as `dualTokenStyle` writes it.
- */
-function dualStyleFromHtml(style) {
-  /** @type {Record<string, Record<string, string>>} */
-  const variants = { light: {}, dark: {} };
-  for (const [name, value] of Object.entries(cssDeclarations(style))) {
-    const [, theme, property = "color"] = PAIR_VARIABLE.exec(name) ?? [];
-    // Ferriki writes `inherit` for a property that only the other theme sets.
-    // As a color it may also be the theme's own value, so leave that to tokens.
-    if (theme == null || (property === "color" && value === "inherit")) return;
-    variants[theme][property] = value;
-  }
-  return dualTokenStyle({ content: "", variants });
 }
 
 /**
@@ -1647,18 +1579,35 @@ export function composeCodeHooks(...items) {
   const highlighters = hooks.flatMap((hook) =>
     hook.highlightCodeBlock ? [hook.highlightCodeBlock] : [],
   );
+  const highlightCodeBlock = /** @type {import('./index.mjs').CodeLineHighlighter} */ (
+    firstHighlight(highlighters)
+  );
+  nativeHighlighters.set(highlightCodeBlock, firstHighlight(highlighters, nativeHighlighters));
   return Object.freeze({
     renderCodeBlock: composeCodeRenderers(...renderers),
-    // Code hooks share the public (code, language, meta, block) shape.
-    // eslint-disable-next-line max-params
-    highlightCodeBlock(code, language, meta, block) {
-      for (const highlighter of highlighters) {
-        const output = checkedHighlightResult(highlighter(code, language, meta, block));
-        if (output != null) return output;
-      }
-      return null;
-    },
+    highlightCodeBlock,
   });
+}
+
+/**
+ * @param {import('./index.mjs').CodeLineHighlighter[]} highlighters Public hooks.
+ * @param {typeof nativeHighlighters} [native] Hooks to call in place of public ones.
+ * @returns {NativeCodeHighlighter} A hook with the first result.
+ */
+function firstHighlight(highlighters, native) {
+  // Code hooks share the public (code, language, meta, block) shape.
+  // eslint-disable-next-line max-params
+  return (code, language, meta, block) => {
+    for (const highlighter of highlighters) {
+      const trusted = native?.get(highlighter);
+      const result = (trusted ?? highlighter)(code, language, meta, block);
+      // Only lines from the addon need no check; tokens come from JavaScript.
+      const output =
+        trusted !== undefined && types.isExternal(result) ? result : checkedHighlightResult(result);
+      if (output != null) return output;
+    }
+    return null;
+  };
 }
 
 /**
@@ -1757,11 +1706,12 @@ function requiredCodeDispatcher(rendering) {
 function codeDispatcher(rendering) {
   if (rendering === undefined) return;
   const { renderCodeBlock, highlightCodeBlock } = composeCodeHooks(rendering);
+  const highlight = highlightCodeBlock && nativeHighlighters.get(highlightCodeBlock);
   // Code hooks share the public (code, language, meta, block) shape.
   // eslint-disable-next-line max-params
   return (code, language, meta, block) => {
     const location = { start: block.start, end: block.end };
-    const hook = block.stage === "render" ? renderCodeBlock : highlightCodeBlock;
+    const hook = block.stage === "render" ? renderCodeBlock : highlight;
     return hook?.(code, language, meta, location) ?? null;
   };
 }
@@ -1843,7 +1793,10 @@ export function transformWithHighlighter(markdown, highlighter, highlightOptions
 /**
  * @typedef {(code: string, language: string | null | undefined, meta: string | null | undefined,
  *   block: { stage: "render" | "highlight", start: number, end: number }) =>
- *   string | { html: string } | import('./index.mjs').HighlightedCode | null} NativeCodeDispatcher
+ *   string | { html: string } | import('./index.mjs').HighlightedCode | NativeLines | null} NativeCodeDispatcher
+ * @typedef {{ readonly nativeLines: unique symbol }} NativeLines Lines that stay in the addon.
+ * @typedef {(...block: Parameters<import('./index.mjs').CodeLineHighlighter>) =>
+ *   import('./index.mjs').HighlightedCode | NativeLines | null} NativeCodeHighlighter
  * @typedef {{
  *   toHtml(markdown: string | Uint8Array): string
  *   toHtmlBuffer(markdown: string | Uint8Array): import('node:buffer').Buffer
@@ -1905,6 +1858,8 @@ export function transformWithHighlighter(markdown, highlighter, highlightOptions
  *   }
  *   CodeCompiler: { new (settings: string): NativeCodeCompilerSession }
  *   availableCodePlugins(): string[]
+ *   highlightedHtmlLines(html: string, dual: boolean): { lines: string[], style: string } | null
+ *   readHighlightedHtml(html: string, dual: boolean): NativeLines | null
  *   prepareDocument(markdown: string | Uint8Array, options?: import('./index.mjs').JsxPreparationOptions,
  *     preparationOptions?: Pick<import('./index.mjs').JsxPreparationOptions, 'format' | 'trackReferences'>): NativePreparedJsxDocument
  *   compileJsx(

@@ -111,6 +111,18 @@ export interface Heading {
   text: string
 }
 
+/** The lines of highlighted HTML and the style of its `<pre>`. */
+export interface HighlightedHtml {
+  lines: Array<string>
+  style: string
+}
+
+/**
+ * Takes the lines out of highlighted HTML for a caller in JavaScript. The
+ * facade reads the block colors, which gives the same object as its tokens.
+ */
+export declare function highlightedHtmlLines(html: string, dual: boolean): HighlightedHtml | null
+
 export interface JsxCodeBlock {
   code: string
   language?: string
@@ -292,6 +304,12 @@ export interface ProjectMarkdownOptions {
   /** Omit only the first top-level H1 if its display text matches this title. */
   omitTitleHeading?: string
 }
+
+/**
+ * Takes the lines out of highlighted HTML and keeps them in the addon, as the
+ * result of the facade's highlighting stage.
+ */
+export declare function readHighlightedHtml(html: string, dual: boolean): object | null
 
 export interface RenderCodeBlockInput {
   code: string
