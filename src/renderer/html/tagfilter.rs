@@ -36,8 +36,8 @@ const DISALLOWED: [&str; 9] = [
 pub(super) fn write_filtered_into(out: &mut String, value: &str) {
     let bytes = value.as_bytes();
     let mut copied = 0;
-    // A `<` opens no name without a letter for every table behind it. Leaving
-    // those last bytes out halves the search in most inline tags.
+    // Every disallowed name needs at least `NAMES.len()` bytes after the `<`.
+    // Leaving those out saves short inline tags a good part of the search.
     let openings = &bytes[..bytes.len().saturating_sub(NAMES.len())];
     for_each_angle_bracket(openings, |at| {
         if is_disallowed_tag(bytes, at) {
