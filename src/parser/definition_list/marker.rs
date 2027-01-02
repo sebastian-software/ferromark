@@ -5,18 +5,24 @@
 //! colons, and then nothing beats a search for the byte. But next to URLs, in
 //! code and in tables they are common, and a search that stops at each of them
 //! spends its time on starting over. A marker also has a blank on both sides,
-//! and next to nothing else does. So where colons are dense, the source is read
-//! in blocks, and only a block that holds such a colon is looked at byte by
-//! byte.
+//! and next to nothing else does. So where colons are dense, some of the source
+//! is read in blocks, and only a block that holds such a colon is looked at byte
+//! by byte.
+
+use std::ops::ControlFlow;
 
 use memchr::memchr_iter;
 
 /// Bytes that one step decides about.
 const BLOCK: usize = 128;
 
-/// Colons are dense if there is more than one in this many bytes. To stop at
-/// one costs about as much as to read this many bytes in blocks instead of
-/// searching them for the byte.
+/// Blocks that are read before the search for the byte gets its next chance. A
+/// few colons at the top of a document say little about the prose below them.
+const RUN: usize = 16;
+
+/// Colons are dense if, from where the search for the byte began, there is more
+/// than one in this many bytes. To stop at one costs about as much as to read
+/// this many bytes in blocks instead of searching them for the byte.
 const DENSE: usize = 256;
 
 /// Offset of the first `:` at or after `from` that starts a line, after at most
@@ -25,38 +31,44 @@ const DENSE: usize = 256;
 ///
 /// This is only the syntax a marker needs. Whether it starts a body depends on
 /// what the line is part of.
-pub(super) fn next(bytes: &[u8], from: usize) -> usize {
-    let rest = bytes.get(from..).unwrap_or_default();
-    for (others, offset) in memchr_iter(b':', rest).enumerate() {
-        let colon = from + offset;
-        if is_marker(bytes, colon) {
-            return colon;
+pub(super) fn next(bytes: &[u8], mut from: usize) -> usize {
+    'search: while let Some(rest) = bytes.get(from..) {
+        for (others, offset) in memchr_iter(b':', rest).enumerate() {
+            let colon = from + offset;
+            if is_marker(bytes, colon) {
+                return colon;
+            }
+            // One colon says nothing yet, and many lines have just that.
+            if others > 0 && (others + 1) * DENSE > offset {
+                match read_blocks(bytes, colon + 1) {
+                    ControlFlow::Break(marker) => return marker,
+                    ControlFlow::Continue(end) => from = end,
+                }
+                continue 'search;
+            }
         }
-        // One colon says nothing yet, and many lines have just that.
-        if others > 0 && (others + 1) * DENSE > offset {
-            return next_by_blocks(bytes, colon + 1);
-        }
+        break;
     }
     bytes.len()
 }
 
-/// The same as [`next`], for a `from` that has a byte before it.
-fn next_by_blocks(bytes: &[u8], from: usize) -> usize {
-    let marker_in = |from: usize, to: usize| {
-        memchr_iter(b':', &bytes[from..to])
-            .map(|offset| from + offset)
-            .find(|&colon| is_marker(bytes, colon))
-    };
-    let mut at = from;
-    while let Some(window) = bytes[at - 1..].first_chunk() {
+/// Breaks with the first marker in the next blocks, or continues with the
+/// offset behind them. `at` must have a byte before it.
+fn read_blocks(bytes: &[u8], mut at: usize) -> ControlFlow<usize, usize> {
+    for _ in 0..RUN {
+        let Some(window) = bytes[at - 1..].first_chunk() else {
+            break;
+        };
         if holds_lone_colon(window)
-            && let Some(marker) = marker_in(at, at + BLOCK)
+            && let Some(marker) = memchr_iter(b':', &bytes[at..at + BLOCK])
+                .map(|offset| at + offset)
+                .find(|&colon| is_marker(bytes, colon))
         {
-            return marker;
+            return ControlFlow::Break(marker);
         }
         at += BLOCK;
     }
-    marker_in(at, bytes.len()).unwrap_or(bytes.len())
+    ControlFlow::Continue(at)
 }
 
 /// Whether one of the inner bytes is a `:` between two bytes that are at most
@@ -99,7 +111,7 @@ mod tests {
         clippy::disallowed_types
     )]
 
-    use super::{BLOCK, next};
+    use super::{BLOCK, RUN, next};
 
     /// The search must give what a look at every offset gives.
     #[track_caller]
@@ -161,6 +173,25 @@ mod tests {
     }
 
     #[test]
+    fn finds_a_marker_around_the_end_of_a_run_of_blocks() {
+        let front = b"x:x:";
+        let end = front.len() + RUN * BLOCK;
+        for at in end - BLOCK..end + BLOCK {
+            // Colons behind the run start the next one.
+            for behind in ["", "x:x:x:", "x:\n: x"] {
+                let mut source = front.to_vec();
+                source.resize(at, b'x');
+                source.extend_from_slice(b"\n  : x");
+                source.extend_from_slice(behind.as_bytes());
+                source.resize(end + 3 * BLOCK, b'x');
+                let found = check(&source, 0);
+                assert_eq!(found, at + 3);
+                check(&source, found + 1);
+            }
+        }
+    }
+
+    #[test]
     fn a_start_behind_the_end_finds_nothing() {
         assert_eq!(next(b"", 1), 0);
         assert_eq!(next(b": x", 9), 3);
@@ -177,11 +208,11 @@ mod tests {
                 .wrapping_add(1);
             (state >> 33) as usize
         };
-        for _ in 0..2_000 {
+        for _ in 0..1_000 {
             // Sparse colons are searched for, dense ones are read in blocks.
             let spacing = [4, 32, 128][random() % 3];
             let mut source = Vec::new();
-            for _ in 0..random() % 200 {
+            for _ in 0..random() % 800 {
                 let token = if random() % spacing == 0 {
                     colons[random() % colons.len()]
                 } else {
