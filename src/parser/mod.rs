@@ -68,6 +68,7 @@ mod inline_link;
 mod lazy_paragraph;
 mod leaf;
 mod line_comments;
+mod line_opening;
 mod line_scan;
 mod list;
 mod list_item;

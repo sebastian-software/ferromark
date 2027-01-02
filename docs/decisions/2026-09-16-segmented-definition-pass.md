@@ -83,6 +83,11 @@ boundary; the segment reaches back past the term instead. A term line after a
 blank line *is* a boundary: it continues the same list in the full parse, but
 each item is collected from its own start, so splitting changes nothing.
 
+There is one exception. Within a list the parser asks only whether the next line
+is a term. At a block start it asks first whether the line is a link reference
+or footnote definition. So a line that opens with a `[` is a boundary only if no
+body line follows it anywhere in the document.
+
 ### Why a byte-order mark is excluded
 
 Parser construction strips a mark from the start of its source. A segment that
@@ -111,6 +116,22 @@ line is at the root:
 Inside a region nothing is interpreted: a fence run or a `<` line in a
 `<div>` block is HTML content, not an opener. Candidates inside a region are
 dropped, because code and raw HTML cannot contain a definition.
+
+One thing can take a region's opening line away: a definition. The parser reads
+it up to the next blank line, so its label, destination or title may cover a
+line that would open a region anywhere else. The planner therefore gives up at
+an opener with a candidate between it and the blank line before it.
+
+## Line comments
+
+With `line_comments` on, a physical line that starts with `//` after at most
+three spaces is invisible to the block grammar, while in code and raw HTML it is
+ordinary content. None of the rules above model an invisible line. So the
+planner proves that there is none: it visits every line of that shape in the
+document, also behind the last candidate, and gives up at one that does not lie
+in a tracked region. What is left is a document that parses the same with the
+option off. A comment inside an indented opener's range gives up too, because
+the two readings of the next section may disagree about where the code ends.
 
 ## Lines the planner cannot place
 
@@ -154,22 +175,28 @@ taking the nearest of the next fence-run line for either fence byte, the next
 `<` or — with `math` on — `$` at an indent of at most three columns, and the
 line of the next candidate opener. Each searcher remembers one answer and a
 stale one is re-searched from a position past it, so the searches partition the
-document and read it once in total. Past the last candidate nothing can matter,
-and the walk stops there. Once a segment is open every line is read again,
-because the boundary that closes it can be any of them.
+document and read it once in total. Past the last candidate only a line comment
+can matter, and the walk stops when there is none. Once a segment is open every
+line is read again, because the boundary that closes it can be any of them.
+
+A list of link targets is one candidate. Its lines follow each other, all open
+with a `[` in column 0, and at most empty lines lie between them, so none of
+them opens a region and one segment holds them all, or segments that touch. The
+shape filter records such a run as its first and last opener without looking for
+the `]:` of each line, and the walk continues behind the run.
 
 Two pieces of state follow. A candidate's segment start is found by walking
 back from its line to the nearest boundary, which costs the bytes that segment
 is about to parse anyway; the walk back stops at the end of the most recent
-tracked region, which is a root position in its own right and therefore a valid
-segment start — that also makes segments after a region tighter than a
-forward-tracked boundary would be. And whether the parser starts a root block
-on a line is decided from the line itself: it is the first line, the line after
-a blank one, or a tracked region's end.
+tracked region or segment. Both are boundaries in their own right and therefore
+valid segment starts, and no line is walked back over twice. And whether the
+parser starts a root block on a line is decided from the line itself: it is the
+first line, the line after a blank one, or a tracked region's end.
 
 Not reading a line that cannot matter is not a change of rules, but it does
-have one visible effect: an ambiguous opener past the last candidate no longer
-forces a fallback, because the walk never reaches it.
+have one visible effect: an ambiguous opener behind the last segment no longer
+forces a fallback, because the walk does not reach it. The exception is a
+document with a line comment behind that opener, for which the walk goes on.
 
 ## What is not planned at all
 
@@ -199,20 +226,26 @@ A body shorter than **64 bytes** is a handful of lines whose plan can only be
 the whole body or nothing, so it skips the planner too; its own setup already
 costs more than the difference.
 
+A run counts as one opener here, and the bytes it covers do not count towards
+the span. The usual README ends in a list of link targets, and counting each of
+them once made such a document look dense: all of it was parsed twice, although
+everything in front of the list can be skipped.
+
 These three numbers are performance heuristics, and only these three. Every
 plan the planner does produce is exact, and so is every fallback.
 
 ## What falls back
 
-The whole body is parsed, exactly as before, when `mdx` or `line_comments` is
-on (both give lines meanings these rules do not model), when a `$` line at
-indent three or less appears with `math` on, when the body starts with a
-byte-order mark, when an ambiguous opener the walk reaches fails the proofs
-above, and when either threshold of the previous section says planning cannot
-pay. On the 57 broad documents of the frozen corpora no document falls back for
-a structural reason; the reference-dense scanner diagnostic falls back on
-density, and about one in seven hundred specification examples falls back on an
-adversarial container or HTML shape.
+The whole body is parsed, exactly as before, when `mdx` is on (it gives lines
+meanings these rules do not model), when a line comment lies outside code and
+raw HTML or a definition could run into a region, when a `$` line at indent
+three or less appears with `math` on, when the body starts with a byte-order
+mark or a line with one follows a tracked region, when an ambiguous opener the
+walk reaches fails the proofs above, and when either threshold of the previous
+section says planning cannot pay. On the 57 broad documents of the frozen
+corpora no document falls back for a structural reason; the reference-dense
+scanner diagnostic falls back on density, and about one in seven hundred
+specification examples falls back on an adversarial container or HTML shape.
 
 ## How it is tested
 
@@ -223,8 +256,8 @@ a segment and the segments disjoint and ascending. It runs over every example
 of the bundled CommonMark 0.31.2 and GFM fixtures including CR and CRLF
 variants, over every document of three frozen measurement corpora, and over
 generated token soup built from the shapes that decide a boundary, a candidate
-or an opaque region, each under seven option sets (default, GFM, footnotes,
-definition lists, math, tables, and GFM without tables). A document the block
+or an opaque region, each under nine option sets (default, GFM, footnotes,
+definition lists, math, tables, GFM without tables, line comments, and FFM). A document the block
 grammar rejects for nesting depth is skipped: the real parse reports that error
 and no successful output reads the map. So is a source the shape filter called
 dense — its opener list is deliberately incomplete, and the planner is never
@@ -245,8 +278,8 @@ that never close.
 
 The planner's own tests pin the plans the rules produce, including the two
 thresholds' effect on segment merging and the walk's early stop: an opener that
-would force a fallback is not read when it lies past the last candidate, and is
-read when it lies between two.
+would force a fallback is not read when it lies behind the last segment, and is
+read when it lies between two candidates.
 
 Specification fixtures, snapshots and conformance baselines are unchanged.
 
@@ -264,3 +297,38 @@ same documents are unchanged. The 57 broad documents as a whole move
 document under 0.968×; the reference-dense diagnostic that the density rule
 sends to the whole-body pass is at 1.00×, and the 20-byte one that skips
 planning by length at 0.97–0.98×.
+
+## Update, January 2027
+
+Runs of definitions and documents with line comments are planned since this
+update. Of 2,047 READMEs from installed packages, 814 hold a candidate. Before,
+330 of them counted as dense under GFM, and all 814 fell back under FFM, which
+turns line comments on.
+
+On an M1 Ultra, parsing all 2,047 takes 3% less time under GFM (11.79 to
+11.41 ms) and 8% less under FFM (14.98 to 13.83 ms). Parsing and rendering
+together take 3% and 6% less. The 57 broad documents do not change under GFM and
+take 2% less under FFM. Some generated documents pay for the plan without a
+gain. Nothing but definitions takes up to 8% longer. Definitions spread over
+plain one-line paragraphs take 20–25% longer under FFM, where they used to fall
+back: such paragraphs are so cheap to parse that skipping them saves less than
+the plan costs, about 6 µs for 35 KB. HTML is the same for every document.
+
+Both searches for an opening line, `: ` and `//`, share one implementation in
+`line_opening.rs`. It reads the source in blocks, so that a document full of
+URLs does not pay for each colon and slash in them.
+
+A label is at most 1,000 bytes long, and the shape filter used that as its
+window. That does not hold for a label over several lines: the block grammar
+takes container prefixes and line comments out first. The filter now finds the
+opener of such a label however far back it is. No bracket lies between the two
+but an escaped one or one in a comment, so this stays one pass.
+
+A longer run of the differential harness, 2.4 million generated documents under
+each option set, also found three older differences between a plan and the full
+pass. All are fixed here. A definition whose label, destination or title covers
+the opening line of a region was missed (see "Opaque regions"). The shape filter
+did not accept the `:` marker of a definition list body, so a definition behind
+one resolved only when another candidate was in the document. And a term of the
+form `[a]: /one` counted as a definition (see "Why definition-list `:` lines are
+excluded").

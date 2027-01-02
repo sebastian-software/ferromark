@@ -5,13 +5,13 @@ use crate::ast::{DefinitionList, DefinitionListDefinition, DefinitionListTerm, N
 use rustc_hash::FxHashSet;
 
 use super::Parser;
+use super::line_opening::next_definition_marker;
 use super::line_scan::line_terminator_end;
 use super::spans::SourceMap;
 use super::whitespace;
 use crate::parser::error::ParseResult;
 
 mod lines;
-mod marker;
 
 use self::lines::{DefinitionBodyLine, has_unclosed_inline_code, trim_line_span};
 
@@ -189,7 +189,7 @@ impl<'a> Parser<'a> {
         {
             return marker;
         }
-        let marker = marker::next(self.source.as_bytes(), start);
+        let marker = next_definition_marker(self.source.as_bytes(), start);
         self.definition_marker.set(Some((start, marker)));
         marker
     }

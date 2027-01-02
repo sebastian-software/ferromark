@@ -78,7 +78,7 @@
 //! the next `<` or (with math on) `$` at an indent of at most three columns,
 //! and the line of the next candidate opener. Each searcher remembers one
 //! answer, so together they read the document once. Beyond the last candidate
-//! nothing can matter at all, and the walk simply stops.
+//! only a line comment can matter, and the walk stops when there is none.
 //!
 //! Boundaries are not tracked forwards for that reason: a candidate's segment
 //! start is found by walking back from its line to the nearest one, which costs
@@ -97,14 +97,36 @@ use memchr::{memchr, memrchr2};
 use super::super::Parser;
 use super::super::fenced_code::fenced_close_bounds;
 use super::super::html::{HtmlBlockStart, html_block_bounds, html_block_end};
+use super::super::line_opening::{next_definition_marker, next_line_comment};
 use super::super::line_scan::{
     is_line_ending_byte, line_end, line_terminator_end, next_line_start,
 };
 use super::super::reference::fence_open;
 use super::next_fence_run_line;
 
-/// Byte offsets of the `[` openers the shape filter judged possible, ascending.
-pub(in crate::parser) type CandidateOpeners = SmallVec<[u32; 16]>;
+/// The `[` openers the shape filter judged possible, ascending.
+pub(in crate::parser) type CandidateOpeners = SmallVec<[CandidateRun; 16]>;
+
+/// One candidate opener, or several on lines that follow each other.
+///
+/// Between the lines of `first` and `last` lie only lines that open with a `[`
+/// in column 0, and empty ones. None of them opens a region.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::parser) struct CandidateRun {
+    /// Byte offset of the first `[`.
+    pub first: usize,
+    /// Byte offset of the last `[`, which is the first one for a single opener.
+    pub last: usize,
+}
+
+impl CandidateRun {
+    pub(in crate::parser) const fn single(open: usize) -> Self {
+        Self {
+            first: open,
+            last: open,
+        }
+    }
+}
 
 /// `(start, end)` byte ranges of the body, in document order, merged so that
 /// no two of them lie closer together than one segment costs.
@@ -160,20 +182,20 @@ pub(in crate::parser) const MIN_PLANNED_BYTES: usize = 64;
 /// Production planning does not need them; the differential tests assert that
 /// every survivor really is covered by a segment.
 trait CandidateSink {
-    fn keep(&mut self, offset: u32);
+    fn keep(&mut self, run: CandidateRun);
 }
 
 struct IgnoreCandidates;
 
 impl CandidateSink for IgnoreCandidates {
     #[inline]
-    fn keep(&mut self, _offset: u32) {}
+    fn keep(&mut self, _run: CandidateRun) {}
 }
 
 #[cfg(test)]
 impl CandidateSink for CandidateOpeners {
-    fn keep(&mut self, offset: u32) {
-        self.push(offset);
+    fn keep(&mut self, run: CandidateRun) {
+        self.push(run);
     }
 }
 
@@ -181,7 +203,7 @@ impl CandidateSink for CandidateOpeners {
 pub(in crate::parser) fn plan_definition_pass(
     source: &str,
     options: &ParserOptions,
-    openers: &[u32],
+    openers: &[CandidateRun],
 ) -> DefinitionPlan {
     plan_with_sink(source, options, openers, &mut IgnoreCandidates)
 }
@@ -297,9 +319,16 @@ impl CandidateLine {
 
     /// `pos` must be a line start at or before the opener, which bounds the
     /// backwards search to the distance the walk has left to cover.
-    fn of(&mut self, bytes: &[u8], openers: &[u32], index: usize, pos: usize) -> Option<usize> {
-        let open = *openers.get(index)? as usize;
-        if self.index != index {
+    fn of(
+        &mut self,
+        bytes: &[u8],
+        openers: &[CandidateRun],
+        index: usize,
+        pos: usize,
+    ) -> Option<usize> {
+        // A region can end inside a run, and then starts right behind it.
+        let open = openers.get(index)?.first.max(pos);
+        if self.index != index || self.line < pos {
             self.index = index;
             self.line = memrchr2(b'\n', b'\r', &bytes[pos..open]).map_or(pos, |off| pos + off + 1);
         }
@@ -332,6 +361,14 @@ fn next_marker_line(bytes: &[u8], from: usize, marker: u8) -> Option<usize> {
     None
 }
 
+/// Start of the line that one of the searches in [`super::super::line_opening`]
+/// answered with, or `None` when there was no such line.
+fn opened_line(bytes: &[u8], marker: usize) -> Option<usize> {
+    // Only the indentation lies between the marker and its line start.
+    let indent = bytes.get(..marker)?.iter().rev();
+    (marker < bytes.len()).then(|| marker - indent.take_while(|byte| **byte == b' ').count())
+}
+
 /// Whether the line before `line_start` holds nothing but spaces and tabs.
 ///
 /// Walking back stops at the first byte that settles it, so a line of prose
@@ -362,13 +399,28 @@ fn preceding_line_start(bytes: &[u8], line_start: usize) -> usize {
 
 /// The greatest boundary at or before `line`, never earlier than `floor`.
 ///
-/// `floor` is the end of the most recent tracked region, which is a root
-/// position in its own right, so the walk always terminates on one. Its cost
+/// `floor` is the end of the most recent tracked region or segment, which is a
+/// boundary in its own right, so the walk always terminates on one. Its cost
 /// is the distance back to that boundary — the very bytes the segment it
 /// opens will parse.
-fn segment_start(bytes: &[u8], mut line: usize, floor: usize, options: &ParserOptions) -> usize {
+///
+/// `may_be_term` is the answer of [`may_be_term`] for `candidate_line`. Lines
+/// before it that it would have to be asked for are passed over.
+fn segment_start(
+    bytes: &[u8],
+    candidate_line: usize,
+    floor: usize,
+    options: &ParserOptions,
+    may_be_term: bool,
+) -> usize {
+    let mut line = candidate_line;
     while line > floor {
-        if previous_line_is_blank(bytes, line) && boundary_shape(bytes, line, options) {
+        if previous_line_is_blank(bytes, line)
+            && boundary_shape(bytes, line, options)
+            && !(options.definition_lists
+                && bytes[line] == b'['
+                && (may_be_term || line != candidate_line))
+        {
             return line;
         }
         line = preceding_line_start(bytes, line);
@@ -379,12 +431,12 @@ fn segment_start(bytes: &[u8], mut line: usize, floor: usize, options: &ParserOp
 fn plan_with_sink<S: CandidateSink>(
     source: &str,
     options: &ParserOptions,
-    openers: &[u32],
+    openers: &[CandidateRun],
     kept: &mut S,
 ) -> DefinitionPlan {
     // MDX gives `<`, `{` and identifier lines block meanings the rules below
-    // do not model, and line comments can hide any line from the grammar.
-    if options.mdx || options.line_comments {
+    // do not model.
+    if options.mdx {
         return DefinitionPlan::Fallback;
     }
     let bytes = source.as_bytes();
@@ -399,15 +451,38 @@ fn plan_with_sink<S: CandidateSink>(
     let mut candidate = 0usize;
     let mut line_start = 0usize;
     // End of the most recent tracked opaque region. The real parser is at the
-    // document root there, which makes it both a root block start and the
-    // floor for every segment start after it.
+    // document root there, which makes it a root block start.
     let mut region_end = 0usize;
+    // The most recent line that is known to be a boundary: the end of a region
+    // or of a segment. No segment after it has to start before it, and walking
+    // back beyond it would read the same lines again for every candidate.
+    let mut floor = 0usize;
+    // Whether a candidate lies between here and the blank line before it. A
+    // definition reads on to the next blank line, and its label, destination
+    // or title may take in a line that would open a region anywhere else.
+    let mut may_be_in_definition = false;
     let mut root_lines = RootLines::new();
     let mut backtick_runs = NextHit::UNSEARCHED;
     let mut tilde_runs = NextHit::UNSEARCHED;
     let mut open_tags = NextHit::UNSEARCHED;
     let mut math_markers = NextHit::UNSEARCHED;
+    let mut comment_lines = NextHit::UNSEARCHED;
+    let mut body_lines = NextHit::UNSEARCHED;
     let mut candidate_line = CandidateLine::UNSET;
+
+    // A line comment is invisible to the grammar, so the rules above hold only
+    // while no such line is. In code and raw HTML the line is plain content.
+    // Hence: every line of the shape has to lie in a region tracked below.
+    let next_comment = |from: usize, lines: &mut NextHit| {
+        options
+            .line_comments
+            .then(|| {
+                lines.at_or_after(from, |from| {
+                    opened_line(bytes, next_line_comment(bytes, from))
+                })
+            })
+            .flatten()
+    };
 
     while line_start < bytes.len() {
         if open_segment.is_none() {
@@ -415,7 +490,12 @@ fn plan_with_sink<S: CandidateSink>(
             // or open a region can change the plan, so none of it is read. A
             // region past the last candidate cannot either, which is why the
             // candidate's line is the target the searchers are clamped to.
-            let Some(mut event) = candidate_line.of(bytes, openers, candidate, line_start) else {
+            //
+            // A comment line counts as such a target too, wherever it is: one
+            // outside code and raw HTML sends the document to the full pass.
+            let comment = next_comment(line_start, &mut comment_lines);
+            let candidate = candidate_line.of(bytes, openers, candidate, line_start);
+            let Some(mut event) = candidate.into_iter().chain(comment).min() else {
                 break;
             };
             if let Some(at) =
@@ -445,6 +525,10 @@ fn plan_with_sink<S: CandidateSink>(
             }
         }
 
+        if next_comment(line_start, &mut comment_lines) == Some(line_start) {
+            return DefinitionPlan::Fallback;
+        }
+
         let end = line_end(bytes, line_start);
         let next = line_terminator_end(bytes, end);
 
@@ -455,6 +539,7 @@ fn plan_with_sink<S: CandidateSink>(
         if content == end {
             // A blank line closes every leaf block and every block quote, and
             // it cannot hold a candidate.
+            may_be_in_definition = false;
             line_start = next;
             continue;
         }
@@ -471,25 +556,38 @@ fn plan_with_sink<S: CandidateSink>(
             // A region's own opening line is still a root block start, so the
             // boundary closes an open segment before the region opens.
             if at_root
+                && open_segment.is_some()
                 && boundary_shape(bytes, line_start, options)
+                && !may_be_term(bytes, line_start, options, &mut body_lines)
                 && let Some(start) = open_segment.take()
             {
                 push_segment(&mut segments, start, line_start);
+                floor = line_start;
             }
 
             match root_region(bytes, line_start, next, trimmed, options, at_root) {
                 RegionVerdict::Unknown => return DefinitionPlan::Fallback,
+                RegionVerdict::Region(_) | RegionVerdict::Ambiguous(..) if may_be_in_definition => {
+                    return DefinitionPlan::Fallback;
+                }
                 RegionVerdict::Region(end_of_region) => {
                     // Candidates inside code or raw HTML cannot be definitions.
-                    while candidate < openers.len() && (openers[candidate] as usize) < end_of_region
-                    {
+                    // One that ends on a line of a run hides only the start.
+                    while candidate < openers.len() && openers[candidate].last < end_of_region {
                         candidate += 1;
                     }
                     // A region's last line is a closing fence or a terminator
                     // line, so the line at its end starts a fresh root block;
                     // a type-6 region instead ends on the blank line the loop
                     // reads next, which says the same thing.
+                    //
+                    // A parser takes a byte-order mark off the start of its
+                    // source, and a segment may have to start here.
+                    if bytes[end_of_region..].starts_with(BOM) {
+                        return DefinitionPlan::Fallback;
+                    }
                     region_end = end_of_region;
+                    floor = end_of_region;
                     line_start = end_of_region;
                     continue;
                 }
@@ -522,6 +620,9 @@ fn plan_with_sink<S: CandidateSink>(
             // whatever the block reading would make opaque.
             match shallow_region(trimmed, options) {
                 RegionVerdict::Unknown => return DefinitionPlan::Fallback,
+                RegionVerdict::Ambiguous(..) if may_be_in_definition => {
+                    return DefinitionPlan::Fallback;
+                }
                 RegionVerdict::Ambiguous(kind, keeps_container_open) => {
                     let limit = root_lines.next(bytes, next);
                     let Some(shallow_end) =
@@ -532,17 +633,25 @@ fn plan_with_sink<S: CandidateSink>(
                     if keeps_container_open
                         && interior_is_indented(bytes, next, shallow_end, indent)
                     {
+                        // The readings may also disagree about whether a line
+                        // inside is code, and so about a comment there.
+                        if next_comment(next, &mut comment_lines)
+                            .is_some_and(|line| line < shallow_end)
+                        {
+                            return DefinitionPlan::Fallback;
+                        }
                         // Opaque under one reading, container content under the
                         // other: nothing inside can start a root block. Its
                         // candidates still have to be collected, because the
                         // two readings may disagree about where it ends.
-                        if candidate < openers.len() && (openers[candidate] as usize) < shallow_end
-                        {
+                        if candidate < openers.len() && openers[candidate].first < shallow_end {
+                            may_be_in_definition = true;
                             open_segment.get_or_insert_with(|| {
-                                segment_start(bytes, line_start, region_end, options)
+                                segment_start(bytes, line_start, floor, options, false)
                             });
+                            // Every line in here is indented, so no run.
                             while candidate < openers.len()
-                                && (openers[candidate] as usize) < shallow_end
+                                && openers[candidate].first < shallow_end
                             {
                                 kept.keep(openers[candidate]);
                                 candidate += 1;
@@ -567,16 +676,27 @@ fn plan_with_sink<S: CandidateSink>(
             }
         }
 
-        if candidate < openers.len() && (openers[candidate] as usize) < next {
-            open_segment
-                .get_or_insert_with(|| segment_start(bytes, line_start, region_end, options));
-            while candidate < openers.len() && (openers[candidate] as usize) < next {
-                kept.keep(openers[candidate]);
+        let mut resume = next;
+        if candidate < openers.len() && openers[candidate].first < next {
+            may_be_in_definition = true;
+            open_segment.get_or_insert_with(|| {
+                let may_be_term = may_be_term(bytes, line_start, options, &mut body_lines);
+                segment_start(bytes, line_start, floor, options, may_be_term)
+            });
+            while candidate < openers.len() && openers[candidate].first < next {
+                let run = openers[candidate];
+                kept.keep(run);
+                // No line of a run changes anything: one segment holds it all.
+                // The boundaries inside would only split it into segments that
+                // touch.
+                if run.last >= next {
+                    resume = next_line_start(bytes, run.last);
+                }
                 candidate += 1;
             }
         }
 
-        line_start = next;
+        line_start = resume;
     }
 
     if let Some(start) = open_segment {
@@ -613,6 +733,27 @@ fn bounded_region_end(
         RegionKind::Html(block_start) => html_block_bounds(view, line_start, block_start),
     };
     (closed || limit == bytes.len()).then_some(region_end)
+}
+
+/// Whether the definition on this line could be the term of a definition list.
+///
+/// A definition list goes on behind a blank line if the next line is a term,
+/// and there the parser does not ask whether that line is a link reference or
+/// footnote definition. At the start of a segment it asks that first. So such a
+/// line is no boundary, unless no definition body comes after it.
+fn may_be_term(
+    bytes: &[u8],
+    line_start: usize,
+    options: &ParserOptions,
+    body_lines: &mut NextHit,
+) -> bool {
+    options.definition_lists
+        && bytes.get(line_start) == Some(&b'[')
+        && body_lines
+            .at_or_after(line_start, |from| {
+                opened_line(bytes, next_definition_marker(bytes, from))
+            })
+            .is_some()
 }
 
 /// The half of the boundary predicate that reads only the line itself: a
@@ -738,7 +879,7 @@ fn push_segment(segments: &mut Segments, start: usize, end: usize) {
 pub(in crate::parser) fn plan_with_survivors(
     source: &str,
     options: &ParserOptions,
-    openers: &[u32],
+    openers: &[CandidateRun],
 ) -> (DefinitionPlan, CandidateOpeners) {
     let mut kept = CandidateOpeners::new();
     let plan = plan_with_sink(source, options, openers, &mut kept);
@@ -857,15 +998,53 @@ mod tests {
     }
 
     #[test]
-    fn mdx_and_line_comments_fall_back() {
-        for options in [
-            ParserOptions::mdx(),
-            ParserOptions {
-                line_comments: true,
-                ..ParserOptions::gfm()
-            },
+    fn mdx_falls_back() {
+        assert_eq!(plan("[a]: /one\n", &ParserOptions::mdx()), None);
+    }
+
+    fn with_line_comments() -> ParserOptions {
+        ParserOptions {
+            line_comments: true,
+            ..ParserOptions::gfm()
+        }
+    }
+
+    #[test]
+    fn line_comments_are_planned_around_while_they_are_only_code() {
+        for (source, start) in [
+            // No line of the shape: URLs and trailing comments are not.
+            ("See https://a.example // b.\n\n[a]: /one\n", "[a]"),
+            ("    // four columns\n\n[a]: /one\n", "[a]"),
+            ("```js\n// code\n```\n\n[a]: /one\n", "[a]"),
+            ("<div>\n  // HTML\n</div>\n\n[a]: /one\n", "[a]"),
         ] {
-            assert_eq!(plan("[a]: /one\n", &options), None);
+            let start = source.find(start).expect("definition");
+            assert_eq!(
+                plan(source, &with_line_comments()),
+                Some(vec![(start, source.len())]),
+                "{source:?}"
+            );
+        }
+        // Comments in code after the last candidate do not widen the plan.
+        let source = "[a]: /one\n\nprose\n\n```js\n// code\n```\n";
+        let end = source.find("prose").expect("paragraph");
+        assert_eq!(plan(source, &with_line_comments()), Some(vec![(0, end)]));
+    }
+
+    #[test]
+    fn a_line_comment_outside_code_falls_back() {
+        for source in [
+            "// comment\n\n[a]: /one\n",
+            "text\n\n[a]: /one\n\n  // comment\n",
+            // A comment past the last candidate can sit in a longer label than
+            // the shape filter looks for.
+            "[a]: /one\n\ntext\n\n[b\n// comment\nc]: /two\n",
+            "text\r// comment\r\r[a]: /one",
+            // The fence can be the list item's or the document's.
+            "- item\n  ```js\n  // code\n  ```\n\n[a]: /one\n",
+        ] {
+            assert_eq!(plan(source, &with_line_comments()), None, "{source:?}");
+            assert!(plan(source, &gfm()).is_some(), "{source:?}");
         }
     }
 
@@ -907,14 +1086,58 @@ mod tests {
     }
 
     #[test]
+    fn a_region_may_end_inside_a_run() {
+        // The comment ends on a line that looks like a definition, so the run
+        // goes on behind it.
+        let source = "<!--\n[a]: /one\n[b]: -->\n[c]: /two\n[d]: /three\n\ntext\n";
+        let start = source.find("[c]").expect("definition");
+        let end = source.find("text").expect("paragraph");
+        assert_eq!(plan(source, &gfm()), Some(vec![(start, end)]));
+        // A tag ends at the empty line between two of them.
+        let source = "<div>\n[a]: /one\n\n[b]: /two\n";
+        let start = source.find("[b]").expect("definition");
+        assert_eq!(plan(source, &gfm()), Some(vec![(start, source.len())]));
+    }
+
+    #[test]
+    fn a_region_a_definition_can_run_into_falls_back() {
+        for source in [
+            // The label, the destination or the title takes in the opener.
+            "[a\n<script>\nb]: /one\n\n[b]: /two\n",
+            "[a]:\n```\n\n[b]: /two\n",
+            "[a]: /one\n   ~~~\n\n[b]: /two\n",
+        ] {
+            assert_eq!(plan(source, &gfm()), None, "{source:?}");
+        }
+        // No definition reads past a blank line.
+        let source = "[a]: /one\n\n```\n[c]: /code\n```\n";
+        assert_eq!(plan(source, &gfm()), Some(vec![(0, 11)]));
+    }
+
+    #[test]
+    fn a_definition_that_may_be_a_term_is_not_a_boundary() {
+        let options = ParserOptions {
+            definition_lists: true,
+            ..ParserOptions::gfm()
+        };
+        // `[a]: /one` is the second term of the list, and no definition.
+        let source = "term\n: body\n\n[a]: /one\n: body\n\n[a]: /two\n";
+        assert_eq!(plan(source, &options), Some(vec![(0, source.len())]));
+        // Without a body after it, it can only be a definition.
+        let source = "term\n: body\n\n[a]: /one\n\n[b]: /two\n";
+        let start = source.find("[a]").expect("definition");
+        assert_eq!(plan(source, &options), Some(vec![(start, source.len())]));
+    }
+
+    #[test]
     fn a_leading_byte_order_mark_falls_back() {
         assert_eq!(plan("\u{feff}[a]: /one\n", &gfm()), None);
     }
 
     #[test]
-    fn an_opener_after_the_last_candidate_is_never_read() {
+    fn an_opener_behind_the_last_segment_is_never_read() {
         // The indented fence would force a fallback if the walk reached it,
-        // but no boundary past the last candidate can change the plan.
+        // but no boundary behind the last segment can change the plan.
         let source = "[a]: /one\n\nfiller\n\n ```\nat column zero\n";
         let end = source.find("filler").expect("paragraph");
         assert_eq!(plan(source, &gfm()), Some(vec![(0, end)]));
