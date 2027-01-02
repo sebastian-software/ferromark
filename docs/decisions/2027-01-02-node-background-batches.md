@@ -25,15 +25,17 @@ the bytes `readFileSync(path)` returns. Nothing changes for existing calls.
 
 **Errors.** The promise rejects with the first document in input order that
 fails, whatever the threads did. The message starts with `Document <index>: ` or
-with the path. Invalid arguments reject too; neither method throws.
+with the path. HTML that is too long for a JavaScript string counts as a
+failure of its document. Invalid arguments reject too; neither method throws.
 
 **Inputs.** Strings and bytes are copied before the method returns, so the
 caller can change them afterwards. The [rules for bytes](2026-09-24-node-bytes-input.md)
 apply unchanged, because the same code reads them. Files follow the same rules
 and size limits, except that their errors are plain `Error` objects: the limit
 shows on a background thread, which cannot create a `RangeError`. Relative paths
-are resolved before the method returns, so a later `process.chdir()` changes
-nothing. Each array entry is read once, by index.
+get the working directory before the method returns, so a later
+`process.chdir()` changes nothing. They are not normalized, except by Windows.
+Each array entry is read once, by index.
 
 **Panics.** napi-rs does not catch a panic in background work; it would end the
 process. Each document therefore renders behind `catch_unwind`, and a panic

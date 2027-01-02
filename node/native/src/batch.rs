@@ -29,16 +29,16 @@
 
 use std::num::NonZeroUsize;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use napi::bindgen_prelude::{Error, Result, Status, panic_to_error};
-use napi::{Env, Task};
+use napi::{Env, JsString, ScopedTask};
 
 use crate::input::read_file;
-use crate::output::OutputText;
+use crate::output::js_string;
 use crate::{Options, Renderer};
 
 /// The thread limit without an explicit `concurrency`.
@@ -58,23 +58,45 @@ pub enum Sources {
 pub struct SourceFile {
     /// The path the caller gave, for errors.
     name: String,
-    /// The absolute path, so that a later `process.chdir()` changes nothing.
-    path: PathBuf,
+    /// The absolute path, so that a later `process.chdir()` changes nothing,
+    /// or the reason why there is none.
+    path: std::result::Result<PathBuf, String>,
+}
+
+/// Makes `name` absolute the way the system would when it opens the file.
+fn absolute(
+    directory: &std::io::Result<PathBuf>,
+    name: &str,
+) -> std::result::Result<PathBuf, String> {
+    let path = Path::new(name);
+    // An empty path names no file, not the directory.
+    if path.is_absolute() || name.is_empty() {
+        return Ok(path.to_owned());
+    }
+    let path = match directory {
+        Ok(directory) => directory.join(path),
+        Err(error) => return Err(format!("no working directory: {error}")),
+    };
+    if cfg!(windows) {
+        // A path can name a drive without a root, or a root without a drive.
+        std::path::absolute(path).map_err(|error| error.to_string())
+    } else {
+        // Nothing is normalized: `..` may follow a link, and `file/.` is an
+        // error.
+        Ok(path)
+    }
 }
 
 impl Sources {
     /// Resolves the paths against the working directory of this moment.
     pub fn files(names: Vec<String>) -> Self {
-        let directory = std::env::current_dir().unwrap_or_default();
+        let directory = std::env::current_dir();
         Self::Files(
             names
                 .into_iter()
-                .map(|name| {
-                    // Unlike `path.resolve()`, this keeps `..` after a link.
-                    // A path it refuses fails again when a thread reads it.
-                    let path = directory.join(&name);
-                    let path = std::path::absolute(&path).unwrap_or(path);
-                    SourceFile { name, path }
+                .map(|name| SourceFile {
+                    path: absolute(&directory, &name),
+                    name,
                 })
                 .collect(),
         )
@@ -106,7 +128,11 @@ impl Sources {
         let html = match self {
             Self::Texts(texts) => renderer.render_reused(&texts[index])?,
             Self::Files(files) => {
-                let markdown = read_file(&files[index].path)
+                let markdown = files[index]
+                    .path
+                    .as_ref()
+                    .map_err(Clone::clone)
+                    .and_then(|path| read_file(path))
                     .map_err(|reason| Error::new(Status::GenericFailure, reason))?;
                 renderer.render_reused(&markdown)?
             }
@@ -153,8 +179,9 @@ impl HtmlBatch {
         }
     }
 
-    /// Renders every document, on this thread and its helpers.
-    fn render_all(&self) -> Result<Vec<String>> {
+    /// Renders every document, on this thread and its helpers, and returns the
+    /// results in input order. They end with the first failure, if any.
+    fn render_all(&self) -> Result<Vec<Result<String>>> {
         let queue = Queue::new(self.sources.len());
         let mut results = thread::scope(|scope| {
             // A system that refuses more threads still has this one.
@@ -173,10 +200,8 @@ impl HtmlBatch {
             Ok::<_, Error>(results)
         })?;
         results.sort_unstable_by_key(|(index, _)| *index);
-        results
-            .into_iter()
-            .map(|(index, result)| result.map_err(|error| self.sources.describe(index, &error)))
-            .collect()
+        results.truncate(queue.failed.into_inner().saturating_add(1));
+        Ok(results.into_iter().map(|(_, result)| result).collect())
     }
 
     /// Renders until the documents run out or one fails, and returns what
@@ -235,9 +260,9 @@ impl Queue {
     }
 }
 
-impl Task for HtmlBatch {
-    type Output = Vec<String>;
-    type JsValue = Vec<OutputText>;
+impl<'task> ScopedTask<'task> for HtmlBatch {
+    type Output = Vec<Result<String>>;
+    type JsValue = Vec<JsString<'task>>;
 
     fn compute(&mut self) -> Result<Self::Output> {
         catch_unwind(AssertUnwindSafe(|| self.render_all()))
@@ -245,7 +270,17 @@ impl Task for HtmlBatch {
             .and_then(|result| result)
     }
 
-    fn resolve(&mut self, _env: Env, html: Self::Output) -> Result<Self::JsValue> {
-        Ok(html.into_iter().map(OutputText::from).collect())
+    // HTML can be too long for a JavaScript string, which shows only here. So
+    // this takes the results in order and stops at the first failure of either
+    // kind.
+    fn resolve(&mut self, env: &'task Env, results: Self::Output) -> Result<Self::JsValue> {
+        results
+            .into_iter()
+            .enumerate()
+            .map(|(index, html)| {
+                html.and_then(|html| js_string(env, &html))
+                    .map_err(|error| self.sources.describe(index, &error))
+            })
+            .collect()
     }
 }

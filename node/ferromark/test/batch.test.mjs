@@ -3,8 +3,9 @@
 // `toHtml()` on the same renderer, whatever the number of threads.
 
 import assert from "node:assert/strict";
+import { constants } from "node:buffer";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import test, { after } from "node:test";
@@ -133,6 +134,27 @@ test("relative paths belong to the working directory of the call", async () => {
   }
 });
 
+test("paths are not normalized before they are read", async () => {
+  const renderer = new Renderer();
+  await assert.rejects(renderer.toHtmlFiles([""]), { message: /^: / });
+  if (process.platform === "win32") return;
+  const before = process.cwd();
+  const gone = join(directory, "gone");
+  mkdirSync(gone);
+  try {
+    process.chdir(directory);
+    await assert.rejects(renderer.toHtmlFiles(["0.md/."]), { message: /^0\.md\/\.: / });
+    // Without a working directory, a relative path must not wait for the next.
+    process.chdir(gone);
+    rmdirSync(gone);
+    const pending = renderer.toHtmlFiles([paths[0], "0.md"]);
+    process.chdir(directory);
+    await assert.rejects(pending, { message: /^0\.md: / });
+  } finally {
+    process.chdir(before);
+  }
+});
+
 test("every entry of the array counts, whatever its iterator does", async () => {
   const renderer = new Renderer();
   const html = [renderer.toHtml(documents[0]), renderer.toHtml(documents[1])];
@@ -195,6 +217,18 @@ function message(call) {
   }
   throw new Error("expected an error");
 }
+
+test("HTML too long for a string is a failure of its document", async () => {
+  // Each heading repeats the prefix in its `id`.
+  const renderer = new Renderer({ headingIdPrefix: "x".repeat(2 ** 20) });
+  const headings = (count) => Array.from({ length: count }, (_, index) => `# ${index}\n`).join("");
+  const long = headings(constants.MAX_STRING_LENGTH / 2 ** 20 + 1);
+  const invalid = `${"> ".repeat(150)}nested too deeply`;
+  const reason = message(() => renderer.toHtml(long));
+  await assert.rejects(renderer.toHtmlBatch(["a", long, invalid]), {
+    message: `Document 1: ${reason}`,
+  });
+});
 
 test("invalid arguments reject with a TypeError", async () => {
   const renderer = new Renderer();
