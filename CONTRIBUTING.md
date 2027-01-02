@@ -45,6 +45,10 @@ checks cover the root package and all members. A Cargo `include` list decides
 what the published archive contains, so compare `cargo package --list` whenever
 you change it.
 
+When you push to a pull request, the `CI` and `Native plugin bundles` workflows cancel
+their run of the previous commit. Another run never cancels their runs on `main`,
+manual runs, or re-runs.
+
 Releases are automatic. Every push to `main` updates one release pull request,
 and **merging that pull request tags the version and publishes both
 registries**, so a change that lands on `main` is a change you are willing to
