@@ -1188,9 +1188,9 @@ export function createDiagramCodeRenderer(renderer, diagramOptions = {}) {
 }
 
 /**
- * Adapt a Shiki-compatible highlighter, such as one from `@ferriki/core`, to
- * the highlighting stage. Ferromark keeps its code block wrapper, line
- * annotations and code block component and inserts one fragment per line.
+ * Adapt a highlighter from `@ferriki/core` to the highlighting stage.
+ * Ferromark keeps its code block wrapper, line annotations and code block
+ * component and inserts one fragment per line.
  * @param {import('./index.mjs').TokenHighlighter} highlighter Synchronous highlighter.
  * @param {import('./index.mjs').LineHighlightOptions} highlightOptions Theme and error options.
  * @returns {import('./index.mjs').CodeLineHighlighter} A highlighting-stage hook.
@@ -1208,33 +1208,165 @@ export function createLineHighlighter(highlighter, highlightOptions) {
   // eslint-disable-next-line max-params
   return (code, language, _meta, block) => {
     if (language == null || language === "") return null;
-    /** @type {{ tokens?: import('./index.mjs').HighlightToken[][], style?: unknown }} */
-    const captured = {};
     try {
-      highlighter.codeToHtml(code, {
-        lang: language,
-        ...themeOptions,
-        transformers: [
-          {
-            name: "ferromark:lines",
-            tokens(tokens) {
-              captured.tokens = tokens;
-            },
-            pre(node) {
-              captured.style = node?.properties?.style;
-            },
-          },
-        ],
-      });
-      if (!Array.isArray(captured.tokens)) {
-        throw new TypeError("highlighter did not expose tokens to transformers");
+      const options = { lang: language, ...themeOptions };
+      // Rust and JavaScript disagree on whether NEL and BOM are whitespace,
+      // which decides how Ferriki merges tokens.
+      if (!/[\u0085\uFEFF]/u.test(code)) {
+        // The empty list keeps the highlighter's own default transformers out.
+        const html = highlighter.codeToHtml(code, { ...options, transformers: [] });
+        const highlighted = linesFromHtml(html, themes != null);
+        if (highlighted != null) return highlighted;
       }
-      return highlightedLines(captured.tokens, captured.style, themes != null);
+      return linesFromTokens(highlighter, code, options);
     } catch (error) {
       onHighlightError?.(error, { lang: language, ...blockLocation(block) });
       return null;
     }
   };
+}
+
+/**
+ * @typedef {{ lang: string, theme?: string, themes?: { light: string, dark: string }, defaultColor?: false }} LineThemeOptions
+ */
+
+/**
+ * Reads the lines through transformer hooks. Any transformer makes Ferriki
+ * build token objects and a syntax tree in JavaScript, so this path only
+ * covers what `linesFromHtml` declines.
+ * @param {import('./index.mjs').TokenHighlighter} highlighter Synchronous highlighter.
+ * @param {string} code Code block source.
+ * @param {LineThemeOptions} options Language and themes.
+ * @returns {import('./index.mjs').HighlightedCode} Line fragments and block colors.
+ */
+function linesFromTokens(highlighter, code, options) {
+  /** @type {{ tokens?: import('./index.mjs').HighlightToken[][], style?: unknown }} */
+  const captured = {};
+  highlighter.codeToHtml(code, {
+    ...options,
+    transformers: [
+      {
+        name: "ferromark:lines",
+        tokens(tokens) {
+          captured.tokens = tokens;
+        },
+        pre(node) {
+          captured.style = node?.properties?.style;
+        },
+      },
+    ],
+  });
+  if (!Array.isArray(captured.tokens)) {
+    throw new TypeError("highlighter did not expose tokens to transformers");
+  }
+  const dual = options.themes != null;
+  const lines = captured.tokens.map((line) =>
+    line
+      .map((token) => {
+        if (token.content === "") return "";
+        const css = dual ? dualTokenStyle(token) : singleTokenStyle(token);
+        const text = escapeHtml(token.content);
+        return css === "" ? text : `<span style="${escapeAttribute(css)}">${text}</span>`;
+      })
+      .join(""),
+  );
+  return highlightedLines(lines, captured.style, dual);
+}
+
+const HTML_HEAD = /^<pre class="[^"]*"([^>&]*)><code><span class="line">/;
+const HTML_LINE_BREAK = '</span>\n<span class="line">';
+const HTML_TAIL = "</span></code></pre>";
+const HTML_TOKEN = /<span([^>]*)>([^<]*)<\/span>/y;
+
+/**
+ * Takes Ferriki's finished HTML apart. Without transformers Ferriki renders it
+ * in Rust, several times faster than it hands tokens to JavaScript. The result
+ * is the same as from `linesFromTokens`.
+ * @param {string} html Complete highlighter output.
+ * @param {boolean} dual Whether light and dark themes were requested.
+ * @returns {import('./index.mjs').HighlightedCode | undefined} `undefined` for any other markup.
+ */
+function linesFromHtml(html, dual) {
+  const head = HTML_HEAD.exec(html);
+  if (head == null || !html.endsWith(HTML_TAIL)) return;
+  // Only for this block: its strings are parts of `html` and keep all of it alive.
+  /** @type {Map<string, string | undefined>} */
+  const startTags = new Map();
+  const lines = [];
+  for (const source of html.slice(head[0].length, -HTML_TAIL.length).split(HTML_LINE_BREAK)) {
+    const line = lineFromHtml(source, dual, startTags);
+    if (line == null) return;
+    lines.push(line);
+  }
+  // The last match is on a new string, as `RegExp.input` keeps its subject alive.
+  const [, style] = / style="([^"]*)"/.exec(`<pre${head[1]}>`) ?? [];
+  return highlightedLines(lines, style, dual);
+}
+
+/**
+ * @param {string} source One line of highlighter output.
+ * @param {boolean} dual Whether light and dark themes were requested.
+ * @param {Map<string, string | undefined>} startTags Start tags converted so far.
+ * @returns {string | undefined} The fragment, unless the line holds anything but tokens.
+ */
+function lineFromHtml(source, dual, startTags) {
+  let line = "";
+  let end = 0;
+  while (end < source.length) {
+    HTML_TOKEN.lastIndex = end;
+    const match = HTML_TOKEN.exec(source);
+    if (match == null) return;
+    const [token, attributes] = match;
+    if (!startTags.has(attributes)) startTags.set(attributes, startTagFromHtml(attributes, dual));
+    const startTag = startTags.get(attributes);
+    const text = textFromHtml(match[2]);
+    if (startTag == null || text == null) return;
+    line += startTag === "" || text === "" ? text : `${startTag}${text}</span>`;
+    end += token.length;
+  }
+  return line;
+}
+
+/**
+ * @param {string} attributes Attributes of a highlighter token.
+ * @param {boolean} dual Whether light and dark themes were requested.
+ * @returns {string | undefined} The start tag Ferromark writes, or `""` for an unstyled token.
+ */
+function startTagFromHtml(attributes, dual) {
+  if (attributes === "") return "";
+  const [, style] = /^ style="([^"&']+)"$/.exec(attributes) ?? [];
+  const css = dual && style != null ? dualStyleFromHtml(style) : style;
+  return css == null ? undefined : `<span style="${escapeAttribute(css)}">`;
+}
+
+/**
+ * @param {string} text Escaped text as Ferriki writes it, with a bare `>`.
+ * @returns {string | undefined} The text as `escapeHtml` writes it.
+ */
+function textFromHtml(text) {
+  const bare = text.includes(">") ? text.replaceAll(">", "&gt;") : text;
+  if (!bare.includes("&")) return bare;
+  const escaped = bare.replaceAll("&#x3C;", "&lt;").replaceAll("&#x26;", "&amp;");
+  return /&(?!(?:lt|amp|gt);)/.test(escaped) ? undefined : escaped;
+}
+
+const PAIR_VARIABLE = /^--shiki-(light|dark)(?:-(font-style|font-weight|text-decoration))?$/;
+
+/**
+ * @param {string} style Ferriki's variables for a theme pair.
+ * @returns {string | undefined} The style as `dualTokenStyle` writes it.
+ */
+function dualStyleFromHtml(style) {
+  /** @type {Record<string, Record<string, string>>} */
+  const variants = { light: {}, dark: {} };
+  for (const [name, value] of Object.entries(cssDeclarations(style))) {
+    const [, theme, property = "color"] = PAIR_VARIABLE.exec(name) ?? [];
+    // Ferriki writes `inherit` for a property that only the other theme sets.
+    // As a color it may also be the theme's own value, so leave that to tokens.
+    if (theme == null || (property === "color" && value === "inherit")) return;
+    variants[theme][property] = value;
+  }
+  return dualTokenStyle({ content: "", variants });
 }
 
 /**
@@ -1272,23 +1404,13 @@ function themePair(themes) {
 }
 
 /**
- * @param {import('./index.mjs').HighlightToken[][]} tokens Highlighted tokens per line.
+ * @param {string[]} lines One fragment per line.
  * @param {unknown} style The highlighter's `<pre>` style.
  * @param {boolean} dual Whether light and dark themes were requested.
  * @returns {import('./index.mjs').HighlightedCode} Line fragments and block colors.
  */
-function highlightedLines(tokens, style, dual) {
-  const lines = tokens.map((line) =>
-    line
-      .map((token) => {
-        if (token.content === "") return "";
-        const css = dual ? dualTokenStyle(token) : singleTokenStyle(token);
-        const text = escapeHtml(token.content);
-        return css === "" ? text : `<span style="${escapeAttribute(css)}">${text}</span>`;
-      })
-      .join(""),
-  );
-  const colors = preColors(typeof style === "string" ? style : "");
+function highlightedLines(lines, style, dual) {
+  const colors = cssDeclarations(typeof style === "string" ? style : "");
   return dual
     ? {
         lines,
@@ -1301,7 +1423,7 @@ function highlightedLines(tokens, style, dual) {
 }
 
 /** @param {string} style CSS declarations. @returns {Record<string, string>} */
-function preColors(style) {
+function cssDeclarations(style) {
   /** @type {Record<string, string>} */
   const colors = {};
   for (const declaration of style.split(";")) {

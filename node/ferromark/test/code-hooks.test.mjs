@@ -177,7 +177,7 @@ function lineTokens(line, dual) {
   return [first, { content: " <&>", offset: line.length }];
 }
 
-/** A Shiki-compatible stand-in that reports tokens and `<pre>` colors to transformers. */
+/** A stand-in for Ferriki that only reports tokens and `<pre>` colors to transformers. */
 function tokenHighlighter() {
   const calls = [];
   return {
@@ -199,7 +199,7 @@ function tokenHighlighter() {
   };
 }
 
-test("line highlighters adapt Shiki-compatible tokens for one theme", () => {
+test("line highlighters read tokens for one theme", () => {
   const highlighter = tokenHighlighter();
   const highlight = createLineHighlighter(highlighter, { theme: "github-light" });
   assert.deepEqual(highlight("a\n", "ts"), {
@@ -211,7 +211,7 @@ test("line highlighters adapt Shiki-compatible tokens for one theme", () => {
   assert.equal(highlight("a", null), null);
 });
 
-test("line highlighters mirror the native dual-theme fragments", () => {
+test("line highlighters read tokens for a theme pair", () => {
   const highlight = createLineHighlighter(tokenHighlighter(), {
     themes: { light: "github-light", dark: "github-dark" },
   });
@@ -235,7 +235,7 @@ test("line highlighters mirror the native dual-theme fragments", () => {
 function themePairStyle(light, dark) {
   const highlighter = {
     codeToHtml(_code, { transformers }) {
-      transformers[0].tokens([[{ content: "a", variants: { light, dark } }]]);
+      transformers[0]?.tokens([[{ content: "a", variants: { light, dark } }]]);
     },
   };
   const themes = { light: "a", dark: "b" };

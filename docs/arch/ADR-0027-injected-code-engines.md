@@ -55,11 +55,15 @@ result wins. The binding passes one dispatcher to native rendering and calls it
 once per stage, so every entry point keeps a single callback parameter. Hooks
 passed to `CodeCompiler` run before its native plugins within each stage.
 
-Ferromark ships engine-neutral adapters: `createDiagramCodeRenderer` for any
-synchronous `render(text, options)` renderer, and `createLineHighlighter` for
-any Shiki-compatible highlighter that exposes tokens and `<pre>` colors to
-transformers. The line highlighter writes the same fragments as the native
-Ferriki JSX integration, including `--shiki-light`/`--shiki-dark` variables.
+Ferromark ships adapters without depending on an engine:
+`createDiagramCodeRenderer` for any synchronous `render(text, options)`
+renderer, and `createLineHighlighter` for highlighters from `@ferriki/core`.
+The line highlighter writes the same fragments as the native Ferriki JSX
+integration, including `--shiki-light`/`--shiki-dark` variables. It takes apart
+the HTML that Ferriki renders in Rust, because any transformer makes Ferriki
+build tokens and a syntax tree in JavaScript. Only HTML in another form is read
+through the `tokens` and `pre` transformer hooks; both ways give the same
+fragments.
 The diagram adapter gives each fence the native integration's namespace,
 `<idPrefix>-<start offset>`. Both adapters fall back to ordinary code and report
 failures with the block range through `onRenderError` and `onHighlightError`.
