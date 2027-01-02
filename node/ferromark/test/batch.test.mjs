@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import test, { after } from "node:test";
@@ -113,6 +113,44 @@ test("files take URLs, relative paths and invalid UTF-8", async () => {
     await renderer.toHtmlFiles([path, pathToFileURL(path), relative(process.cwd(), path)]),
     [expected, expected, expected],
   );
+});
+
+test("relative paths belong to the working directory of the call", async () => {
+  const directories = ["first", "second"].map((name) => join(directory, name));
+  for (const path of directories) {
+    mkdirSync(path);
+    writeFileSync(join(path, "same.md"), path);
+  }
+  const before = process.cwd();
+  try {
+    process.chdir(directories[0]);
+    const pending = new Renderer().toHtmlFiles(Array.from({ length: 500 }, () => "same.md"));
+    process.chdir(directories[1]);
+    const html = await pending;
+    assert.deepEqual([...new Set(html)], [new Renderer().toHtml(directories[0])]);
+  } finally {
+    process.chdir(before);
+  }
+});
+
+test("every entry of the array counts, whatever its iterator does", async () => {
+  const renderer = new Renderer();
+  const html = [renderer.toHtml(documents[0]), renderer.toHtml(documents[1])];
+  const sources = { toHtmlBatch: documents.slice(0, 2), toHtmlFiles: paths.slice(0, 2) };
+  for (const [name, source] of Object.entries(sources)) {
+    const silent = Object.assign([...source], { *[Symbol.iterator]() {} });
+    assert.deepEqual(await renderer[name](silent), html);
+    assert.deepEqual(await renderer[name](new Proxy(source, {})), html);
+    // The first entry removes the second one, which cannot go unnoticed.
+    const shrinking = [...source];
+    Object.defineProperty(shrinking, 0, {
+      get() {
+        shrinking.length = 1;
+        return source[0];
+      },
+    });
+    await assert.rejects(renderer[name](shrinking), TypeError);
+  }
 });
 
 test("the first failing document rejects the batch", async () => {

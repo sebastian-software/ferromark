@@ -23,11 +23,13 @@
 //! Threads take the documents in order and stop taking them after a failure.
 //! Every document before the failed one is then done or in progress, so the
 //! first failure in input order is the one reported, however the threads ran.
-//! A panic counts as a failure of its document: napi-rs does not catch panics
-//! in background work, where they would end the process.
+//! A panic counts as a failure of its document. A panic anywhere else fails
+//! the batch: napi-rs does not catch panics in background work, where they
+//! would end the process.
 
 use std::num::NonZeroUsize;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -35,6 +37,7 @@ use std::thread;
 use napi::bindgen_prelude::{Error, Result, Status, panic_to_error};
 use napi::{Env, Task};
 
+use crate::input::read_file;
 use crate::output::OutputText;
 use crate::{Options, Renderer};
 
@@ -48,13 +51,39 @@ const FILES_PER_THREAD: usize = 8;
 /// The documents of one batch.
 pub enum Sources {
     Texts(Vec<String>),
-    Files(Vec<String>),
+    Files(Vec<SourceFile>),
+}
+
+/// A file to render.
+pub struct SourceFile {
+    /// The path the caller gave, for errors.
+    name: String,
+    /// The absolute path, so that a later `process.chdir()` changes nothing.
+    path: PathBuf,
 }
 
 impl Sources {
+    /// Resolves the paths against the working directory of this moment.
+    pub fn files(names: Vec<String>) -> Self {
+        let directory = std::env::current_dir().unwrap_or_default();
+        Self::Files(
+            names
+                .into_iter()
+                .map(|name| {
+                    // Unlike `path.resolve()`, this keeps `..` after a link.
+                    // A path it refuses fails again when a thread reads it.
+                    let path = directory.join(&name);
+                    let path = std::path::absolute(&path).unwrap_or(path);
+                    SourceFile { name, path }
+                })
+                .collect(),
+        )
+    }
+
     fn len(&self) -> usize {
         match self {
-            Self::Texts(sources) | Self::Files(sources) => sources.len(),
+            Self::Texts(texts) => texts.len(),
+            Self::Files(files) => files.len(),
         }
     }
 
@@ -64,7 +93,7 @@ impl Sources {
             Self::Texts(texts) => {
                 texts.iter().map(String::len).sum::<usize>() / BYTES_PER_THREAD + 1
             }
-            Self::Files(paths) => paths.len() / FILES_PER_THREAD + 1,
+            Self::Files(files) => files.len() / FILES_PER_THREAD + 1,
         }
         .min(self.len().max(1))
     }
@@ -76,12 +105,9 @@ impl Sources {
         }
         let html = match self {
             Self::Texts(texts) => renderer.render_reused(&texts[index])?,
-            Self::Files(paths) => {
-                let bytes = std::fs::read(&paths[index])
-                    .map_err(|error| Error::new(Status::GenericFailure, error.to_string()))?;
-                // Invalid UTF-8 becomes U+FFFD, as in `Buffer#toString('utf8')`.
-                let markdown = String::from_utf8(bytes)
-                    .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned());
+            Self::Files(files) => {
+                let markdown = read_file(&files[index].path)
+                    .map_err(|reason| Error::new(Status::GenericFailure, reason))?;
                 renderer.render_reused(&markdown)?
             }
         }
@@ -95,7 +121,7 @@ impl Sources {
         let reason = &error.reason;
         let message = match self {
             Self::Texts(_) => format!("Document {index}: {reason}"),
-            Self::Files(paths) => format!("{}: {reason}", paths[index]),
+            Self::Files(files) => format!("{}: {reason}", files[index].name),
         };
         Error::new(error.status, message)
     }
@@ -127,9 +153,40 @@ impl HtmlBatch {
         }
     }
 
+    /// Renders every document, on this thread and its helpers.
+    fn render_all(&self) -> Result<Vec<String>> {
+        let queue = Queue::new(self.sources.len());
+        let mut results = thread::scope(|scope| {
+            // A system that refuses more threads still has this one.
+            let helpers: Vec<_> = (1..self.threads)
+                .map_while(|_| {
+                    thread::Builder::new()
+                        .name("ferromark-batch".into())
+                        .spawn_scoped(scope, || self.work(&queue))
+                        .ok()
+                })
+                .collect();
+            let mut results = self.work(&queue);
+            for helper in helpers {
+                results.extend(helper.join().map_err(panic_to_error)?);
+            }
+            Ok::<_, Error>(results)
+        })?;
+        results.sort_unstable_by_key(|(index, _)| *index);
+        results
+            .into_iter()
+            .map(|(index, result)| result.map_err(|error| self.sources.describe(index, &error)))
+            .collect()
+    }
+
     /// Renders until the documents run out or one fails, and returns what
     /// this thread rendered with the index of each document.
     fn work(&self, queue: &Queue) -> Vec<(usize, Result<String>)> {
+        #[cfg(feature = "panic-test")]
+        if let Sources::Texts(texts) = &self.sources {
+            let marker = "ferromark N-API panic-unwind verification of a thread";
+            assert!(texts.first().is_none_or(|text| text != marker), "{marker}");
+        }
         let mut results = Vec::with_capacity(self.sources.len() / self.threads + 1);
         let mut renderer = None;
         while let Some(index) = queue.next() {
@@ -183,29 +240,9 @@ impl Task for HtmlBatch {
     type JsValue = Vec<OutputText>;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        let batch = &*self;
-        let queue = Queue::new(batch.sources.len());
-        let mut results = thread::scope(|scope| {
-            // A system that refuses more threads still has this one.
-            let helpers: Vec<_> = (1..batch.threads)
-                .map_while(|_| {
-                    thread::Builder::new()
-                        .name("ferromark-batch".into())
-                        .spawn_scoped(scope, || batch.work(&queue))
-                        .ok()
-                })
-                .collect();
-            let mut results = batch.work(&queue);
-            for helper in helpers {
-                results.extend(helper.join().map_err(panic_to_error)?);
-            }
-            Ok::<_, Error>(results)
-        })?;
-        results.sort_unstable_by_key(|(index, _)| *index);
-        results
-            .into_iter()
-            .map(|(index, result)| result.map_err(|error| batch.sources.describe(index, &error)))
-            .collect()
+        catch_unwind(AssertUnwindSafe(|| self.render_all()))
+            .map_err(panic_to_error)
+            .and_then(|result| result)
     }
 
     fn resolve(&mut self, _env: Env, html: Self::Output) -> Result<Self::JsValue> {

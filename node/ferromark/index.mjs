@@ -510,8 +510,8 @@ export class Renderer {
    * @returns {Promise<string[]>} One HTML string per document, in order.
    */
   async toHtmlBatch(markdown, batchOptions) {
-    assertArray(markdown, "markdown");
-    return this.#native.toHtmlBatch(markdown, batchConcurrency(batchOptions));
+    const sources = entries(markdown, "markdown");
+    return this.#native.toHtmlBatch(sources, batchConcurrency(batchOptions));
   }
 
   /**
@@ -521,18 +521,22 @@ export class Renderer {
    * @returns {Promise<string[]>} One HTML string per file, in order.
    */
   async toHtmlFiles(paths, batchOptions) {
-    assertArray(paths, "paths");
-    const files = Array.from(paths, filePath);
+    const files = entries(paths, "paths").map((path) => filePath(path));
     return this.#native.toHtmlFiles(files, batchConcurrency(batchOptions));
   }
 }
 
 /**
- * @param {unknown} value Argument to check.
+ * Reads each entry of a caller's array once, without its iterator. A batch has
+ * as many results as the array had entries when the call began.
+ * @template T
+ * @param {ReadonlyArray<T>} value Argument to check and copy.
  * @param {string} name Argument name for the error.
+ * @returns {T[]} A plain array with the same entries.
  */
-function assertArray(value, name) {
+function entries(value, name) {
   if (!Array.isArray(value)) throw new TypeError(`${name} must be an array`);
+  return Array.from({ length: value.length }, (_, index) => value[index]);
 }
 
 /**

@@ -152,6 +152,13 @@ for (const concurrency of [1, 2, 8]) {
       if (!(error instanceof Error && error.message.startsWith(expected) && error.message.includes('panic-unwind'))) process.exit(3);
     }
   }
+  // Outside a document, on every thread of the batch.
+  try {
+    await renderer.toHtmlBatch(documents.with(0, 'ferromark N-API panic-unwind verification of a thread'), concurrency);
+    process.exit(2);
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes('of a thread'))) process.exit(3);
+  }
   const after = await renderer.toHtmlBatch(documents, concurrency);
   if (after.length !== html.length || after.some((value, index) => value !== html[index])) process.exit(4);
 }`,

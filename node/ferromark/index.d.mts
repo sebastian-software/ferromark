@@ -386,7 +386,8 @@ export declare class Renderer {
   /**
    * Read and render many UTF-8 Markdown files on background threads. Works
    * like `toHtmlBatch()` with the contents of each file, but the Markdown never
-   * enters JavaScript. Relative paths start at the working directory.
+   * enters JavaScript. Relative paths start at the working directory at the time
+   * of the call.
    */
   toHtmlFiles(paths: ReadonlyArray<string | URL>, batchOptions?: BatchOptions): Promise<string[]>;
 }

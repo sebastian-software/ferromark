@@ -309,6 +309,7 @@ Both resolve to one HTML string per document, in the order you passed them, and
 each is what `renderer.toHtml()` returns for that document. If documents fail,
 the promise rejects with the error of the first one, which names its path or
 index. `toHtmlFiles()` takes paths and file URLs, and reads files as UTF-8.
+Relative paths start at the working directory at the time of the call.
 
 A batch uses up to four threads, and small batches use fewer. Lower the limit
 when a bundler needs the cores, or raise it for a large `toHtmlBatch()`:
@@ -318,8 +319,8 @@ await renderer.toHtmlBatch(documents, { concurrency: 8 });
 ```
 
 Reading many small files with more than about six threads can be slower again,
-so measure before you raise it for `toHtmlFiles()`. Rendering a handful of
-documents takes microseconds; `toHtml()` is the better choice there.
+so measure before you raise it for `toHtmlFiles()`. For a single small document,
+use `toHtml()`: it has no thread to wait for.
 
 Batches return HTML only. Use `transform()` for headings and front matter, and
 worker threads to move `transform()`, `compileJsx()` or code hooks off the main

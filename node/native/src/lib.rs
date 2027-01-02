@@ -537,7 +537,7 @@ impl Renderer {
         paths: Vec<String>,
         concurrency: Option<u32>,
     ) -> Result<AsyncTask<HtmlBatch>> {
-        Ok(self.batch(Sources::Files(paths), concurrency))
+        Ok(self.batch(Sources::files(paths), concurrency))
     }
 }
 

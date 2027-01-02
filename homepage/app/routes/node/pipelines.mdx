@@ -10,7 +10,8 @@ import { RuntimeSwitch } from "../../components/runtime-switch";
 <RuntimeSwitch topic="pipelines" />
 
 Choose the result your application needs: an HTML string, UTF-8 bytes, or HTML
-with document metadata. All operations are synchronous.
+with document metadata. All operations are synchronous, except for the
+[background batches](#render-many-documents-in-the-background) of a `Renderer`.
 
 ## Render a file from bytes
 

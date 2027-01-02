@@ -29,12 +29,17 @@ with the path. Invalid arguments reject too; neither method throws.
 
 **Inputs.** Strings and bytes are copied before the method returns, so the
 caller can change them afterwards. The [rules for bytes](2026-09-24-node-bytes-input.md)
-apply unchanged, because the same code reads them.
+apply unchanged, because the same code reads them. Files follow the same rules
+and size limits, except that their errors are plain `Error` objects: the limit
+shows on a background thread, which cannot create a `RangeError`. Relative paths
+are resolved before the method returns, so a later `process.chdir()` changes
+nothing. Each array entry is read once, by index.
 
 **Panics.** napi-rs does not catch a panic in background work; it would end the
 process. Each document therefore renders behind `catch_unwind`, and a panic
-rejects the promise like any other failure of that document.
-`verify-panic-unwind.mjs` checks this on the pool thread and on helper threads.
+rejects the promise like any other failure of that document. A second
+`catch_unwind` around the whole batch covers everything else.
+`verify-panic-unwind.mjs` checks both on the pool thread and on helper threads.
 
 **Threads.** A batch runs on one thread of Node's pool and on helper threads
 that live as long as the batch. Each has its own renderer, built from the
